@@ -40,7 +40,7 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
     if (isProfessor) t.push({ id: "prof", name: "👨‍🏫 교수님 전용", items: PROFESSOR_ORNAMENTS });
     t.push({ id: "basic", name: "기본", items: ORNAMENTS.filter((o) => o.group === "basic" && !o.retired) });
     t.push({ id: "postech", name: "🦁 POSTECH", items: ORNAMENTS.filter((o) => o.group === "postech" && !o.retired) });
-    t.push({ id: "dept", name: "학과", items: DEPARTMENTS.map((d) => deptOrnament(d.id)!) });
+    t.push({ id: "dept", name: "학과", items: DEPARTMENTS.filter((d) => !d.retired).map((d) => deptOrnament(d.id)!) });
     return t;
   }, [isProfessor]);
   const allItems = useMemo(() => tabs.flatMap((t) => t.items), [tabs]);

@@ -54,7 +54,8 @@ export const PROFESSOR_ORNAMENTS: Ornament[] = [
   { id: "apple", emoji: "🍎", label: "선생님께 사과", bg: "#ffe0e0", group: "secret" },
 ];
 
-export const DEPARTMENTS: { id: string; name: string; emoji: string }[] = [
+/** retired: 학과 장식 선택지에서 뺌 (트리 학과 값·이미 단 장식은 그대로, spec.md 2.2-4) */
+export const DEPARTMENTS: { id: string; name: string; emoji: string; retired?: true }[] = [
   { id: "mueunjae", name: "무은재학부", emoji: "🌱" },
   { id: "math", name: "수학과", emoji: "∑" },
   { id: "phys", name: "물리학과", emoji: "⚛️" },
@@ -69,8 +70,8 @@ export const DEPARTMENTS: { id: string; name: string; emoji: string }[] = [
   { id: "cite", name: "융합생명공학부", emoji: "🔬" },
   { id: "semi", name: "반도체공학과", emoji: "🔲" },
   { id: "ai", name: "인공지능학과", emoji: "🤖" },
-  { id: "grad", name: "대학원생", emoji: "🧑‍🔬" },
-  { id: "etc", name: "기타", emoji: "🎄" },
+  { id: "grad", name: "대학원생", emoji: "🧑‍🔬", retired: true },
+  { id: "etc", name: "기타", emoji: "🎄", retired: true },
 ];
 
 export function deptOrnament(deptId: string | null | undefined): Ornament | null {
@@ -86,7 +87,7 @@ export function findOrnament(id: string): Ornament {
 
 /** 새 편지에 쓸 수 있는 장식인지 (선택지에서 뺀 장식은 새로 달 수 없다. 표시는 findOrnament가 계속 한다) */
 export function isValidOrnament(id: string): boolean {
-  if (id.startsWith("dept-")) return DEPARTMENTS.some((d) => `dept-${d.id}` === id);
+  if (id.startsWith("dept-")) return DEPARTMENTS.some((d) => `dept-${d.id}` === id && !d.retired);
   return [...ORNAMENTS, ...PROFESSOR_ORNAMENTS].some((o) => o.id === id && !o.retired);
 }
 

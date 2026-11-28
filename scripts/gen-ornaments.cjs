@@ -65,7 +65,8 @@ I['thanks'] = g => string(32, 3, 12) + `<path d="M32 34 V58" stroke="${C.G1}" st
 I['notebook'] = g => loop(33, 4) + `<rect x="20" y="12" width="34" height="47" rx="3" fill="${g(C.CR2)}"/><rect x="16" y="10" width="34" height="47" rx="3" fill="${g(C.N)}"/><rect x="24" y="19" width="20" height="11" rx="1.5" fill="${C.CR}"/><path d="M27 23 H41 M27 26.5 H37" stroke="${C.GY}" stroke-width="1.4" stroke-linecap="round"/>` + [16, 23, 30, 37, 44, 51].map(y => `<circle cx="16" cy="${y}" r="2.6" fill="none" stroke="${C.GY}" stroke-width="1.6"/>`).join('') + `<path d="M44 10 V24 L41 21 L38 24 V10" fill="${C.O}"/>`;
 I['apple'] = g => string(32, 3, 18) + `<path d="M32 22 C24 15 11 19 11 34 C11 49 22 59 32 55 C42 59 53 49 53 34 C53 19 40 15 32 22 Z" fill="${g(C.R)}"/><path d="M32 22 Q31 16 33 12" fill="none" stroke="${C.BN2}" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="39" cy="15" rx="6" ry="3" transform="rotate(-25 39 15)" fill="${g(C.G2)}"/>` + shine(22, 31, 3, 5.5, 20);
 // ── 학과 16 (메달 모양)
-I['dept-mueunjae'] = g => medal(g, `<path d="M32 50 V36" stroke="${C.G1}" stroke-width="3" stroke-linecap="round"/><ellipse cx="25.5" cy="33" rx="7.5" ry="4" transform="rotate(30 25.5 33)" fill="${g(C.G2)}"/><ellipse cx="38.5" cy="30" rx="8" ry="4.2" transform="rotate(-35 38.5 30)" fill="${g(C.G2)}"/><path d="M24 50 H40" stroke="${C.BN}" stroke-width="3" stroke-linecap="round"/>`);
+// 무은재학부 새싹만 초록 (사용자 요청, 팔레트 예외)
+I['dept-mueunjae'] = g => medal(g, `<path d="M32 50 V36" stroke="#2F5D50" stroke-width="3" stroke-linecap="round"/><ellipse cx="25.5" cy="33" rx="7.5" ry="4" transform="rotate(30 25.5 33)" fill="${g('#3E8A5C')}"/><ellipse cx="38.5" cy="30" rx="8" ry="4.2" transform="rotate(-35 38.5 30)" fill="${g('#3E8A5C')}"/><path d="M24 50 H40" stroke="${C.BN}" stroke-width="3" stroke-linecap="round"/>`);
 I['dept-math'] = g => medal(g, `<path d="M42 25 H23 L33 37 L23 49 H42" fill="none" stroke="${C.N}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`);
 I['dept-phys'] = g => medal(g, [0, 60, 120].map(r => `<ellipse cx="32" cy="37" rx="13" ry="5" transform="rotate(${r} 32 37)" fill="none" stroke="${C.N}" stroke-width="2.2"/>`).join('') + `<circle cx="32" cy="37" r="3.4" fill="${C.O}"/>`);
 I['dept-chem'] = g => medal(g, clip('cf', `<path d="M29 23 H35 V30.5 A10 10 0 1 1 29 30.5 Z"/>`, `<rect x="18" y="37" width="28" height="20" fill="${g(C.G2)}"/>`) + `<path d="M29 23 H35 V30.5 A10 10 0 1 1 29 30.5 Z" fill="none" stroke="${C.N}" stroke-width="2.4" stroke-linejoin="round"/><rect x="27.5" y="21" width="9" height="3" rx="1" fill="${C.N}"/><circle cx="29" cy="44" r="1.6" fill="${C.CR}"/><circle cx="35" cy="47" r="1.2" fill="${C.CR}"/>`);
@@ -90,7 +91,7 @@ const LOGOS = {};
 ['ee', 'life', 'semi', 'cse', 'cite', 'hss', 'cheme', 'ai'].forEach(k => { LOGOS['dept-' + k] = { file: k + '.jpg', r: 19.5 }; });
 // 기본 장식: 포항공대 엠블럼 (금색 테두리로 학과 메달과 구분)
 LOGOS['emblem'] = { file: 'emblem.jpg', r: 19.5, rim: C.O };
-['chem', 'phys', 'mse', 'me', 'ime', 'gift', 'gsit'].forEach(k => { LOGOS['dept-' + k] = { file: k + '.png', box: ['me', 'gift', 'gsit'].includes(k) ? 33 : 30 }; });
+['chem', 'phys', 'mse', 'me', 'ime', 'gift', 'gsit'].forEach(k => { LOGOS['dept-' + k] = { file: k + '.png', box: { me: 28, gift: 33, gsit: 30 }[k] || 30 }; });
 if (LOGO_DIR) for (const [id, L] of Object.entries(LOGOS)) {
   const f = path.join(LOGO_DIR, L.file);
   if (!fs.existsSync(f)) continue;
