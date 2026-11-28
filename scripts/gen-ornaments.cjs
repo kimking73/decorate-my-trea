@@ -32,7 +32,7 @@ const cap = (g, x = 32, y = 8) => loop(x, y - 3) + `<rect x="${x - 4.5}" y="${y}
 const string = (x, y1, y2) => loop(x, y1) + `<line x1="${x}" y1="${y1 + 3}" x2="${x}" y2="${y2}" stroke="${C.O2}" stroke-width="1.2"/>`;
 const shine = (x, y, rx = 5, ry = 3, rot = -35) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${x} ${y})" fill="#FFFFFF" opacity=".32"/>`;
 const clip = (id, shape, inner) => `<clipPath id="${id}">${shape}</clipPath><g clip-path="url(#${id})">${inner}</g>`;
-const medal = (g, inner) => cap(g, 32, 9) + `<circle cx="32" cy="37" r="22" fill="${g(C.CR)}"/><circle cx="32" cy="37" r="20.5" fill="none" stroke="${C.R}" stroke-width="3"/>` + inner + shine(24, 26, 5, 2.6);
+const medal = (g, inner, rim = C.R) => cap(g, 32, 9) + `<circle cx="32" cy="37" r="22" fill="${g(C.CR)}"/><circle cx="32" cy="37" r="20.5" fill="none" stroke="${rim}" stroke-width="3"/>` + inner + shine(24, 26, 5, 2.6);
 
 const I = {};
 // ── 기본 10
@@ -86,6 +86,8 @@ const LOGO_DIR = process.argv[3];
 // 원형 로고는 메달 안을 꽉 채우고(r), 사각·글자형 로고는 크림 바탕 위에 맞춰 넣는다(box)
 const LOGOS = {};
 ['ee', 'life', 'semi', 'cse', 'cite', 'hss', 'cheme', 'ai'].forEach(k => { LOGOS['dept-' + k] = { file: k + '.jpg', r: 19.5 }; });
+// 기본 장식: 포항공대 엠블럼 (금색 테두리로 학과 메달과 구분)
+LOGOS['emblem'] = { file: 'emblem.jpg', r: 19.5, rim: C.O };
 ['chem', 'phys', 'mse', 'me', 'ime', 'gift', 'gsit'].forEach(k => { LOGOS['dept-' + k] = { file: k + '.png', box: ['me', 'gift', 'gsit'].includes(k) ? 33 : 30 }; });
 if (LOGO_DIR) for (const [id, L] of Object.entries(LOGOS)) {
   const f = path.join(LOGO_DIR, L.file);
@@ -93,7 +95,7 @@ if (LOGO_DIR) for (const [id, L] of Object.entries(LOGOS)) {
   const uri = 'data:image/' + (f.endsWith('.jpg') ? 'jpeg' : 'png') + ';base64,' + fs.readFileSync(f).toString('base64');
   I[id] = g => medal(g, L.r
     ? `<clipPath id="lc"><circle cx="32" cy="37" r="${L.r}"/></clipPath><image href="${uri}" x="${32 - L.r}" y="${37 - L.r}" width="${L.r * 2}" height="${L.r * 2}" clip-path="url(#lc)"/>`
-    : `<image href="${uri}" x="${32 - L.box / 2}" y="${37 - L.box / 2}" width="${L.box}" height="${L.box}" preserveAspectRatio="xMidYMid meet"/>`);
+    : `<image href="${uri}" x="${32 - L.box / 2}" y="${37 - L.box / 2}" width="${L.box}" height="${L.box}" preserveAspectRatio="xMidYMid meet"/>`, L.rim || C.R);
 }
 
 for (const [id, f] of Object.entries(I)) build(id, f);

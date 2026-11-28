@@ -17,29 +17,32 @@ export type Ornament = {
   label: string;
   bg: string; // 장식 배경색
   group: "basic" | "postech" | "dept" | "secret";
+  /** 선택지에서 뺀 장식. id는 DB에 남아 있으므로 지우지 않고, 이미 단 장식은 그대로 보인다 (spec.md 2.2-4) */
+  retired?: true;
 };
 
 export const ORNAMENTS: Ornament[] = [
   { id: "ball-red", emoji: "🔴", label: "빨간 방울", bg: "#ffd9d9", group: "basic" },
   { id: "ball-gold", emoji: "🟡", label: "금색 방울", bg: "#fff2c2", group: "basic" },
-  { id: "star", emoji: "⭐", label: "별", bg: "#fff6cc", group: "basic" },
+  { id: "star", emoji: "⭐", label: "별", bg: "#fff6cc", group: "basic", retired: true },
   { id: "gift", emoji: "🎁", label: "선물", bg: "#e8f1ff", group: "basic" },
   { id: "snowman", emoji: "⛄", label: "눈사람", bg: "#eef6ff", group: "basic" },
   { id: "bell", emoji: "🔔", label: "종", bg: "#fff1d6", group: "basic" },
   { id: "candy", emoji: "🍬", label: "사탕", bg: "#ffe3f1", group: "basic" },
   { id: "cookie", emoji: "🍪", label: "진저쿠키", bg: "#f6e6d4", group: "basic" },
   { id: "sock", emoji: "🧦", label: "양말", bg: "#ffe0e0", group: "basic" },
-  { id: "deer", emoji: "🦌", label: "루돌프", bg: "#f1e4d8", group: "basic" },
+  { id: "deer", emoji: "🦌", label: "루돌프", bg: "#f1e4d8", group: "basic", retired: true },
+  { id: "emblem", emoji: "🏛️", label: "포항공대 엠블럼", bg: "#fbe3ee", group: "basic" },
   // POSTECH 테마
-  { id: "jigok", emoji: "🍚", label: "지곡회관 학식", bg: "#fff4e0", group: "postech" },
-  { id: "stairs77", emoji: "🪜", label: "77계단", bg: "#efe9ff", group: "postech" },
+  { id: "jigok", emoji: "🍚", label: "지곡회관 학식", bg: "#fff4e0", group: "postech", retired: true },
+  { id: "stairs77", emoji: "🪜", label: "77계단", bg: "#efe9ff", group: "postech", retired: true },
   { id: "aplus", emoji: "🅰️", label: "학점 A+", bg: "#ffe1e6", group: "postech" },
   { id: "coffee", emoji: "☕", label: "밤샘 커피", bg: "#efe2d6", group: "postech" },
-  { id: "gwamegi", emoji: "🐟", label: "포항 과메기", bg: "#e0f0ff", group: "postech" },
-  { id: "sea", emoji: "🌊", label: "영일대 바다", bg: "#dff5ff", group: "postech" },
-  { id: "laptop", emoji: "💻", label: "과제 제출", bg: "#e9edf3", group: "postech" },
+  { id: "gwamegi", emoji: "🐟", label: "포항 과메기", bg: "#e0f0ff", group: "postech", retired: true },
+  { id: "sea", emoji: "🌊", label: "영일대 바다", bg: "#dff5ff", group: "postech", retired: true },
+  { id: "laptop", emoji: "💻", label: "과제 제출", bg: "#e9edf3", group: "postech", retired: true },
   { id: "flask", emoji: "🧪", label: "실험실", bg: "#e4fbe9", group: "postech" },
-  { id: "bike", emoji: "🚲", label: "캠퍼스 자전거", bg: "#e6f7ef", group: "postech" },
+  { id: "bike", emoji: "🚲", label: "캠퍼스 자전거", bg: "#e6f7ef", group: "postech", retired: true },
   { id: "grad", emoji: "🎓", label: "졸업 기원", bg: "#ece8ff", group: "postech" },
 ];
 
@@ -81,9 +84,10 @@ export function findOrnament(id: string): Ornament {
   return [...ORNAMENTS, ...PROFESSOR_ORNAMENTS].find((o) => o.id === id) ?? ORNAMENTS[0];
 }
 
+/** 새 편지에 쓸 수 있는 장식인지 (선택지에서 뺀 장식은 새로 달 수 없다. 표시는 findOrnament가 계속 한다) */
 export function isValidOrnament(id: string): boolean {
   if (id.startsWith("dept-")) return DEPARTMENTS.some((d) => `dept-${d.id}` === id);
-  return [...ORNAMENTS, ...PROFESSOR_ORNAMENTS].some((o) => o.id === id);
+  return [...ORNAMENTS, ...PROFESSOR_ORNAMENTS].some((o) => o.id === id && !o.retired);
 }
 
 export type ThemeId = "classic" | "snow" | "pink" | "night" | "postech" | "chalkboard";
