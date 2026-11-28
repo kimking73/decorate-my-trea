@@ -21,7 +21,7 @@ function build(id, draw) {
   const defs = [...used].map(c => `<linearGradient id="g${c.slice(1)}" gradientUnits="userSpaceOnUse" x1="14" y1="10" x2="50" y2="60"><stop offset="0" stop-color="${mix(c, '#FFFFFF', 0.22)}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${mix(c, '#000000', 0.18)}"/></linearGradient>`).join('');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
 <defs>${defs}<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="5" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 0" result="d"/><feComposite in="d" in2="SourceGraphic" operator="in" result="t"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="t"/></feMerge></filter></defs>
-<g filter="url(#grain)">${body}</g>
+${body.includes('<image') ? body : `<g filter="url(#grain)">${body}</g>`}
 </svg>
 `;
   fs.writeFileSync(path.join(out, id + '.svg'), svg);
@@ -79,6 +79,18 @@ I['dept-semi'] = g => medal(g, [26.5, 32, 37.5].map(v => `<path d="M${v} 22 V27 
 I['dept-ai'] = g => medal(g, `<path d="M32 26 V21" stroke="${C.N}" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="20" r="2.4" fill="${C.O}"/><rect x="20" y="26" width="24" height="19" rx="5.5" fill="${g(C.G2)}"/><rect x="17" y="32" width="3.5" height="7" rx="1.5" fill="${C.G1}"/><rect x="43.5" y="32" width="3.5" height="7" rx="1.5" fill="${C.G1}"/><circle cx="27" cy="34.5" r="2.8" fill="${C.O}"/><circle cx="37" cy="34.5" r="2.8" fill="${C.O}"/><path d="M27.5 40.5 H36.5" stroke="${C.N}" stroke-width="2" stroke-linecap="round"/><rect x="25" y="46" width="14" height="5" rx="2" fill="${C.G1}"/>`);
 I['dept-grad'] = g => medal(g, `<path d="M35 23 A13 13 0 1 0 45.5 44 A10.5 10.5 0 1 1 35 23 Z" fill="${g(C.O)}"/><path d="M42 25 l1.2 2.6 l2.8 .3 l-2.1 1.9 l.6 2.8 l-2.5 -1.4 l-2.5 1.4 l.6 -2.8 l-2.1 -1.9 l2.8 -.3 Z" fill="${C.Y}"/>`);
 I['dept-etc'] = g => medal(g, `<path d="M32 22 L40 33 H36 L43 42 H21 L28 33 H24 Z" fill="${g(C.G1)}"/><rect x="29.5" y="42" width="5" height="7" fill="${C.BN2}"/><circle cx="32" cy="22" r="2.4" fill="${C.O}"/>`);
+
+// ── 학과 공식 로고 (학교에서 받은 파일을 그대로 넣는다. 다시 그리지 않음). node gen-ornaments.cjs <출력> <로고 폴더>
+const LOGO_DIR = process.argv[3];
+const LOGOS = { 'dept-cheme': { file: 'cheme-circle.png', r: 19.5 }, 'dept-ime': { file: 'ime-mark.png', box: 27 } };
+if (LOGO_DIR) for (const [id, L] of Object.entries(LOGOS)) {
+  const f = path.join(LOGO_DIR, L.file);
+  if (!fs.existsSync(f)) continue;
+  const uri = 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
+  I[id] = g => medal(g, L.r
+    ? `<clipPath id="lc"><circle cx="32" cy="37" r="${L.r}"/></clipPath><image href="${uri}" x="${32 - L.r}" y="${37 - L.r}" width="${L.r * 2}" height="${L.r * 2}" clip-path="url(#lc)"/>`
+    : `<image href="${uri}" x="${32 - L.box / 2}" y="${37 - L.box / 2}" width="${L.box}" height="${L.box}" preserveAspectRatio="xMidYMid meet"/>`);
+}
 
 for (const [id, f] of Object.entries(I)) build(id, f);
 console.log(Object.keys(I).length);
