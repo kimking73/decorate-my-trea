@@ -575,7 +575,6 @@
   - 추가 (id는 추가만, 장식 그림 있음): `hss` 인문사회학부, `gift` 친환경소재대학원, `gsit` 정보통신대학원
   - `ai`의 이름 확인: 지금 "인공지능학과"인데 로고는 인공지능대학원(GSAI)
   - `cite`의 이름 확인: 지금 "융합생명공학부"인데 로고는 CiTE(창의IT융합공학과), 사용자는 "의공학과"라고 함 → 학과 이름 확정 후 `name`만 고친다 (id 유지)
-  - 수학과 로고가 생기면 `docs/d4/dept-logos/math.png`로 넣고 `node scripts/gen-ornaments.cjs public/ornaments docs/d4/dept-logos`
 - [ ] **글씨체 교체 (D3 결정, 2026-11-28)** — 🖥 프론트엔드. 타임라인에 번호를 붙여 옮겨 주세요. 기준은 `spec.md` 1.1 폰트 행.
   - 제목 학교안심 별빛하늘 Bold: 폰트 파일(woff2)을 `app/fonts/`에 넣고 `next/font/local`로 `--font-display` 교체 (Google Fonts에 없음)
   - 기본 Grandiflora One: `next/font/google`로 `--font-sans` 교체. 획이 가늘어 작은 글씨(편지 본문·닉네임 9px 등)는 375px에서 읽히는지 확인하고, 안 되면 본문만 기존 글꼴 유지를 제안
