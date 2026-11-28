@@ -565,6 +565,9 @@
 ## 타임라인에 아직 없는 작업
 > 타임라인을 고칠 수 없는 사람·세션이 찾은 작업을 여기에 적고, 타임라인 편집 권한이 있는 사람이 번호를 붙여 옮깁니다. 옮긴 뒤에는 여기서 지웁니다.
 
+- [ ] **트리 손그림 이미지 (D3 결정, 2026-11-28)** — 🎨 디자인. 타임라인 D3의 산출물을 "트리 SVG" → "테마별 트리 이미지 4장 + 눈 3장"으로 고쳐 주세요. 규칙은 `docs/d3/painting-guide.md`.
+  - `docs/d3/guide-template.svg` 위에 한 그루를 그리고 테마 4색으로 바꿔 `public/tree/tree-<theme>.webp`, 눈 `snow-1~3.webp`
+  - 이후 C5에서 `TreeScene.tsx` 트리 층을 이미지로 교체
 - [ ] **글씨체 교체 (D3 결정, 2026-11-28)** — 🖥 프론트엔드. 타임라인에 번호를 붙여 옮겨 주세요. 기준은 `spec.md` 1.1 폰트 행.
   - 제목 학교안심 별빛하늘 Bold: 폰트 파일(woff2)을 `app/fonts/`에 넣고 `next/font/local`로 `--font-display` 교체 (Google Fonts에 없음)
   - 기본 Grandiflora One: `next/font/google`로 `--font-sans` 교체. 획이 가늘어 작은 글씨(편지 본문·닉네임 9px 등)는 375px에서 읽히는지 확인하고, 안 되면 본문만 기존 글꼴 유지를 제안
