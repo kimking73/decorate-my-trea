@@ -44,6 +44,7 @@ export const ORNAMENTS: Ornament[] = [
   { id: "flask", emoji: "🧪", label: "실험실", bg: "#e4fbe9", group: "postech" },
   { id: "bike", emoji: "🚲", label: "캠퍼스 자전거", bg: "#e6f7ef", group: "postech", retired: true },
   { id: "grad", emoji: "🎓", label: "졸업 기원", bg: "#ece8ff", group: "postech" },
+  { id: "ponix-cookie", emoji: "🐦", label: "포닉스", bg: "#fbe3ee", group: "postech" },
 ];
 
 // 교수님 트리 전용 장식

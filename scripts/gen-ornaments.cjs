@@ -102,6 +102,12 @@ if (LOGO_DIR) for (const [id, L] of Object.entries(LOGOS)) {
     : `<image href="${uri}" x="${32 - L.box / 2}" y="${37 - L.box / 2}" width="${L.box}" height="${L.box}" preserveAspectRatio="xMidYMid meet"/>`, L.rim || C.R);
 }
 
+// ── 포닉스 (id는 ponix-cookie 유지): 학교 공식 포닉스 그림(받은 파일 그대로)만 고리에 건다. 다시 그리지 않음
+if (LOGO_DIR && fs.existsSync(path.join(LOGO_DIR, 'ponix.png'))) {
+  const uri = 'data:image/png;base64,' + fs.readFileSync(path.join(LOGO_DIR, 'ponix.png')).toString('base64');
+  I['ponix-cookie'] = g => string(32, 3, 12) + `<image href="${uri}" x="4" y="12" width="56" height="50" preserveAspectRatio="xMidYMid meet"/>`;
+}
+
 for (const [id, f] of Object.entries(I)) build(id, f);
 // 대안 시안 (선택지에 없음): <출력>/alt/
 if (process.argv[4]) { fs.mkdirSync(process.argv[4], { recursive: true }); for (const [id, f] of Object.entries(ALT)) { build(id, f, process.argv[4]); } }
