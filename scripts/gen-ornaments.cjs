@@ -14,17 +14,17 @@ const C = {
 function hex(c) { return [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)); }
 function mix(a, b, t) { const A = hex(a), B = hex(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
 
-function build(id, draw) {
+function build(id, draw, dir = out) {
   const used = new Set();
   const g = c => { used.add(c); return `url(#g${c.slice(1)})`; };
   const body = draw(g);
-  const defs = [...used].map(c => `<linearGradient id="g${c.slice(1)}" gradientUnits="userSpaceOnUse" x1="14" y1="10" x2="50" y2="60"><stop offset="0" stop-color="${mix(c, '#FFFFFF', 0.22)}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${mix(c, '#000000', 0.18)}"/></linearGradient>`).join('');
+  const defs = [...used].map(c => `<radialGradient id="g${c.slice(1)}" gradientUnits="userSpaceOnUse" cx="22" cy="20" r="50"><stop offset="0" stop-color="${mix(c, '#FFFFFF', 0.3)}"/><stop offset=".45" stop-color="${c}"/><stop offset="1" stop-color="${mix(c, '#000000', 0.28)}"/></radialGradient>`).join('');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-<defs>${defs}<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="5" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 0" result="d"/><feComposite in="d" in2="SourceGraphic" operator="in" result="t"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="t"/></feMerge></filter></defs>
+<defs>${defs}<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="2.4" numOctaves="1" seed="5" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.3 0 0 0 -.64" result="d"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -1.3 0 0 0 .62" result="l"/><feComposite in="d" in2="SourceGraphic" operator="in" result="dt"/><feComposite in="l" in2="SourceGraphic" operator="in" result="lt"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="dt"/><feMergeNode in="lt"/></feMerge></filter></defs>
 ${body.includes('<image') ? body : `<g filter="url(#grain)">${body}</g>`}
 </svg>
 `;
-  fs.writeFileSync(path.join(out, id + '.svg'), svg);
+  fs.writeFileSync(path.join(dir, id + ".svg"), svg);
 }
 // 걸이: 고리 + (선택) 금색 캡 또는 끈
 const loop = (x = 32, y = 5) => `<circle cx="${x}" cy="${y}" r="3" fill="none" stroke="${C.O2}" stroke-width="1.6"/>`;
@@ -49,12 +49,14 @@ I['deer'] = g => string(32, 3, 24) + `<path d="M25 26 L20 11 M21.5 16 L15 12.5 M
 // ── POSTECH 10
 I['jigok'] = g => string(32, 3, 19) + `<path d="M14 35 Q15 20 32 20 Q49 20 50 35 Z" fill="${g(C.CR)}"/>` + [[22, 29], [28, 25], [35, 26], [41, 30], [31, 31], [24, 33], [38, 33]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="1.6" ry="1" fill="${C.CR2}"/>`).join('') + `<path d="M11 34 H53 Q53 53 32 55 Q11 53 11 34 Z" fill="${g(C.G2)}"/><path d="M13 40 H51" stroke="${C.CR}" stroke-width="2.4" opacity=".85"/><rect x="25" y="54" width="14" height="4" rx="1.5" fill="${C.G1}"/><path d="M42 12 L56 30 M46 11 L58 27" stroke="${C.BN}" stroke-width="2.2" stroke-linecap="round"/>`;
 I['stairs77'] = g => loop(32, 5) + `<path d="M8 58 V48 H19 V39 H30 V30 H41 V21 H52 V58 Z" fill="${g(C.G1)}"/><path d="M8 48 H19 M19 39 H30 M30 30 H41 M41 21 H52" stroke="${C.CR}" stroke-width="2.2" stroke-linecap="round"/><path d="M10 13 H18 L13 26 M21 13 H29 L24 26" fill="none" stroke="${C.O}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
-I['aplus'] = g => cap(g, 32, 9) + `<circle cx="32" cy="37" r="21" fill="${g(C.M)}"/><path d="M19 48 L26.5 26 L34 48 M21.8 41 H31.2" fill="none" stroke="${C.CR}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 31 V43 M35 37 H47" stroke="${C.O}" stroke-width="4" stroke-linecap="round"/>` + shine(23, 27, 4, 2.4);
+I['aplus'] = g => cap(g, 32, 9) + `<circle cx="32" cy="37" r="21" fill="${g(C.M)}"/><g transform="translate(8.3 0) skewX(-12)" fill="${C.CR}" stroke="${C.CR}" stroke-width=".8" stroke-linejoin="round"><path fill-rule="evenodd" d="M13.5 49 L20.5 26.5 H29.5 L36.5 49 H29.6 L28.4 44.6 H21.6 L20.4 49 Z M23 39.6 H27 L25 32.4 Z"/><path d="M41.2 31.5 H46.2 V35.3 H50 V40.3 H46.2 V44.1 H41.2 V40.3 H37.4 V35.3 H41.2 Z" fill="${C.O}" stroke="${C.O}"/></g>` + shine(23, 27, 4, 2.4);
 I['coffee'] = g => string(28, 3, 14) + `<path d="M22 22 q3 -4 0 -7 M30 22 q3 -4 0 -7" fill="none" stroke="${C.GY}" stroke-width="1.8" stroke-linecap="round" opacity=".8"/><circle cx="45" cy="39" r="6.5" fill="none" stroke="${g(C.CR)}" stroke-width="4"/><rect x="14" y="25" width="28" height="31" rx="5" fill="${g(C.CR)}"/><ellipse cx="28" cy="26.5" rx="12" ry="2.6" fill="${C.BN2}"/><rect x="14" y="40" width="28" height="5" fill="${C.O}"/>`;
 I['gwamegi'] = g => string(31, 3, 27) + `<path d="M7 38 Q20 23 41 31 L55 22 Q50 38 55 54 L41 45 Q20 53 7 38 Z" fill="${g(C.N2)}"/><path d="M11 40 Q22 47 40 43" fill="none" stroke="${C.CR}" stroke-width="2.5" opacity=".6" stroke-linecap="round"/><path d="M24 30 V44 M30 30 V45 M36 31 V44" stroke="${C.N}" stroke-width="1.4" opacity=".55"/><circle cx="15" cy="35.5" r="2.6" fill="${C.CR}"/><circle cx="15" cy="35.5" r="1.2" fill="${C.N}"/>`;
 I['sea'] = g => cap(g, 32, 9) + `<circle cx="32" cy="37" r="21" fill="${g(C.N)}"/>` + clip('c', `<circle cx="32" cy="37" r="21"/>`, `<circle cx="40" cy="31" r="6" fill="${g(C.O)}"/><path d="M8 40 Q16 34 24 40 T40 40 T56 40 V60 H8 Z" fill="${g(C.G2)}"/><path d="M8 48 Q16 42 24 48 T40 48 T56 48 V60 H8 Z" fill="${g(C.G1)}"/><path d="M10 40.5 Q16 36 22 40" fill="none" stroke="${C.CR}" stroke-width="1.8" stroke-linecap="round" opacity=".85"/><path d="M34 48.5 Q40 44 46 48" fill="none" stroke="${C.CR}" stroke-width="1.8" stroke-linecap="round" opacity=".85"/>`) + shine(23, 27, 4, 2.4);
 I['laptop'] = g => string(32, 3, 17) + `<rect x="13" y="17" width="38" height="27" rx="3" fill="${g(C.GY2)}"/><rect x="16.5" y="20.5" width="31" height="20" rx="1.5" fill="${g(C.G1)}"/><path d="M25 31 L30 36 L40 25" fill="none" stroke="${C.O}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 46 H57 L53 53 H11 Z" fill="${g(C.GY)}"/><rect x="27" y="46" width="10" height="2" rx="1" fill="${C.GY2}"/>`;
-I['flask'] = g => loop(32, 4) + `<rect x="25.5" y="8" width="13" height="6" rx="1.5" fill="${g(C.BN)}"/><path d="M27 14 H37 V26 L51 52 Q53 57 47.5 57 H16.5 Q11 57 13 52 L27 26 Z" fill="${g(C.CR)}" opacity=".95"/>` + clip('c', `<path d="M27 14 H37 V26 L51 52 Q53 57 47.5 57 H16.5 Q11 57 13 52 L27 26 Z"/>`, `<rect x="8" y="38" width="48" height="22" fill="${g(C.G2)}"/><path d="M8 38 Q20 35 32 38 T56 38" fill="none" stroke="${C.CR}" stroke-width="1.5" opacity=".6"/>`) + `<circle cx="26" cy="47" r="2.2" fill="${C.CR}" opacity=".85"/><circle cx="34" cy="51" r="1.6" fill="${C.CR}" opacity=".85"/><circle cx="38" cy="44" r="1.3" fill="${C.CR}" opacity=".85"/>` + shine(30, 22, 1.4, 4, 0);
+const flask = (liquid) => g => loop(32, 4) + `<rect x="25.5" y="8" width="13" height="6" rx="1.5" fill="${g(C.BN)}"/><path d="M27 14 H37 V26 L51 52 Q53 57 47.5 57 H16.5 Q11 57 13 52 L27 26 Z" fill="${g(C.CR)}" opacity=".95"/>` + clip('c', `<path d="M27 14 H37 V26 L51 52 Q53 57 47.5 57 H16.5 Q11 57 13 52 L27 26 Z"/>`, `<rect x="8" y="38" width="48" height="22" fill="${g(liquid)}"/><path d="M8 38 Q20 35 32 38 T56 38" fill="none" stroke="${C.CR}" stroke-width="1.5" opacity=".6"/>`) + `<circle cx="26" cy="47" r="2.2" fill="${C.CR}" opacity=".85"/><circle cx="34" cy="51" r="1.6" fill="${C.CR}" opacity=".85"/><circle cx="38" cy="44" r="1.3" fill="${C.CR}" opacity=".85"/>` + shine(30, 22, 1.4, 4, 0);
+I['flask'] = flask(C.O);
+const ALT = { 'flask-pink': flask('#D9739F') };
 I['bike'] = g => string(32, 3, 28) + `<circle cx="17" cy="45" r="10.5" fill="none" stroke="${C.N}" stroke-width="3.6"/><circle cx="47" cy="45" r="10.5" fill="none" stroke="${C.N}" stroke-width="3.6"/><path d="M17 45 L27 30 H42 L47 45 M27 30 L32 45 L42 30 M32 45 H17" fill="none" stroke="${C.O}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M23 26 H31 M40 24 H46" stroke="${C.BN2}" stroke-width="3" stroke-linecap="round"/><path d="M42 30 L43 24" stroke="${C.O}" stroke-width="2.6" stroke-linecap="round"/>`;
 I['grad'] = g => string(32, 3, 19) + `<path d="M17 34 V45 Q32 53 47 45 V34 L32 40 Z" fill="${g(C.N2)}"/><path d="M5 29 L32 19 L59 29 L32 39 Z" fill="${g(C.N)}"/><path d="M32 29 L51 33 V46" fill="none" stroke="${C.O}" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="29" r="2.2" fill="${C.O}"/><rect x="48.5" y="44" width="5" height="8" rx="2" fill="${g(C.O)}"/>`;
 // ── 교수님 4
@@ -99,4 +101,6 @@ if (LOGO_DIR) for (const [id, L] of Object.entries(LOGOS)) {
 }
 
 for (const [id, f] of Object.entries(I)) build(id, f);
+// 대안 시안 (선택지에 없음): <출력>/alt/
+if (process.argv[4]) { fs.mkdirSync(process.argv[4], { recursive: true }); for (const [id, f] of Object.entries(ALT)) { build(id, f, process.argv[4]); } }
 console.log(Object.keys(I).length);
