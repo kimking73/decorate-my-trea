@@ -25,7 +25,8 @@
 SVG의 `<g id>`가 레이어 이름이다. LIGHT_ORDER·선물 위치는 지금 `components/TreeScene.tsx`와 같고, 트리 층(TIERS)·줄기는 이미지로 바뀌며 GARLANDS·SLOTS는 손그림 트리에 맞춘 새 값이다 (좌표 300×370).
 
 - 트리 이미지: `public/tree/tree-<theme>.webp` (600×740 투명, 줄기 포함) → `<img>` 한 장을 300×370 영역에 꽉 채운다
-- 쌓인 눈: `public/tree/snow-1.webp`(12/1~, p<0.7) · `snow-2.webp`(D-3 무렵, p<1) · `snow-3.webp`(12/25, p=1). 모든 테마 공통
+- 쌓인 눈: `public/tree/snow-1.webp`(12/1~, p<0.7) · `snow-2.webp`(D-3 무렵, p<1) · `snow-3.webp`(12/25, p=1). 모든 테마 공통. **2026-11-28 현재 3장 모두 Firefly 눈(조금) 한 장의 사본** — 중간·수북 Firefly 결과가 오면 교체
+- Firefly 눈 뽑기: `python3 scripts/tree-snow-extract.py <트리 원본> <Firefly 눈 이미지> <출력 PNG>` (예전 트리로 생성된 눈이어도 실루엣이 같아 맞춰 넣는다. 원본: `snow-source-firefly-1.png`)
 - 새 GARLANDS: `[96,139,150,165,204,137]`, `[76,203,150,231,224,201]`, `[54,267,150,297,246,265]`
 - 새 SLOTS: `[150,88],[110,296],[190,296],[150,200],[118,160],[182,160],[66,290],[234,290],[108,226],[192,226],[150,294],[128,260],[172,260],[86,262],[214,262],[130,134],[170,134],[150,236]`
 - 다시 만들기: `python3 scripts/tree-recolor.py <원본 PNG> <출력 폴더>` → `python3 scripts/tree-snow.py <출력 폴더>/tree-classic.png <출력 폴더>` (Pillow·numpy 필요)
