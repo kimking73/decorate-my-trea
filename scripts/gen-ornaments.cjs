@@ -85,8 +85,8 @@ I['dept-etc'] = g => medal(g, `<path d="M32 22 L40 33 H36 L43 42 H21 L28 33 H24 
 const LOGO_DIR = process.argv[3];
 // 원형 로고는 메달 안을 꽉 채우고(r), 사각·글자형 로고는 크림 바탕 위에 맞춰 넣는다(box)
 const LOGOS = {};
-['ee', 'life', 'semi', 'cse', 'cite', 'hss', 'cheme'].forEach(k => { LOGOS['dept-' + k] = { file: k + '.jpg', r: 19.5 }; });
-['chem', 'phys', 'mse', 'me', 'ime'].forEach(k => { LOGOS['dept-' + k] = { file: k + '.png', box: k === 'me' ? 33 : 30 }; });
+['ee', 'life', 'semi', 'cse', 'cite', 'hss', 'cheme', 'ai'].forEach(k => { LOGOS['dept-' + k] = { file: k + '.jpg', r: 19.5 }; });
+['chem', 'phys', 'mse', 'me', 'ime', 'gift', 'gsit'].forEach(k => { LOGOS['dept-' + k] = { file: k + '.png', box: ['me', 'gift', 'gsit'].includes(k) ? 33 : 30 }; });
 if (LOGO_DIR) for (const [id, L] of Object.entries(LOGOS)) {
   const f = path.join(LOGO_DIR, L.file);
   if (!fs.existsSync(f)) continue;
