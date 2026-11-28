@@ -23,7 +23,7 @@
 | 프레임워크 | Next.js 15 (App Router) · React 19 · TypeScript | 유지 |
 | 스타일 | Tailwind CSS v4 (`@theme` 토큰) · CSS 애니메이션 | 유지 |
 | 폰트 | `next/font/google` (Jua, Gowun Dodum) 자체 호스팅 | **변경** (기존 `<link>`, 수정 범위 `app/layout.tsx`). **2026-11-28 결정, 적용 전**: 제목 학교안심 별빛하늘 Bold(`next/font/local`, KERIS 무료 글꼴), 기본 Grandiflora One(`next/font/google`) → `--font-display`·`--font-sans` 교체 |
-| 장식 아이콘 | SVG `public/ornaments/<id>.svg` | 기존 계획대로 이모지 → SVG. **D4 완료(2026-11-29)**: 40개 모두 장식 id와 같은 이름, 64×64 정사각 viewBox·투명 배경, 확정 트리와 같은 무광 플랫·부드러운 그라데이션·그레인(정적 SVG 필터, 애니메이션 없음), 위에 금색 고리. 학과 장식은 같은 메달 모양. 다시 만들기: `node scripts/gen-ornaments.cjs public/ornaments`. 시안: [D3·D4 디자인 캔버스](https://claude.ai/artifact/KcWn15MUUk3T7LVXuZeKnD) D4 페이지 |
+| 장식 아이콘 | SVG `public/ornaments/<id>.svg` | 기존 계획대로 이모지 → SVG. **D4 완료(2026-11-29)**: 40개 모두 장식 id와 같은 이름, 64×64 정사각 viewBox·투명 배경, 색은 POSTECH 3색(Red `#AC145A` PANTONE 215 C · Orange `#F6A700` 130 C · Gray `#7A7772` 404 C)과 그 밝고 어두운 단계·크림만 쓴다. 확정 트리와 같은 무광 플랫·부드러운 그라데이션·그레인(정적 SVG 필터, 애니메이션 없음), 위에 금색 고리. 학과 장식은 레드 테두리 메달 안에 학과 상징을 그린 것이다 (학교 공식 학과 로고가 아님 — 공식 로고를 쓰려면 학교 허락을 받은 파일로 같은 이름의 파일을 교체). 다시 만들기: `node scripts/gen-ornaments.cjs public/ornaments`. 시안: [D3·D4 디자인 캔버스](https://claude.ai/artifact/KcWn15MUUk3T7LVXuZeKnD) D4 페이지 |
 | 연출 | canvas-confetti | 유지 |
 | 스토리 이미지 | `html-to-image`로 화면의 트리를 캡처 (유지) → **저장 방식만 변경**: `navigator.share({ files })`, 안 되면 이미지를 띄워 "길게 눌러 저장" 안내 | **변경** (기존 `<a download>`는 인앱 브라우저에서 막힐 가능성이 큼. 수정 범위 `ShareButtons.tsx`) |
 | 링크 미리보기 | 정적 OG 이미지 1장 (`app/opengraph-image.png`) | 유지 |
