@@ -1,6 +1,6 @@
 # 포스텍 트리 — 제품 스펙
 
-> 마지막 갱신: 2026-11-28 (D3 트리 일러스트·D-day 단계 시안: 4.2 레이어 구조, 1.1 글씨체 결정, 4.7·6장 테마 4종 · 2026-11-25 (PR #17 리뷰 3건 수정 — 허락 대기 트리를 `trees` 테이블에서도 주인·관리자만 읽게(RLS), 닫힌 트리의 "편지 쓰기" 버튼·`/t/[slug]/write` 404, 홈이 내 트리 조회 실패에도 뜨게: 2.3, 4.6, 5.3 · 2026-11-21 (S21 서버 완성: `0006` 칠판 테마 제약·`admin_create_special_tree` RPC·허락 대기 트리 `slug` 숨김, `getTreeBySlug`의 허락 대기 처리와 조회 실패 throw: 2.3, 4.6, 4.7, 5.3 · 토스트 표시 규칙: 5.1 공통 상태 — 2.5초 유지, 같은 문구 다시 표시, `?toast=` 주소 정리 · T9 리뷰: 4.6 열람 링크 주소 Referrer 차단·운영 · C13 리뷰: 3장 새로 고친 뒤 뒤로 가기 · C13 편지 쓰기 2단계: 3장 친구 흐름(미리보기·뒤로 가기·임시 저장·오류 제목), 2.2 `WriteForm` props · T9 교수님께 편지 전하기 결정 — 비밀 열람 링크: 4.6, 3장, 2.1 `ReadLinkBox.tsx`, 2.2 `TreeView` `reader`, 2.3 `/t/[slug]?key=`·`/admin`, 5.1, 5.3 `0005`, 6장에서 결정으로 이동·특별 트리 안 씀 · F10 내 페이지를 내 트리로 통합: 5.1 `/me`·`/t/[slug]`, 3장, 2.2 `TreeView` `ownerMenu`, 2.1 `OwnerMenu.tsx` · F9 와이어프레임 전체를 데모로: 4.2 데모 로그인, 2.2 `treeColor`, 2.3 데모 분기·새 함수 이름, 4.7 임시 트리 색 · F4 서버 경계 점검: 2.3 화면별 실제 호출·오류 계약, 5.1 일시적 오류 화면, 2.1 `app/error.tsx` · 7장 타임라인 링크를 실제 주소로 교체 · F6 화면 구조 정리: 2.1에 프론트엔드 새 컴포넌트 · 와이어프레임 반영: 교수님 관심(하트)·허락 흐름, 내 트리 색·테마, 하트·허락 4.6, 내 트리 꾸미기 4.7, 화면별 데이터·액션 2.3, 화면 5.1, DB 5.3, 미정 6장) · 2026-11-17 (애니메이션 성능 규칙·동작 줄이기(C2): 4.2, 2.1 · 데모 전용 주인 화면 미리보기 `?owner=1`: 4.2 · 장식 페이지 넘김(C3): 5.1 · 12/25 0시 동시 접속 대비: 4.5, 6장 · 서버 담당: 2장 · 문서 간 중복 제거·환경변수 표 통합: 1.1, 7장 · QA용 데모 배포·공유 주소 기본값: 1.1 · plan.md 기술 스택 작업 가이드 규칙: 7장 · 작업 관리 규칙 추가: 7장 · 프론트엔드·서버 역할 분리: 2장 · 기술 스택 확정: 1.1, 3~6장) · 작업을 시작하기 전에 이 문서를 먼저 고치고, 구현 단계는 [`plan.md`](./plan.md)에 체크리스트로 남깁니다.
+> 마지막 갱신: 2026-11-28 (D3 트리 일러스트·D-day 단계 시안: 4.2 레이어 구조, 1.1 글씨체 결정, 4.7·6장 테마 4종 · 2026-11-25 (F7 `/professors`: 3장 하트 로그인 만료 시 로그인 안내(서버 액션이 먼저 로그인 확인, `code: "login_required"`)·불러오는 중 `loading.tsx`, 2.3 `toggleProfessorLike` 반환 타입 · F8 `/me/style`: 4.7 화면 흐름·미리보기 `inert` · C12 리뷰: 공개 재시도 진행 상황을 트리 주소별로 — 다른 화면 오류에 "꺼내는 중"이 뜨지 않게: 4.5 · C12 공개 순간 새로 고침 실패 처리: 4.5 실패 처리·백그라운드 탭, 5.1 일시적 오류 화면의 공개 중 재시도·다시 시도, 1.1 `DEMO_REVEAL_FAILURES`, 2.1 `useRevealRefresh.ts`·`scripts/reveal-check.mjs` · PR #17 리뷰 3건 수정 — 허락 대기 트리를 `trees` 테이블에서도 주인·관리자만 읽게(RLS), 닫힌 트리의 "편지 쓰기" 버튼·`/t/[slug]/write` 404, 홈이 내 트리 조회 실패에도 뜨게: 2.3, 4.6, 5.3 · 2026-11-21 (S21 서버 완성: `0006` 칠판 테마 제약·`admin_create_special_tree` RPC·허락 대기 트리 `slug` 숨김, `getTreeBySlug`의 허락 대기 처리와 조회 실패 throw: 2.3, 4.6, 4.7, 5.3 · 토스트 표시 규칙: 5.1 공통 상태 — 2.5초 유지, 같은 문구 다시 표시, `?toast=` 주소 정리 · T9 리뷰: 4.6 열람 링크 주소 Referrer 차단·운영 · C13 리뷰: 3장 새로 고친 뒤 뒤로 가기 · C13 편지 쓰기 2단계: 3장 친구 흐름(미리보기·뒤로 가기·임시 저장·오류 제목), 2.2 `WriteForm` props · T9 교수님께 편지 전하기 결정 — 비밀 열람 링크: 4.6, 3장, 2.1 `ReadLinkBox.tsx`, 2.2 `TreeView` `reader`, 2.3 `/t/[slug]?key=`·`/admin`, 5.1, 5.3 `0005`, 6장에서 결정으로 이동·특별 트리 안 씀 · F10 내 페이지를 내 트리로 통합: 5.1 `/me`·`/t/[slug]`, 3장, 2.2 `TreeView` `ownerMenu`, 2.1 `OwnerMenu.tsx` · F9 와이어프레임 전체를 데모로: 4.2 데모 로그인, 2.2 `treeColor`, 2.3 데모 분기·새 함수 이름, 4.7 임시 트리 색 · F4 서버 경계 점검: 2.3 화면별 실제 호출·오류 계약, 5.1 일시적 오류 화면, 2.1 `app/error.tsx` · 7장 타임라인 링크를 실제 주소로 교체 · F6 화면 구조 정리: 2.1에 프론트엔드 새 컴포넌트 · 와이어프레임 반영: 교수님 관심(하트)·허락 흐름, 내 트리 색·테마, 하트·허락 4.6, 내 트리 꾸미기 4.7, 화면별 데이터·액션 2.3, 화면 5.1, DB 5.3, 미정 6장) · 2026-11-17 (애니메이션 성능 규칙·동작 줄이기(C2): 4.2, 2.1 · 데모 전용 주인 화면 미리보기 `?owner=1`: 4.2 · 장식 페이지 넘김(C3): 5.1 · 12/25 0시 동시 접속 대비: 4.5, 6장 · 서버 담당: 2장 · 문서 간 중복 제거·환경변수 표 통합: 1.1, 7장 · QA용 데모 배포·공유 주소 기본값: 1.1 · plan.md 기술 스택 작업 가이드 규칙: 7장 · 작업 관리 규칙 추가: 7장 · 프론트엔드·서버 역할 분리: 2장 · 기술 스택 확정: 1.1, 3~6장) · 작업을 시작하기 전에 이 문서를 먼저 고치고, 구현 단계는 [`plan.md`](./plan.md)에 체크리스트로 남깁니다.
 
 ## 1. 개요
 - **목표**: POSTECH 학생들이 인스타그램에 자기 트리 링크를 올리고, 친구들이 **익명 편지**를 장식으로 달아주는 연말 이벤트. 편지는 **12/25 00:00 KST**에 열린다.
@@ -55,6 +55,7 @@
 | `IP_HASH_SALT` | **서버 전용** | IP·브라우저 ID 해시 솔트 | `/api/letters` |
 | `NEXT_PUBLIC_SITE_URL` | 공개 | 공유 링크·OG 기준 주소. 없으면 Vercel이 넣어 주는 배포 주소(프로덕션은 `NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL`, Preview는 `NEXT_PUBLIC_VERCEL_URL`), 그것도 없으면 `http://localhost:3000` | `SITE_URL` (`lib/constants.ts`, `metadataBase`) |
 | `NEXT_PUBLIC_REVEAL_AT` | 공개 | 공개 시각 표시용 기본값. 실제 공개는 DB `app_config.reveal_at` | `REVEAL_AT` (`lib/constants.ts`) |
+| `DEMO_REVEAL_FAILURES` | 서버 전용, **데모 모드에서만** | 공개 시각 이후 트리 페이지 요청 처음 N번을 일부러 실패시켜 0시 재시도를 확인 (C12). Supabase가 설정되면 읽지 않는다 | `lib/data.ts` 데모 분기, `scripts/reveal-check.mjs` |
 | `NEXT_PUBLIC_KAKAO_JS_KEY` | 공개 | (선택) 카카오톡 공유 | `lib/kakao.ts` (C11) |
 | `NEXT_PUBLIC_SENTRY_DSN` | 공개 | (선택) 오류 수집 | Sentry 설정 (S15) |
 
@@ -76,7 +77,7 @@
 
 | 영역 | 소유 | 파일 |
 | --- | --- | --- |
-| 트리 화면 / 인터랙션 | 클라이언트 | `components/TreeScene.tsx`, `TreeView.tsx`, `WriteForm.tsx`, `LetterModal.tsx`, `Snow.tsx`, `Countdown.tsx`, `ShareButtons.tsx`, `lib/season.ts`, `app/globals.css` (애니메이션 부분), `scripts/perf-measure.mjs`, `docs/qa-c2-device.md` |
+| 트리 화면 / 인터랙션 | 클라이언트 | `components/TreeScene.tsx`, `TreeView.tsx`, `useRevealRefresh.ts`, `WriteForm.tsx`, `LetterModal.tsx`, `Snow.tsx`, `Countdown.tsx`, `ShareButtons.tsx`, `lib/season.ts`, `app/globals.css` (애니메이션 부분), `scripts/perf-measure.mjs`, `scripts/reveal-check.mjs`, `docs/qa-c2-device.md` |
 | 카카오톡 공유 (선택) | 클라이언트 | `lib/kakao.ts` |
 | 페이지 / 폼 | 프론트엔드 | `app/**/page.tsx`, `app/**/loading.tsx`, `app/layout.tsx`, `app/not-found.tsx`, `app/error.tsx`, `app/opengraph-image.png`, `components/TreeForm.tsx`, `LoginButtons.tsx`, `ClaimForm.tsx`, `AdminCreateForm.tsx`, (새로) `ProfessorList.tsx`, `TreeStyleForm.tsx`, `OwnerMenu.tsx`, `Toast.tsx`, `ShareLinkButtons.tsx`, `ReadLinkBox.tsx`, `InAppNotice.tsx`, `ConfirmSubmitButton.tsx`, `LoadingSkeleton.tsx`, `package.json` (프론트엔드 의존성) |
 | 데이터 / 서버 | 서버 | `app/actions.ts`, `app/api/**`, `app/auth/**`, `middleware.ts`, `lib/data.ts`, `lib/supabase/**`, `lib/moderation.ts`, `supabase/migrations/**`, `scripts/test-rls.sql`, Vercel·Supabase 설정 |
@@ -105,7 +106,7 @@
 | `/create` | `getUser()`, `getMyTree()`, `getProfile()`, `getRevealAt()`, `saveMyTree(FormState, FormData)` (새로 만들기·이름 바꾸기 공용, 이름 최대 20자) | 이름 바꾸기 성공 시 `/t/[slug]` 대신 `/me?toast=renamed`로 이동 (새로 만들기는 지금처럼 `/t/[slug]`) |
 | `/me` | `getUser()`, `getMyTree()` (트리가 있으면 `/t/[slug]`로 보냄), `POST /auth/signout` | - |
 | `/me/style` | `getUser()`, `getMyTree()` | `saveTreeStyle(FormState, FormData)` — `tree_color`·`theme` 저장, 트리 주인만, 성공 시 `/me?toast=styled` |
-| `/professors` | `getUser()` | `getProfessors(): Promise<ProfessorRow[]>` (관심순), `toggleProfessorLike(treeId): Promise<{ liked: boolean; count: number } \| { error: string }>` — DB 함수 `list_professors()`·`toggle_professor_like()`는 0003(S20)에 있음 |
+| `/professors` | `getUser()` | `getProfessors(): Promise<ProfessorRow[]>` (관심순), `toggleProfessorLike(treeId): Promise<{ liked: boolean; count: number } \| { error: string; code?: "login_required" }>` (따로 로그인 확인 없이 RPC 한 번 — 로그인이 끝난 요청은 anon이라 RPC 실행 권한이 없어 `42501`이 오고, 이를 `login_required`로 바꾼다) — DB 함수 `list_professors()`·`toggle_professor_like()`는 0003(S20)에 있음 |
 | `/t/[slug]` · `/t/[slug]/write` | `getTreeBySlug()`, `getUser()`, `getOrnaments()`, `getRevealAt()`, `getLetters()` (주인일 때만), `POST /api/letters`, 신고는 `TreeView`가 `report_letter` RPC 직접 호출 (클라이언트 소유) | `getTreeBySlug()`가 허락 대기 교수님 트리는 `null` 반환 (4.6) — 관리자·트리 주인은 주소로 직접 들어오면 볼 수 있다 |
 | `/t/[slug]?key=…` 교수님 열람 (T9) | `getLettersByReadKey(slug, key): Promise<Letter[] \| null>` — `null` = 키가 틀림(방문자 화면), 배열 = 키가 맞음(공개 전이나 편지가 없으면 `[]`). 교수님 트리이고 `key`가 있을 때만 부른다 | - (T9에서 추가) |
 | `/admin` 교수님 트리 만들기 | `getUser()`, `getProfile()`, `adminCreateSpecialTree` (`kind=professor` 고정, 허락 대기로 생성) | 실패 문구를 사용자용으로 (아래 오류 계약) |
@@ -152,7 +153,8 @@
 2. 관심 많은 순으로 교수님 목록(순위·이름·학과·"트리 열림/허락 대기"·관심 수). 이름·학과로 검색
 3. 트리가 열린 교수님: "트리 꾸미러 가기" → `/t/[slug]/write` (친구 흐름과 같음)
 4. 허락 대기 교수님: 하트로 관심 보내기. 검색 결과에서는 "아직 교수님의 허락을 받지 못했어요. 하지만 관심 버튼을 눌러주시면 도움이 돼요!" 안내
-5. 하트는 로그인한 사람만 (4.6). 로그인 안 한 사람이 누르면 그 줄 아래에 로그인 안내 → `/login?next=/professors`
+5. 하트는 로그인한 사람만 (4.6). 로그인 안 한 사람이 누르면 그 줄 아래에 로그인 안내 → `/login?next=/professors`. 화면을 연 뒤 로그인이 끝난 경우(서버가 로그인 필요로 거부)에도 알림 대신 같은 로그인 안내를 보여 주고, 그동안 누른 하트는 비워 보인다. 다른 탭에서 다시 로그인했을 수 있으므로 이후 하트도 서버에 보내고, 성공하면 안내를 닫는다. 인증 서버 오류 같은 일시적 실패는 로그인 안내가 아니라 "잠시 후 다시 눌러 주세요." 알림
+6. 링크로 공유되는 공개 화면이라 `loading.tsx`(뼈대 화면)를 두지 않는다 (5.1 공통 상태 — 스트리밍되면 미리보기 봇이 og 태그를 못 읽음). 목록 조회 실패는 `app/error.tsx` (2.3 오류 계약)
 
 ### 교수님 트리 (관리자)
 - 관리자가 `/admin` "교수님 트리 만들기" 탭에서 교수님 트리를 **허락 대기** 상태로 만든다 (칠판 테마, 교수님 전용 장식, 학과 선택). 트리 주인은 만든 관리자 계정이다.
@@ -220,6 +222,16 @@
   - 같은 요청 안의 같은 조회는 한 번만 한다 (React `cache()`로 `getUser`·`getTreeBySlug` 중복 제거).
   - 홈 통계는 실시간일 필요가 없다: 결과를 최대 60초 캐시한다. 편지 본문·장식처럼 권한이 걸린 조회는 **캐시하지 않는다** (사용자별 RLS).
   - 공개 시점 판단은 여전히 DB(`is_revealed()`)가 한다. 무작위 대기는 요청을 흩는 용도일 뿐 권한과 무관하다.
+- **공개 순간 새로 고침 (C12, `components/useRevealRefresh.ts`)**
+  - 공개 시각이 지나면 무작위 대기 동안에도 "🎁 산타가 편지를 꺼내는 중이에요…"를 보여 주고, 위 카운트다운 자리는 "곧 열려요"로 바꾼다 ("편지가 열렸어요"는 실제로 열린 화면에서만). 이때 장식을 누르면 "편지를 꺼내는 중"이라고 알린다.
+  - 한 화면은 앞 요청이 끝난 뒤에만 다음 요청을 보낸다 (응답이 느려도 요청이 겹쳐 쌓이지 않게).
+  - 새로 고친 화면이 아직 공개 전이면 2·4·8·16초(각자 0.5~1.5배) 뒤 다시 시도한다. 처음 요청까지 합쳐 5번 안에 안 열리면 "🎅 편지 상자가 붐벼요" 안내와 **다시 시도** 버튼을 보여 준다.
+  - **새로 고침이 실패하는 두 경우**도 같은 재시도로 이어간다. 진행 상황(공개 시각·몇 번째 시도·트리 주소)은 탭의 `sessionStorage`에 남긴다 (열람 권한과 무관, 저장이 막히면 그 화면 안에서만 기억). 이어받기와 오류 화면의 "꺼내는 중"은 **같은 주소**일 때만 한다 — 다른 화면(`/me/style`, `/professors`, 다른 트리)으로 옮겨 간 뒤 난 오류는 원래 오류 화면을 보여 주고, 다른 트리는 자기 무작위 대기부터 새로 시작한다.
+    - 서버가 500·네트워크 오류를 내면 Next.js가 같은 주소를 **브라우저 새로 고침**으로 다시 연다. 다시 연 화면이 공개 전이면 남은 재시도를 이어가고, 서버 오류 화면(`app/error.tsx`)이면 아래처럼 이어간다. Vercel 자체 오류 페이지(함수 시간 초과 504 등)가 뜨면 앱 코드가 돌지 않으므로 사람이 새로 고쳐야 한다 → S18에서 비율 확인.
+    - 페이지 조회 함수가 throw하면 `app/error.tsx`가 트리 화면을 대신한다. 공개 재시도 중이면 오류 화면 대신 "꺼내는 중"을 보여 주며 같은 간격으로 `router.refresh()` + `reset()`을 다시 하고, 다 실패하면 원래 오류 화면(다시 시도·홈으로)을 보여 준다.
+  - 백그라운드 탭·절전: 타이머가 늦게 돌므로 화면이 다시 보이면 남은 시간을 새로 계산한다. 무작위 대기 값은 화면마다 한 번만 뽑아, 탭을 오가도 다시 뽑지 않는다. 재시도 중이면 그대로 둔다.
+  - 공개 후 10분이 지나서 **처음 연** 화면이 공개 전 상태이면(`?dday` 미리보기 등) 건드리지 않는다. 공개 전에 열어 두었던 화면은 10분이 지나 다시 보여도 새로 고친다.
+  - 확인: 데모 모드에서 `NEXT_PUBLIC_REVEAL_AT`을 몇 분 뒤로 두고 실행한다 (데모 모드의 공개 시각은 이 값, 실서버는 DB `app_config.reveal_at`. `?dday=0`은 처음부터 공개 상태로 그려서 이 동작을 볼 수 없다). `node scripts/reveal-check.mjs`가 주인·방문자 탭을 여러 개 열어 요청 시각을 기록하고, 500·네트워크 오류(브라우저 쪽에서 가로챔)와 페이지 throw(`DEMO_REVEAL_FAILURES`)를 흉내 낸다. `--mode path`는 다른 화면의 오류에 "꺼내는 중"이 뜨지 않는지 확인한다.
 - **검증**: 12/24 전에 부하 테스트(S18)로 목표를 확인하고, 무료 플랜 한도에 걸리면 12/24~12/26만 유료 플랜으로 올릴지 정한다 (S19, 6장).
 
 ### 4.6 교수님 트리 관심(하트)·허락
@@ -247,6 +259,7 @@
 - **트리 색**(`trees.tree_color`)과 **배경 테마**(`trees.theme`)를 따로 고른다. 와이어프레임의 임시 값: 트리 색 초록·포스텍 레드·눈꽃·금색·분홍·남색, 배경 밤하늘·눈 오는 날·벽난로·포스텍 캠퍼스. 실제 id·색 값은 디자인 확정(D2) 후 `lib/constants.ts`에 넣는다.
 - 칠판 테마(`chalkboard`)는 교수님 트리 전용이라 일반 트리 선택지에 없다. **DB에서 강제**한다: 주인은 `grant update`로 `trees.theme`를 직접 바꿀 수 있으므로, 서버 액션 검사만으로는 막을 수 없다. check 제약 `kind <> 'user' or theme <> 'chalkboard'`를 `0006`에 넣는다 (5.3). `0003`은 이미 운영 DB에 적용돼 있어 같은 파일에 더할 수 없다.
 - 저장하면 친구가 링크로 들어왔을 때 그 색과 테마로 보인다. 장식은 그대로다.
+- 화면 (F8): 위쪽 미리보기(`TreeScene`, 내 트리의 첫 페이지 장식) → 트리 색 6개 → 배경 테마 → 안내 문구 → "취소"(→ `/me`)·"저장하기". 고르면 미리보기가 바로 바뀌고, 저장하면 `saveTreeStyle` → `/me?toast=styled` → 내 트리에서 "트리 색·테마를 바꿨어요". 미리보기 안의 별·포닉스·장식은 누르거나 Tab으로 갈 수 없다 (`inert`, 편지 쓰기 미리보기와 같음). 저장 실패는 폼 위쪽 오류 상자(`role="alert"`)
 - **테마 (D3, 2026-11-28)**: 일반 트리 기본값 `classic`(눈 내린 밤의 지곡), 교수님 트리 `chalkboard`(분필 날리는 무은재), 추가 테마 `lab`(새 id, 새벽 세 시의 랩실)·`postech`(포닉스가 날아오른 밤, 포닉스 이스터에그 레드 트리 겸용). 색 값은 D11, 그림은 `docs/d3/`. D11 시안의 `snow`·`pond`는 이번 결정에서 뺐다(확인 필요). 기존 `pink`·`night` id는 DB에 남기고 선택지에서만 뺀다.
 - **임시 값 (F9, D11 전까지)**: 트리 색은 `lib/constants.ts`의 `TREE_COLORS`(`green`·`red`·`snow`·`gold`·`pink`·`navy`, 와이어프레임 색). 배경 테마는 새 id를 만들지 않고 기존 `THEMES`에서 칠판을 뺀 5개를 쓴다 (와이어프레임의 밤하늘·벽난로 등은 D11에서 정한다). id는 DB에 저장되므로 D11에서는 값만 바꾸고 id는 추가만 한다.
 
@@ -267,7 +280,7 @@
 | `/t/[slug]/write` | 1/2 장식 고르기 → 2/2 편지 쓰기 → 트리로 복귀 (3장) | - |
 | `/admin` | 탭 3개: 교수님 트리 만들기 / 교수님 목록(허락 상태) / 신고 N. 관리자가 아니면 "관리자만 볼 수 있어요" | 관리자 |
 
-**공통 상태**: 없는 트리 "트리를 찾을 수 없어요"(+ 홈으로) · 그 밖의 404 "페이지를 찾을 수 없어요" · 권한 없음 · 일시적 오류(`app/error.tsx`: "잠시 문제가 생겼어요" + 다시 시도·홈으로, 조회 함수가 throw할 때 — 2.3 오류 계약) · 불러오는 중(`loading.tsx` — 로그인이 필요한 `/me`·`/create`·`/admin`에만. 링크로 공유되는 `/`·`/t/**`에 두면 응답이 스트리밍되어 카카오톡 미리보기 봇이 og 태그를 못 읽고 없는 트리가 404 대신 200이 된다) · 화면 아래 짧은 알림(예: "링크를 복사했어요", "트리 이름을 바꿨어요" — `components/Toast.tsx`. 뜨면 2.5초 동안 보이고 사라진다. 그 사이 부모가 다시 그려지거나 `message`가 null로 바뀌어도 끊기거나 늘어나지 않는다. 같은 문구를 다시 띄우면(`seq`를 올리면) 처음부터 다시 2.5초 보인다. 서버 액션이 `?toast=`로 보낸 알림은 보여 준 직후 주소에서 `toast`만 한 번 지워 새로고침·뒤로 가기에 다시 뜨지 않는다) · 폼 제출 중에는 버튼을 막고 "…하는 중" 표시 · 서버 액션의 `{ error }` 문구는 폼 위 알림에 그대로 보여 준다.
+**공통 상태**: 없는 트리 "트리를 찾을 수 없어요"(+ 홈으로) · 그 밖의 404 "페이지를 찾을 수 없어요" · 권한 없음 · 일시적 오류(`app/error.tsx`: "잠시 문제가 생겼어요" + 다시 시도·홈으로, 조회 함수가 throw할 때 — 2.3 오류 계약. 다시 시도는 `router.refresh()` + `reset()`으로 서버에서 다시 받아 온다. 12/25 공개 재시도 중이면 "꺼내는 중"을 보여 주며 저절로 다시 시도 — 4.5) · 불러오는 중(`loading.tsx` — 로그인이 필요한 `/me`·`/create`·`/admin`에만. 링크로 공유되는 `/`·`/t/**`에 두면 응답이 스트리밍되어 카카오톡 미리보기 봇이 og 태그를 못 읽고 없는 트리가 404 대신 200이 된다) · 화면 아래 짧은 알림(예: "링크를 복사했어요", "트리 이름을 바꿨어요" — `components/Toast.tsx`. 뜨면 2.5초 동안 보이고 사라진다. 그 사이 부모가 다시 그려지거나 `message`가 null로 바뀌어도 끊기거나 늘어나지 않는다. 같은 문구를 다시 띄우면(`seq`를 올리면) 처음부터 다시 2.5초 보인다. 서버 액션이 `?toast=`로 보낸 알림은 보여 준 직후 주소에서 `toast`만 한 번 지워 새로고침·뒤로 가기에 다시 뜨지 않는다) · 폼 제출 중에는 버튼을 막고 "…하는 중" 표시 · 서버 액션의 `{ error }` 문구는 폼 위 알림에 그대로 보여 준다.
 
 **트리 넘김 (C3, `/t/[slug]`)** — 장식은 한 트리에 18개. 넘으면 "다음 트리"로 넘겨 본다.
 - 순서: 오래된 편지부터. 첫 화면은 1번째 트리, 편지를 막 달고 돌아오면(`?added=1`) 새 장식이 있는 마지막 트리 + pop-in.
