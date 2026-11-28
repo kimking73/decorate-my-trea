@@ -78,15 +78,19 @@ I['dept-cite'] = g => medal(g, `<path d="M29 21 L35 19 L41.5 35 L35.5 37.5 Z" fi
 I['dept-semi'] = g => medal(g, [26.5, 32, 37.5].map(v => `<path d="M${v} 22 V27 M${v} 47 V52 M17 ${v + 5} H22 M42 ${v + 5} H47" stroke="${C.GY}" stroke-width="2" stroke-linecap="round"/>`).join('') + `<rect x="21.5" y="26.5" width="21" height="21" rx="2.5" fill="${g(C.N)}"/><rect x="27.5" y="32.5" width="9" height="9" rx="1.5" fill="${C.O}"/>`);
 I['dept-ai'] = g => medal(g, `<path d="M32 26 V21" stroke="${C.N}" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="20" r="2.4" fill="${C.O}"/><rect x="20" y="26" width="24" height="19" rx="5.5" fill="${g(C.G2)}"/><rect x="17" y="32" width="3.5" height="7" rx="1.5" fill="${C.G1}"/><rect x="43.5" y="32" width="3.5" height="7" rx="1.5" fill="${C.G1}"/><circle cx="27" cy="34.5" r="2.8" fill="${C.O}"/><circle cx="37" cy="34.5" r="2.8" fill="${C.O}"/><path d="M27.5 40.5 H36.5" stroke="${C.N}" stroke-width="2" stroke-linecap="round"/><rect x="25" y="46" width="14" height="5" rx="2" fill="${C.G1}"/>`);
 I['dept-grad'] = g => medal(g, `<path d="M35 23 A13 13 0 1 0 45.5 44 A10.5 10.5 0 1 1 35 23 Z" fill="${g(C.O)}"/><path d="M42 25 l1.2 2.6 l2.8 .3 l-2.1 1.9 l.6 2.8 l-2.5 -1.4 l-2.5 1.4 l.6 -2.8 l-2.1 -1.9 l2.8 -.3 Z" fill="${C.Y}"/>`);
+I['dept-hss'] = g => medal(g, `<path d="M32 27 Q25 23 18 25 V47 Q25 45 32 49 Q39 45 46 47 V25 Q39 23 32 27 Z" fill="${g(C.CR2)}"/><path d="M32 27 V49" stroke="${C.R}" stroke-width="2"/><path d="M21 31 H29 M21 35 H29 M35 31 H43 M35 35 H43" stroke="${C.GY}" stroke-width="1.4" stroke-linecap="round"/>`);
 I['dept-etc'] = g => medal(g, `<path d="M32 22 L40 33 H36 L43 42 H21 L28 33 H24 Z" fill="${g(C.G1)}"/><rect x="29.5" y="42" width="5" height="7" fill="${C.BN2}"/><circle cx="32" cy="22" r="2.4" fill="${C.O}"/>`);
 
 // ── 학과 공식 로고 (학교에서 받은 파일을 그대로 넣는다. 다시 그리지 않음). node gen-ornaments.cjs <출력> <로고 폴더>
 const LOGO_DIR = process.argv[3];
-const LOGOS = { 'dept-cheme': { file: 'cheme-circle.png', r: 19.5 }, 'dept-ime': { file: 'ime-mark.png', box: 27 } };
+// 원형 로고는 메달 안을 꽉 채우고(r), 사각·글자형 로고는 크림 바탕 위에 맞춰 넣는다(box)
+const LOGOS = {};
+['ee', 'life', 'semi', 'cse', 'cite', 'hss', 'cheme'].forEach(k => { LOGOS['dept-' + k] = { file: k + '.jpg', r: 19.5 }; });
+['chem', 'phys', 'mse', 'me', 'ime'].forEach(k => { LOGOS['dept-' + k] = { file: k + '.png', box: k === 'me' ? 33 : 30 }; });
 if (LOGO_DIR) for (const [id, L] of Object.entries(LOGOS)) {
   const f = path.join(LOGO_DIR, L.file);
   if (!fs.existsSync(f)) continue;
-  const uri = 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
+  const uri = 'data:image/' + (f.endsWith('.jpg') ? 'jpeg' : 'png') + ';base64,' + fs.readFileSync(f).toString('base64');
   I[id] = g => medal(g, L.r
     ? `<clipPath id="lc"><circle cx="32" cy="37" r="${L.r}"/></clipPath><image href="${uri}" x="${32 - L.r}" y="${37 - L.r}" width="${L.r * 2}" height="${L.r * 2}" clip-path="url(#lc)"/>`
     : `<image href="${uri}" x="${32 - L.box / 2}" y="${37 - L.box / 2}" width="${L.box}" height="${L.box}" preserveAspectRatio="xMidYMid meet"/>`);
