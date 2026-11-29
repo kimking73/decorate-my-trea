@@ -1,6 +1,6 @@
 # 포스텍 트리 — 구현 계획
 
-> 마지막 갱신: 2026-11-29 (C9 입력창 포커스 링 확인·저사양 폰 애니메이션 확인을 타임라인 F5·T3 할 일로 옮기고 "타임라인에 아직 없는 작업"에서 뺌 · 타임라인 동기화) · 2026-11-25 (S21 진행 — PR #17 머지(`0006` 칠판 테마 제약·`admin_create_special_tree`·허락 대기 트리 숨김, 리뷰 수정 5건), 남은 일·운영 DB 적용·관리자 편지 열람 결정을 "타임라인에 아직 없는 작업"에 적음 · 타임라인 동기화) · 2026-11-21 (타임라인에 없는 작업 추가: 토스트 표시 시간 버그 수정 · T9 리뷰: 미등록 T9 항목을 하나로 합침 · C13 리뷰: 데모 모드 편지 달기 404를 "타임라인에 아직 없는 작업"에 적음 · T9 결정 구현 — 교수님 비밀 열람 링크: 타임라인에 아직 없는 작업 3개(서버·프론트엔드·클라이언트, T9 완료 후보), 작업 가이드의 서버 액션·RPC·확정된 변경 · F6 완료: #10으로 main 반영, 데모 모드 375px에서 홈·로그인·404 확인. `/create`·`/me`·`/admin`은 데모 모드에서 로그인으로 넘어가 실서버 로그인 후 확인 필요 · F3 완료: next/font 자체 호스팅·framer-motion 제거 · 타임라인 링크를 실제 주소로 교체·동기화, 번호가 붙은 와이어프레임 작업을 미등록 목록에서 정리 · 와이어프레임 반영: 확정된 변경·타임라인에 아직 없는 작업) · 2026-11-20 (C2 실기기 확인 결과, 저사양 폰 확인은 베타로: docs/qa-c2-device.md) · 2026-11-17 (C2 자동 성능 측정·개선, 실기기 체크리스트: docs/qa-c2-device.md · 타임라인에 없는 작업 추가: 데모 주인 화면 미리보기 · 작업 가이드 중복 제거: 제약·명령어는 CLAUDE.md, 환경변수는 spec.md 1.1로)
+> 마지막 갱신: 2026-11-29 (C9 입력창 포커스 링 확인·저사양 폰 애니메이션 확인을 타임라인 F5·T3 할 일로 옮기고 "타임라인에 아직 없는 작업"에서 뺌 · 타임라인 동기화) · 2026-11-26 (데모 모드 편지 달기 404 수정 완료 — 타임라인에 아직 없는 작업에서 체크, 번호를 붙여 옮겨 주세요) · 2026-11-25 (S21 진행 — PR #17 머지(`0006` 칠판 테마 제약·`admin_create_special_tree`·허락 대기 트리 숨김, 리뷰 수정 5건), 남은 일·운영 DB 적용·관리자 편지 열람 결정을 "타임라인에 아직 없는 작업"에 적음 · 타임라인 동기화) · 2026-11-21 (타임라인에 없는 작업 추가: 토스트 표시 시간 버그 수정 · T9 리뷰: 미등록 T9 항목을 하나로 합침 · C13 리뷰: 데모 모드 편지 달기 404를 "타임라인에 아직 없는 작업"에 적음 · T9 결정 구현 — 교수님 비밀 열람 링크: 타임라인에 아직 없는 작업 3개(서버·프론트엔드·클라이언트, T9 완료 후보), 작업 가이드의 서버 액션·RPC·확정된 변경 · F6 완료: #10으로 main 반영, 데모 모드 375px에서 홈·로그인·404 확인. `/create`·`/me`·`/admin`은 데모 모드에서 로그인으로 넘어가 실서버 로그인 후 확인 필요 · F3 완료: next/font 자체 호스팅·framer-motion 제거 · 타임라인 링크를 실제 주소로 교체·동기화, 번호가 붙은 와이어프레임 작업을 미등록 목록에서 정리 · 와이어프레임 반영: 확정된 변경·타임라인에 아직 없는 작업) · 2026-11-20 (C2 실기기 확인 결과, 저사양 폰 확인은 베타로: docs/qa-c2-device.md) · 2026-11-17 (C2 자동 성능 측정·개선, 실기기 체크리스트: docs/qa-c2-device.md · 타임라인에 없는 작업 추가: 데모 주인 화면 미리보기 · 작업 가이드 중복 제거: 제약·명령어는 CLAUDE.md, 환경변수는 spec.md 1.1로)
 > 🖼 화면 와이어프레임: [포스텍 트리 와이어프레임 (프론트엔드 화면)](https://claude.ai/artifact/48YKQPtn78agRoLiFXwSE5) — 화면별 데이터·액션은 spec.md 2.3
 > 📅 **기준은 [타임라인 (간트 차트)](https://claude.ai/artifact/LVz71ybViGJ7xw6Ga1mD1Y)** 입니다. 사람은 타임라인을 보고 일하고, 작업 추가·일정·완료 체크도 타임라인에서 합니다.
 > 이 문서의 작업 목록은 타임라인의 사본이라 **손으로 고치지 않습니다.** 타임라인을 바꾼 뒤 `node scripts/sync-plan.mjs <타임라인 HTML>`로 다시 만듭니다. 둘이 다르면 타임라인이 맞습니다.
@@ -568,14 +568,27 @@
 ## 타임라인에 아직 없는 작업
 > 타임라인을 고칠 수 없는 사람·세션이 찾은 작업을 여기에 적고, 타임라인 편집 권한이 있는 사람이 번호를 붙여 옮깁니다. 옮긴 뒤에는 여기서 지웁니다.
 
+- [ ] **S15·S17 완료 — 타임라인에서 완료 체크 (2026-11-27, PR #24)** — 👥 타임라인 편집 권한이 있는 사람. 타임라인 블록 안은 다음 동기화 때 덮어써지므로 완료 기록은 여기에 둡니다. 타임라인에서 S15·S17을 체크하고 아래 내용을 설명에 옮긴 뒤 이 항목을 지워 주세요.
+  - **S15**
+    - Vercel Analytics: `@vercel/analytics` 설치, `components/WebAnalytics.tsx`를 `app/layout.tsx`에 넣고 Vercel 프로젝트의 Web Analytics를 켰다. QA 데모 배포(환경변수 없음)에서는 스크립트를 부르지 않는다. Preview 배포 방문은 수집된다(라이브러리가 NODE_ENV로 판단) — 대시보드에서 환경별로 나눠 본다.
+    - `?key=` 미수집: 라이브러리는 검색어가 붙은 전체 주소를 보내므로, `beforeSend`가 검색어·해시를 지우는 것이 **유일한 보호 장치**다 (지우지 말 것, spec.md 4.5·4.6). referrer는 `beforeSend`가 다루지 않는다 — 키가 붙은 주소는 `referrer: no-referrer`로 막지만 이를 무시하는 오래된 인앱 웹뷰에서는 남을 수 있다 (spec.md 4.6 한계).
+    - Sentry: **붙이지 않는다**. 남은 기간에 DSN·소스맵·개인정보(편지 내용이 오류 문맥에 실리지 않게) 설정까지 할 여유가 없고, 오류는 `app/error.tsx`와 Vercel 함수 로그로 본다.
+    - Supabase 상태 2026-11-27 확인: 프로젝트 `uzzcklykbqqekcgmjwtu` 정상 가동(`/auth/v1/health` 200, `get_stats()` 200, `reveal_at` 2026-12-24T15:00Z = 12/25 00:00 KST), `trees` 0건·`letters` 0건.
+  - **S17**
+    - `getUser`·`getTreeBySlug` React `cache()` — `main`에 이미 있음(`4d0f1be`, 2026-11-16).
+    - `get_stats()`·`getRevealAt()` 60초 캐시 — `main`에 있음: `lib/data.ts` `sharedCache`(서버 인스턴스 메모리, 실패는 캐시하지 않음). 편지·장식은 매번 조회.
+    - 미들웨어: 세션 쿠키가 없는 방문자는 Auth 서버를 부르지 않고, matcher에서 `_next/*`·`api/`·이미지를 뺐다 — `main`에 있음.
+    - 인덱스: `0008_letters_visible_index.sql`로 `letters_visible_tree_idx (tree_id, created_at) where not hidden` 추가 (운영 DB 적용). `not hidden` 조건이 있는 `get_ornaments()`·`get_letters_by_read_key()`용이다. 주인 화면의 RLS 조회는 조건이 `not hidden`을 항상 포함하지 않아 이 인덱스를 못 쓸 수 있다 — 운영 DB에서 `EXPLAIN`으로 확인 필요.
+    - 계측(S17 부분만 뺀 빌드와 비교, 요청별 Supabase HTTP 호출 수): 홈 `/` 5회 연속 = 전 2·2·2·2·2 / 후 2·0·0·0·0, `/t/<없는 트리>`·`/professors`는 1회 그대로. 데모 `/t/demo` 200, lint·typecheck·build 통과.
 - [ ] **S21 진행 상황 (2026-11-25, PR #17 머지 `7776c1b`)** — 🛠 서버(민준). S21은 아직 완료 체크하지 않는다 (아래 남은 일). 타임라인 S21 설명에 반영해 주세요.
   - [x] `getProfessors`·`toggleProfessorLike`·`adminSetTreeOpen`·`saveTreeStyle`·`getReportedLetters`, `saveMyTree` 뒤 `/me?toast=renamed`
   - [x] `getTreeBySlug`의 닫힌 트리 처리 — 허락 대기 트리는 주인·관리자만, 닫힌 트리는 "편지 쓰기" 버튼 숨김·`/t/[slug]/write` 404
   - [x] `adminCreateSpecialTree` → `admin_create_special_tree` RPC로 허락 대기(`is_open = false`) 생성, 테마·학과 id 검사
   - [x] `0006`: 칠판 테마 check 제약 `trees_chalkboard_professor_only`, `trees` SELECT 정책(허락 대기 특별 트리는 주인·관리자만), `list_professors()` slug 숨김, `admin_set_tree_open()` 일반 트리 거부 — `test-rls.sql` 통과(CI)
   - [x] 홈이 내 트리 조회 실패에도 뜬다 (spec.md 2.3)
-  - [ ] `adminUpdateSpecialTree`(교수님 트리 정보 수정) — `/admin` 목록 버튼은 "준비 중"
-  - [ ] 👤 운영 DB에 **최신** `0006` 적용 (SQL Editor, 재실행 안전). 리뷰 수정으로 파일이 바뀌었으니 예전 버전을 적용했어도 다시 실행. 적용 전 배포되면 "교수님 트리 만들기"가 실패한다
+  - [x] `adminUpdateSpecialTree`(교수님 트리 정보 수정) — `0007` `admin_update_special_tree()` RPC, `/admin` 목록의 "정보 수정" 펼침 폼(`AdminEditForm`), `scripts/test-rls.sql` 추가. 주소(`slug`)는 바꾸지 않는다 (열람 링크가 `/t/<slug>?key=…`)
+  - [x] 👤 운영 DB에 **최신** `0006` 적용 (SQL Editor, 재실행 안전). 리뷰 수정으로 파일이 바뀌었으니 예전 버전을 적용했어도 다시 실행. 적용 전 배포되면 "교수님 트리 만들기"가 실패한다 → 2026-11-27 적용 완료 (테마·학과 id 검사)
+  - [ ] 👤 운영 DB에 `0007` 적용 (SQL Editor, 재실행 안전, `0006` 다음에). 적용 전 배포되면 `/admin`의 "정보 수정" 저장이 모두 실패한다. spec.md 머리말에는 적용했다고 되어 있으니, SQL Editor에서 `select proname from pg_proc where proname = 'admin_update_special_tree';`로 확인하고 체크
   - [ ] 👥 결정: 교수님 트리를 만든 관리자가 주인(`owner_id`)이 되어 12/25 이후 교수님 편지를 읽을 수 있음 — 허용할지 (PR #17 코멘트). 막으려면 시스템 주인 또는 `kind <> 'user'`는 주인 열람 금지. **S7(교수님 트리 준비) 전에** 정한다
   - [ ] RLS의 `public.is_admin()`을 `(select public.is_admin())`로 감싸 한 번만 계산 (S18 부하 테스트 때)
 
@@ -586,7 +599,7 @@
   - [x] `scripts/test-rls.sql`: 공개 전 0건, 틀린·이전·빈·null 키 0건, 공개 후 맞는 키만(숨김 제외), 닫힌 트리 0건, 일반 유저·anon `read_key` 못 읽음·못 씀, 비관리자 발급 실패 — 빈 로컬 Postgres 16에서 통과
   - [x] `lib/data.ts` `getLettersByReadKey()`·`AdminTreeRow.read_key`, `app/actions.ts` `adminIssueReadLink` (데모: `/t/prof-demo?key=demo`만)
   - [ ] 👤 운영 DB에 `0005` 적용 (SQL Editor, **이 PR을 배포하기 전에** — 없으면 `?key=` 주소가 오류 화면, 링크 만들기 실패) 후 실서버에서 링크 발급·열람 확인. 0003을 다시 돌렸다면 0005도 다시 돌린다 (0003이 `admin_list_special_trees`를 0005 이전 모양으로 되돌림)
-  - [ ] 관측 도구(S15)를 붙일 때 `?key=`가 수집되지 않게
+  - [x] 관측 도구(S15)를 붙일 때 `?key=`가 수집되지 않게 — 2026-11-27: `components/WebAnalytics.tsx`가 경로만 보내고 검색어를 지운다 (spec.md 4.5·4.6)
 - [ ] **교수님 열람 링크 — 관리자 화면 (T9 완료 후보)** — 🖥 프론트엔드(와장창프론트엔드 리뷰)
   - [x] `/admin` 교수님 목록: "열람 링크 만들기 / 링크 다시 만들기"(확인 창) + `ReadLinkBox`(링크 보기·복사) + "다시 만들면 이전 링크는 못 써요" 안내
   - [x] `/t/[slug]` page: `?key=` 분기, 키가 붙은 주소 `robots: noindex, nofollow`·`referrer: no-referrer`, OG url에 키 없음
@@ -632,7 +645,7 @@
     - 👥 교수님께 열람 링크 전달 · 12월 초 (교수님께만 직접, 잘못 보내면 다시 만들어 이전 링크 무효화)
     - 👥 12/25 교수님 열람 확인 · 12/25 (링크로 편지가 보이는지)
 
-- [ ] **데모 모드에서 "트리에 달기"가 404 (PR #14 리뷰에서 발견)** — 🛠 서버(민준). 타임라인에 번호를 붙여 옮겨 주세요. 약 5분.
+- [x] **데모 모드에서 "트리에 달기"가 404 (PR #14 리뷰에서 발견)** — 🛠 서버(민준). 타임라인에 번호를 붙여 옮겨 주세요. 약 5분.
   - 위치: `app/api/letters/route.ts` — 트리 id 형식 검사 `UUID.test(treeId)`(55줄)가 데모 분기 `if (!isConfigured)`(62줄)보다 먼저 와서, 데모 트리 id `"demo"`·`"prof-demo"`가 404로 거절된다. S12(#9)부터.
   - 고치기: 데모 분기를 id 검사보다 앞으로 옮기거나, 데모 모드에서는 데모 트리 id를 허용한다. 실서버(`isConfigured`)의 검사 순서는 그대로.
   - 확인: 데모 모드 `/t/demo/write`에서 "트리에 달기" → `/t/demo?added=1`로 돌아오는지
