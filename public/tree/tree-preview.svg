@@ -1,227 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 300 370">
   <defs>
+    <radialGradient id="bulb-glow-f6ce52-065"><stop offset="0" stop-color="#f6ce52" stop-opacity="0.65"/><stop offset=".45" stop-color="#f6ce52" stop-opacity="0.358"/><stop offset=".75" stop-color="#f6ce52" stop-opacity="0.098"/><stop offset="1" stop-color="#f6ce52" stop-opacity="0"/></radialGradient>
     <radialGradient id="_무제_그라디언트_152" data-name="무제 그라디언트 152" cx="148.71" cy="43.95" fx="148.71" fy="43.95" r="30" gradientTransform="translate(-20.37 -5.7) scale(1.17 1.11)" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#fdee96"/>
       <stop offset="1" stop-color="#edc349"/>
     </radialGradient>
-    <filter id="outer-glow-1" x="65.94" y="168.54" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-2" x="100.5" y="94.86" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-2" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-2" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-3" x="162.42" y="114.06" width="15.36" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-3" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-3" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-4" x="141.3" y="109.02" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-4" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-4" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-5" x="179.94" y="192.3" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-5" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-5" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-6" x="184.5" y="118.14" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-6" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-6" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-7" x="183.3" y="138.78" width="15.36" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-7" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-7" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-8" x="171.3" y="243.18" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-8" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-8" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-9" x="120.18" y="102.3" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-9" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-9" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-10" x="209.94" y="198.78" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-10" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-10" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-11" x="113.46" y="183.66" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-11" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-11" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-12" x="84.66" y="174.3" width="16.32" height="16.56" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-12" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-12" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-13" x="137.46" y="240.3" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-13" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-13" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-14" x="88.5" y="148.62" width="15.36" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-14" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-14" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-15" x="62.58" y="223.26" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-15" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-15" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-16" x="151.14" y="143.58" width="15.6" height="15.36" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-16" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-16" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-17" x="204.9" y="120.78" width="15.36" height="15.36" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-17" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-17" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-18" x="144.42" y="187.02" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-18" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-18" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-19" x="121.62" y="145.5" width="15.6" height="15.36" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-19" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-19" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-20" x="238.5" y="242.94" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-20" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-20" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-21" x="240.18" y="204.06" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-21" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-21" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-22" x="201.54" y="236.22" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-22" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-22" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-23" x="92.1" y="230.22" width="16.56" height="16.56" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-23" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-23" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-24" x="220.02" y="221.82" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-24" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-24" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-25" x="211.86" y="242.94" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-25" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-25" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-26" x="215.22" y="131.58" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-26" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-26" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-27" x="179.94" y="252.54" width="15.6" height="15.36" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-27" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-27" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-28" x="118.98" y="271.98" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-28" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-28" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-29" x="149.46" y="262.86" width="15.6" height="15.36" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-29" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-29" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-30" x="84.42" y="271.74" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-30" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-30" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
-    <filter id="outer-glow-31" x="44.58" y="276.06" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
-      <feOffset dx="0" dy="0"/>
-      <feGaussianBlur result="blur-31" stdDeviation="1.42"/>
-      <feFlood flood-color="#f6ce52" flood-opacity=".65"/>
-      <feComposite in2="blur-31" operator="in"/>
-      <feComposite in="SourceGraphic"/>
-    </filter>
   </defs>
   <g id="_레이어_9" data-name="레이어 9">
     <rect y="-5.19" width="300" height="391.25" fill="#0c172f"/>
@@ -2409,98 +2193,67 @@
     <path d="M107.42,103.02c5.45,3.99,12.13,6.01,18.48,8.06,6.77,2.19,13.62,4.12,20.52,5.87,13.88,3.53,27.94,6.33,41.99,9.1,7.84,1.54,15.7,3.17,23.7,3.54,1.61.07,1.6-2.43,0-2.5-7.14-.33-14.15-1.71-21.15-3.08-6.91-1.36-13.82-2.72-20.72-4.17-13.69-2.87-27.33-6.07-40.7-10.22-7.12-2.22-14.77-4.3-20.86-8.76C107.38,99.91,106.13,102.08,107.42,103.02H107.42Z" fill="#9f9985"/>
   </g>
   <g id="_레이어_7" data-name="레이어 7">
-    <g filter="url(#outer-glow-1)">
+    <circle cx="73.62" cy="176.21" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="73.62" cy="176.21" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-2)">
+    <circle cx="108.16" cy="102.54" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="108.16" cy="102.54" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-3)">
+    <circle cx="170.02" cy="121.8" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="170.02" cy="121.8" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-4)">
+    <circle cx="149.13" cy="116.79" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="149.13" cy="116.79" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-5)">
+    <circle cx="187.58" cy="200.12" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="187.58" cy="200.12" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-6)">
+    <circle cx="192.32" cy="125.83" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="192.32" cy="125.83" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-7)">
+    <circle cx="190.92" cy="146.41" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="190.92" cy="146.41" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-8)">
+    <circle cx="179.02" cy="251.01" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="179.02" cy="251.01" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-9)">
+    <circle cx="127.94" cy="110.11" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="127.94" cy="110.11" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-10)">
+    <circle cx="217.72" cy="206.56" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="217.72" cy="206.56" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-11)">
+    <circle cx="121.26" cy="191.43" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="121.26" cy="191.43" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-12)">
+    <circle cx="92.79" cy="182.52" r="8.05" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="92.79" cy="182.52" r="3.79" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-13)">
+    <circle cx="145.17" cy="248.07" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="145.17" cy="248.07" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-14)">
+    <circle cx="96.13" cy="156.44" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="96.13" cy="156.44" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-15)">
+    <circle cx="70.28" cy="230.91" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="70.28" cy="230.91" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-16)">
+    <circle cx="158.96" cy="151.19" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="158.96" cy="151.19" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-17)">
+    <circle cx="212.52" cy="128.39" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="212.52" cy="128.39" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-18)">
+    <circle cx="152.14" cy="194.77" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="152.14" cy="194.77" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-19)">
+    <circle cx="129.28" cy="153.1" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="129.28" cy="153.1" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-20)">
+    <circle cx="246.3" cy="250.66" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="246.3" cy="250.66" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-21)">
+    <circle cx="247.86" cy="211.71" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="247.86" cy="211.71" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-22)">
+    <circle cx="209.18" cy="243.98" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="209.18" cy="243.98" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-23)">
+    <circle cx="100.37" cy="238.42" r="8.05" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="100.37" cy="238.42" r="3.79" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-24)">
+    <circle cx="227.73" cy="229.46" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="227.73" cy="229.46" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-25)">
+    <circle cx="219.53" cy="250.66" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="219.53" cy="250.66" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-26)">
+    <circle cx="222.87" cy="139.4" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="222.87" cy="139.4" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-27)">
+    <circle cx="187.58" cy="260.16" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="187.58" cy="260.16" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-28)">
+    <circle cx="126.78" cy="279.65" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="126.78" cy="279.65" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-29)">
+    <circle cx="157.15" cy="270.48" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="157.15" cy="270.48" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-30)">
+    <circle cx="92.06" cy="279.53" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="92.06" cy="279.53" r="3.34" fill="#f3da7b"/>
-    </g>
-    <g filter="url(#outer-glow-31)">
+    <circle cx="52.21" cy="283.72" r="7.6" fill="url(#bulb-glow-f6ce52-065)"/>
       <circle cx="52.21" cy="283.72" r="3.34" fill="#f3da7b"/>
-    </g>
   </g>
 </svg>
