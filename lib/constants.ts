@@ -47,12 +47,12 @@ export const ORNAMENTS: Ornament[] = [
   { id: "ponix-cookie", emoji: "🐦", label: "포닉스", bg: "#fbe3ee", group: "postech" },
 ];
 
-// 교수님 트리 전용 장식
+// 교수님 트리 전용 장식 (2026-11-29 모두 선택지에서 뺌, id는 DB에 남아 있어 유지 — spec.md 2.2-4)
 export const PROFESSOR_ORNAMENTS: Ornament[] = [
-  { id: "chalk", emoji: "🖍️", label: "분필", bg: "#f4f4f4", group: "secret" },
-  { id: "thanks", emoji: "🙇", label: "감사합니다", bg: "#fff1d6", group: "secret" },
-  { id: "notebook", emoji: "📓", label: "필기노트", bg: "#e8f1ff", group: "secret" },
-  { id: "apple", emoji: "🍎", label: "선생님께 사과", bg: "#ffe0e0", group: "secret" },
+  { id: "chalk", emoji: "🖍️", label: "분필", bg: "#f4f4f4", group: "secret", retired: true },
+  { id: "thanks", emoji: "🙇", label: "감사합니다", bg: "#fff1d6", group: "secret", retired: true },
+  { id: "notebook", emoji: "📓", label: "필기노트", bg: "#e8f1ff", group: "secret", retired: true },
+  { id: "apple", emoji: "🍎", label: "선생님께 사과", bg: "#ffe0e0", group: "secret", retired: true },
 ];
 
 /** retired: 학과 장식 선택지에서 뺌 (트리 학과 값·이미 단 장식은 그대로, spec.md 2.2-4) */
@@ -71,6 +71,9 @@ export const DEPARTMENTS: { id: string; name: string; emoji: string; retired?: t
   { id: "cite", name: "융합생명공학부", emoji: "🔬" },
   { id: "semi", name: "반도체공학과", emoji: "🔲" },
   { id: "ai", name: "인공지능학과", emoji: "🤖" },
+  { id: "hss", name: "인문사회학부", emoji: "📚" },
+  { id: "gift", name: "친환경소재대학원", emoji: "🌿" },
+  { id: "gsit", name: "정보통신대학원", emoji: "📡" },
   { id: "grad", name: "대학원생", emoji: "🧑‍🔬", retired: true },
   { id: "etc", name: "기타", emoji: "🎄", retired: true },
 ];
