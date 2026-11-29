@@ -2,7 +2,7 @@
 """D5 편지지·봉투 SVG 4장을 만든다 (디자인 캔버스와 같은 값).
 사용법: python3 scripts/gen-letter.py public/letter
 """
-import os, sys
+import os, re, sys
 
 R, O, G = "#AC145A", "#F6A700", "#7A7772"   # POSTECH Red / Orange / Gray (spec 1.1)
 R_DK, R_LT = "#95114F", "#C2306E"
@@ -175,7 +175,7 @@ def letter(confession):
     parts.append('<g id="stamps">' + stamp_tree(G if confession else R, cream) + (stamp_heart(cream) if confession else stamp_star(cream)) + '</g>')
     parts.append(f'<g id="sprig-top" transform="{place(-46, -6, 170, 110, "rotate(-58) scale(-1 1)")}">{sprig()}</g>')
     parts.append(f'<g id="sprig-bottom" transform="{place(220, 464, 170, 110, "rotate(-12) scale(-1 1)")}">{sprig(skip_base=True)}</g>')
-    deco = [spark(178, 14, 26), spark(34, 426 if confession else 426, 14), spark(326, 506, 16)]
+    deco = [spark(178, 14, 26), spark(34, 426, 14), spark(326, 506, 16)]
     if confession:
         deco += [heart(8, 404, 20, -14), heart(180, 482, 24, 12)]
     else:
@@ -268,11 +268,26 @@ def envelope_open():
 </g>
 </svg>'''
 
+def prefix_ids(svg, prefix):
+    """파일마다 id 앞에 접두어를 붙인다. 두 SVG를 한 페이지에 인라인으로 넣어도
+    url(#stripes) 같은 참조가 다른 파일의 정의를 가리키지 않게 한다."""
+    ids = set(re.findall(r'\bid="([^"]+)"', svg))
+    def ref(m):
+        return m.group(1) + (prefix + m.group(2) if m.group(2) in ids else m.group(2)) + m.group(3)
+    svg = re.sub(r'(\bid=")([^"]+)(")', ref, svg)
+    svg = re.sub(r'(url\(#)([^)]+)(\))', ref, svg)
+    return re.sub(r'(href="#)([^"]+)(")', ref, svg)
+
 if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print("사용법: python3 scripts/gen-letter.py public/letter", file=sys.stderr)
+        sys.exit(1)
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    files = {"letter.svg": letter(False), "letter-confession.svg": letter(True),
-             "envelope-closed.svg": envelope_closed(), "envelope-open.svg": envelope_open()}
+    files = {"letter.svg": prefix_ids(letter(False), "lt-"),
+             "letter-confession.svg": prefix_ids(letter(True), "lc-"),
+             "envelope-closed.svg": prefix_ids(envelope_closed(), "ec-"),
+             "envelope-open.svg": prefix_ids(envelope_open(), "eo-")}
     for name, svg in files.items():
         with open(os.path.join(out, name), "w", encoding="utf-8") as f:
             f.write(svg + "\n")
