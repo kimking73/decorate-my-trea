@@ -1,4 +1,7 @@
-// D4 장식 아이콘 40종 생성기. node ornaments.js <출력 폴더>
+// D4 장식 아이콘 생성기 (선택지에 있는 31종).
+//   node scripts/gen-ornaments.cjs public/ornaments docs/d4/dept-logos [docs/d4/alt]
+//   <출력 폴더> <로고 폴더> [대안 시안 폴더]. 로고 폴더는 꼭 넘긴다 — 없으면 학과 장식이 학교 로고가 아닌
+//   예전 직접 그린 그림으로 나오고 emblem·ponix-cookie·dept-gift·dept-gsit 가 빠진다.
 // 스타일: 트리와 같은 무광 플랫 + 왼쪽 위가 밝은 부드러운 그라데이션 + 고운 그레인. 외곽선 없음.
 const fs = require('fs'), path = require('path');
 const out = process.argv[2] || 'ornaments';
@@ -72,15 +75,19 @@ I['dept-hss'] = g => medal(g, `<path d="M32 27 Q25 23 18 25 V47 Q25 45 32 49 Q39
 
 // ── 학과 공식 로고 (학교에서 받은 파일을 그대로 넣는다. 다시 그리지 않음). node gen-ornaments.cjs <출력> <로고 폴더>
 const LOGO_DIR = process.argv[3];
+if (!LOGO_DIR || !fs.existsSync(LOGO_DIR)) {
+  console.error('로고 폴더가 없습니다: node scripts/gen-ornaments.cjs <출력 폴더> <로고 폴더> [대안 시안 폴더]');
+  process.exit(1);
+}
 // 원형 로고는 메달 안을 꽉 채우고(r), 사각·글자형 로고는 크림 바탕 위에 맞춰 넣는다(box)
 const LOGOS = {};
 ['ee', 'life', 'semi', 'cse', 'cite', 'hss', 'cheme', 'ai'].forEach(k => { LOGOS['dept-' + k] = { file: k + '.jpg', r: 19.5 }; });
 // 기본 장식: 포항공대 엠블럼 (금색 테두리로 학과 메달과 구분)
 LOGOS['emblem'] = { file: 'emblem.jpg', r: 19.5, rim: C.O, bare: true };
 ['chem', 'phys', 'mse', 'me', 'ime', 'gift', 'gsit', 'math'].forEach(k => { LOGOS['dept-' + k] = { file: k + '.png', box: { me: 28, gift: 33, gsit: 30, math: 25 }[k] || 30 }; });
-if (LOGO_DIR) for (const [id, L] of Object.entries(LOGOS)) {
+for (const [id, L] of Object.entries(LOGOS)) {
   const f = path.join(LOGO_DIR, L.file);
-  if (!fs.existsSync(f)) continue;
+  if (!fs.existsSync(f)) { console.error('로고 파일이 없습니다: ' + f); process.exit(1); }
   const uri = 'data:image/' + (f.endsWith('.jpg') ? 'jpeg' : 'png') + ';base64,' + fs.readFileSync(f).toString('base64');
   if (L.bare) { I[id] = g => cap(g, 32, 12) + `<clipPath id="lc"><circle cx="32" cy="39" r="21"/></clipPath><image href="${uri}" x="11" y="18" width="42" height="42" clip-path="url(#lc)"/>`; continue; }
   I[id] = g => medal(g, L.r
@@ -89,7 +96,8 @@ if (LOGO_DIR) for (const [id, L] of Object.entries(LOGOS)) {
 }
 
 // ── 포닉스 (id는 ponix-cookie 유지): 학교 공식 포닉스 그림(받은 파일 그대로)만 고리에 건다. 다시 그리지 않음
-if (LOGO_DIR && fs.existsSync(path.join(LOGO_DIR, 'ponix.png'))) {
+if (!fs.existsSync(path.join(LOGO_DIR, 'ponix.png'))) { console.error('로고 파일이 없습니다: ' + path.join(LOGO_DIR, 'ponix.png')); process.exit(1); }
+{
   const uri = 'data:image/png;base64,' + fs.readFileSync(path.join(LOGO_DIR, 'ponix.png')).toString('base64');
   I['ponix-cookie'] = g => string(32, 3, 12) + `<image href="${uri}" x="4" y="12" width="56" height="50" preserveAspectRatio="xMidYMid meet"/>`;
 }
