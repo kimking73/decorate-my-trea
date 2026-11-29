@@ -27,7 +27,14 @@ function build(id, draw, dir = out) {
 ${body.includes('<image') ? body : `<g filter="url(#grain)">${body}</g>`}
 </svg>
 `;
-  fs.writeFileSync(path.join(dir, id + ".svg"), svg);
+  fs.writeFileSync(path.join(dir, id + ".svg"), prefixIds(svg, id + '-'));
+}
+// 파일마다 id 앞에 장식 id를 붙인다. 여러 장식을 한 페이지에 인라인으로 넣어도
+// url(#c)·url(#grain) 같은 참조가 다른 파일의 정의를 가리키지 않게 한다 (PR #30 리뷰)
+function prefixIds(svg, prefix) {
+  const ids = new Set([...svg.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
+  const ref = (m, a, name, b) => a + (ids.has(name) ? prefix + name : name) + b;
+  return svg.replace(/(\bid=")([^"]+)(")/g, ref).replace(/(url\(#)([^)]+)(\))/g, ref).replace(/(href="#)([^"]+)(")/g, ref);
 }
 // 걸이: 고리 + (선택) 금색 캡 또는 끈
 const loop = (x = 32, y = 5) => `<circle cx="${x}" cy="${y}" r="3" fill="none" stroke="${C.O2}" stroke-width="1.6"/>`;
