@@ -24,6 +24,11 @@ node scripts/a11y-check.mjs --axe /tmp/axe/node_modules/axe-core/axe.min.js --ba
 | axe `meta-viewport` (`app/layout.tsx`, 프론트엔드) | 모든 화면 1건 | 그대로 (보고) |
 | 키보드·동작 줄이기 점검 37개 | 18개 실패 | 모두 통과 |
 
+**PR #25 리뷰 반영 후 다시 돌림 (2026-11-29, axe-core 4.14.1):** 모두 통과 (`meta-viewport` 는 그대로 보고만).
+- axe 4.14 에서 새로 잡힌 `label-content-name-mismatch`(장식 이름 "룸메의 …"에 보이는 닉네임 "룸메"가 한 낱말로 없음) → 이름을 "룸메, 빨간 방울 장식"으로.
+- 추가 점검: ←/→ 로 넘긴 뒤 포커스가 새 트리 장식에 남음, 연달아 넘김, 편지 창이 펼쳐지면 제목에 포커스.
+- 편지 쓰기에서 고른 장식에 키보드 포커스: 빨간 선택 링(`ring-3`)과 노란 포커스 outline 이 함께 보임.
+
 전에 실패했던 것:
 - 장식 이름에 잠김 안내가 없음, 잠긴 장식을 눌렀을 때 안내를 스크린 리더가 읽지 않음
 - 별·포닉스를 Enter 로 누르면 버튼이 다시 만들어져 **키보드 포커스가 사라짐** (`key` 가 버튼에 있었음), 7연타 안내를 읽지 않음
@@ -41,7 +46,7 @@ node scripts/a11y-check.mjs --axe /tmp/axe/node_modules/axe-core/axe.min.js --ba
 - `Countdown.tsx`: 매초 바뀌는 숫자 상자는 숨기고 한 문장으로. `ShareButtons.tsx`: 이모지 숨김, 결과 문구 알림 영역.
 
 ## 사람이 할 확인 (실기기)
-- [ ] iOS VoiceOver (Safari·인스타 인앱): `/t/demo` 장식을 쓸어 넘길 때 "닉네임의 장식 이름 장식, 12월 25일에 열려요"로 읽는지, 두 번 탭하면 안내를 읽는지
+- [ ] iOS VoiceOver (Safari·인스타 인앱): `/t/demo` 장식을 쓸어 넘길 때 "닉네임, 장식 이름 장식, 12월 25일에 열려요"로 읽는지, 두 번 탭하면 안내를 읽는지
 - [ ] Android TalkBack (Chrome·카톡 인앱): 같은 흐름 + 편지 쓰기 2단계 끝까지
 - [ ] `?owner=1&dday=0` 편지 창: 열면 편지 제목("From. 닉네임")으로 이동, 닫으면 장식으로 돌아오는지
 - [ ] 폰 설정 "동작 줄이기"(iOS)·"애니메이션 삭제"(Android)를 켜고: 눈·전구가 멈추고, 별 7연타에 썰매가 안 지나가고, 편지를 달 때 폭죽·하트가 없는지

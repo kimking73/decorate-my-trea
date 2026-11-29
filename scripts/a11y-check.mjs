@@ -94,9 +94,12 @@ console.log("\n## 키보드: /t/demo?fill=40 (장식 열기·트리 넘김·별)
   check((await status(page)).includes("2번째"), "← / → 로 트리 넘김 (알림: 2번째 트리)");
   const kept = await active(page);
   check(!!kept.label?.includes("장식"), `넘긴 뒤에도 포커스가 새 트리 장식에 남음 (${kept.label})`);
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(200);
+  check((await status(page)).includes("3번째"), "연달아 → 를 눌러도 넘어감 (알림: 3번째 트리)");
   await page.keyboard.press("ArrowLeft");
   await page.waitForTimeout(200);
-  check((await status(page)).includes("1번째"), "연달아 ← 를 눌러도 넘어감 (알림: 1번째 트리)");
+  check((await status(page)).includes("2번째"), "← 로 되돌아감 (알림: 2번째 트리)");
   const next = await tabTo(page, (a) => a.label === "다음 트리");
   check(!!next?.ring, "Tab 으로 '다음 트리' 버튼, 포커스 링");
   await page.keyboard.press("Enter");
