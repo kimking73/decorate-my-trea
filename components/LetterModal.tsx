@@ -20,7 +20,8 @@ export default function LetterModal({
   const [opened, setOpened] = useState(false);
   const orn = findOrnament(letter.ornament_type);
   const dialogRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const reported = useRef(false);
 
   useEffect(() => {
     const t = setTimeout(() => setOpened(true), 450);
@@ -29,16 +30,17 @@ export default function LetterModal({
     return () => { clearTimeout(t); window.removeEventListener("keydown", onKey); };
   }, [onClose]);
 
-  // 연 버튼 기억 → 창으로 포커스 → 닫히면 되돌리기 (신고로 장식이 사라졌으면 되돌리지 않는다)
+  // 연 버튼 기억 → 창으로 포커스 → 닫히면 되돌리기. 신고했으면 그 장식은 곧 사라지므로 되돌리지 않는다
+  // (포커스는 TreeView 가 트리 제목으로 옮긴다)
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     dialogRef.current?.focus({ preventScroll: true });
-    return () => { if (opener?.isConnected) opener.focus({ preventScroll: true }); };
+    return () => { if (!reported.current && opener?.isConnected) opener.focus({ preventScroll: true }); };
   }, []);
 
-  // 봉투가 펼쳐지면 "닫기"로
+  // 봉투가 펼쳐지면 편지 제목("From. 닉네임")으로 — 스크린 리더가 제목부터 본문 순서로 읽는다
   useEffect(() => {
-    if (opened) closeRef.current?.focus({ preventScroll: true });
+    if (opened) headingRef.current?.focus();
   }, [opened]);
 
   function trapTab(e: KeyboardEvent) {
@@ -77,7 +79,7 @@ export default function LetterModal({
             <div className="mb-3 flex items-center gap-2">
               <span className="grid h-10 w-10 place-items-center rounded-full text-xl" style={{ background: orn.bg }} aria-hidden>{orn.emoji}</span>
               <div>
-                <h2 className="font-display text-lg">From. {letter.nickname}</h2>
+                <h2 ref={headingRef} tabIndex={-1} className="font-display text-lg outline-none">From. {letter.nickname}</h2>
                 {letter.is_confession && <p className="text-xs text-pink-700"><span aria-hidden>💘 </span>고백 편지</p>}
               </div>
             </div>
@@ -89,10 +91,10 @@ export default function LetterModal({
             <div className="mt-4 flex items-center justify-between gap-2">
               {onReport ? (
                 <button type="button" className="min-h-11 px-1 text-xs text-slate-600 underline" onClick={() => {
-                  if (confirm("이 편지를 숨기고 신고할까요?")) onReport(letter.id);
+                  if (confirm("이 편지를 숨기고 신고할까요?")) { reported.current = true; onReport(letter.id); }
                 }}>신고/숨기기</button>
               ) : <span />}
-              <button ref={closeRef} type="button" className="btn btn-primary min-h-11 !py-2" onClick={onClose}>닫기</button>
+              <button type="button" className="btn btn-primary min-h-11 !py-2" onClick={onClose}>닫기</button>
             </div>
           </div>
         )}

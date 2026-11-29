@@ -8,7 +8,9 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 
 const require = createRequire(import.meta.url);
-const { chromium } = require("playwright");
+let chromium;
+try { ({ chromium } = require("playwright")); }
+catch { ({ chromium } = require(require.resolve("playwright", { paths: [process.env.NODE_PATH ?? "", "/usr/lib/node_modules", "/usr/local/lib/node_modules"] }))); }
 
 const arg = (name, def) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -90,6 +92,11 @@ console.log("\n## 키보드: /t/demo?fill=40 (장식 열기·트리 넘김·별)
   await page.keyboard.press("ArrowRight");
   await page.waitForTimeout(200);
   check((await status(page)).includes("2번째"), "← / → 로 트리 넘김 (알림: 2번째 트리)");
+  const kept = await active(page);
+  check(!!kept.label?.includes("장식"), `넘긴 뒤에도 포커스가 새 트리 장식에 남음 (${kept.label})`);
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForTimeout(200);
+  check((await status(page)).includes("1번째"), "연달아 ← 를 눌러도 넘어감 (알림: 1번째 트리)");
   const next = await tabTo(page, (a) => a.label === "다음 트리");
   check(!!next?.ring, "Tab 으로 '다음 트리' 버튼, 포커스 링");
   await page.keyboard.press("Enter");
@@ -168,8 +175,8 @@ console.log("\n## 키보드: /t/demo?owner=1&dday=0 (편지 창)");
   await page.waitForTimeout(100);
   check((await active(page)).inDialog, "열면 포커스가 창 안으로 (봉투 단계)");
   await page.waitForTimeout(700);
-  const close = await active(page);
-  check(close.label === "닫기" && close.ring, "봉투가 펼쳐지면 '닫기'에 포커스");
+  const head = await active(page);
+  check(head.tag === "H2" && !!head.label?.startsWith("From."), `봉투가 펼쳐지면 편지 제목에 포커스 (${head.label})`);
   await axe(page, "편지 창");
   await shot(page, "5-letter-open");
   let inside = true;

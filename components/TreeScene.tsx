@@ -205,7 +205,7 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
             key={o.id}
             type="button"
             onClick={() => onOrnamentClick?.(o)}
-            className={`pointer-events-auto absolute flex w-[15%] -translate-x-1/2 -translate-y-1/2 flex-col items-center ${o.isNew ? "pop-in" : ""}`}
+            className={`pointer-events-auto absolute flex min-h-11 w-[15%] min-w-11 -translate-x-1/2 -translate-y-1/2 flex-col items-center ${o.isNew ? "pop-in" : ""}`}
             style={{ left: `${(x / 300) * 100}%`, top: `${(y / 370) * 100}%` }}
             aria-label={`${o.nickname}의 ${orn.label} 장식${lockedIcons ? ", 12월 25일에 열려요" : ""}`}
           >
