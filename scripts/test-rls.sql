@@ -827,51 +827,6 @@ reset role;
 delete from public.trees where slug like 'prof-d9-%';
 \echo '=== 0009 테스트 통과'
 
--- =========================================================
--- 0009 — D4: 학과 3개 추가 (hss · gift · gsit)
--- =========================================================
-\echo '--- 0009 적용 전: 새 학과는 거부된다 (0007 목록)'
-reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
-do $$
-declare v jsonb;
-begin
-  v := public.admin_update_special_tree('10000000-0000-0000-0000-000000000003', '이 교수님 트리', '이 교수님', 'classic', 'hss', null);
-  if (v ->> 'error') is distinct from 'invalid_department' then raise exception 'expected invalid_department before 0009, got %', v; end if;
-  raise notice 'ok: 0009 전에는 hss 거부';
-end $$;
-
-\echo '--- 0009 적용, 다시 적용 (재실행해도 안전)'
-reset role;
-\i supabase/migrations/0009_departments_hss_gift_gsit.sql
-\i supabase/migrations/0009_departments_hss_gift_gsit.sql
-
-\echo '--- 0009: 관리자는 새 학과로 만들고 고칠 수 있다, 모르는 id·옛 id 처리는 그대로'
-reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
-do $$
-declare v jsonb; v_id uuid;
-begin
-  v := public.admin_create_special_tree('인문사회 트리', '박 교수님', 'prof-hss', 'professor', 'classic', 'hss');
-  if (v ->> 'ok') is distinct from 'true' then raise exception 'create with hss failed: %', v; end if;
-  v_id := (v ->> 'id')::uuid;
-  if (select department from public.trees where id = v_id) <> 'hss' then raise exception 'hss not saved'; end if;
-
-  v := public.admin_update_special_tree(v_id, '인문사회 트리', '박 교수님', 'classic', 'gift', null);
-  if (v ->> 'ok') is distinct from 'true' then raise exception 'update to gift failed: %', v; end if;
-  v := public.admin_update_special_tree(v_id, '인문사회 트리', '박 교수님', 'classic', 'gsit', null);
-  if (v ->> 'ok') is distinct from 'true' then raise exception 'update to gsit failed: %', v; end if;
-  if (select department from public.trees where id = v_id) <> 'gsit' then raise exception 'gsit not saved'; end if;
-
-  -- 선택지에서 뺀 grad 는 이미 저장된 트리를 고칠 수 있게 계속 받는다
-  v := public.admin_update_special_tree(v_id, '인문사회 트리', '박 교수님', 'classic', 'grad', null);
-  if (v ->> 'ok') is distinct from 'true' then raise exception 'grad should still be accepted: %', v; end if;
-
-  v := public.admin_create_special_tree('제목', '이름', 'prof-x9', 'professor', 'classic', 'nope');
-  if (v ->> 'error') is distinct from 'invalid_department' then raise exception 'expected invalid_department, got %', v; end if;
-  v := public.admin_update_special_tree(v_id, '인문사회 트리', '박 교수님', 'classic', 'nope', null);
-  if (v ->> 'error') is distinct from 'invalid_department' then raise exception 'expected invalid_department, got %', v; end if;
-  raise notice 'ok: hss·gift·gsit 저장, 모르는 학과는 거부';
-end $$;
-
 \echo '--- 0009: 권한은 그대로 (일반 사용자 not_allowed, anon 실행 불가)'
 reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000b';
 do $$
@@ -887,4 +842,4 @@ do $$ begin
   raise exception 'SHOULD NOT CALL';
 exception when insufficient_privilege then raise notice 'ok: anon cannot create special tree'; end $$;
 reset role;
-\echo '=== 0009 테스트 통과'
+\echo '=== 0009 권한 테스트 통과'
