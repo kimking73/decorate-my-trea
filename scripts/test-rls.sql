@@ -853,8 +853,8 @@ update public.trees set claim_code = 'old-invite' where id = '10000000-0000-0000
 \i supabase/migrations/0010_review_hardening.sql
 \i supabase/migrations/0010_review_hardening.sql
 do $$ begin
-  if exists (select 1 from public.trees where claim_code is not null) then raise exception 'claim codes should be cleared'; end if;
-  raise notice 'ok: 남은 초대 코드 삭제';
+  if not exists (select 1 from public.trees where claim_code = 'old-invite') then raise exception 'claim codes should be kept'; end if;
+  raise notice 'ok: 초대 코드 값은 그대로';
 end $$;
 
 \echo '--- 0010: 허락 대기 트리의 장식은 주인·관리자만'
@@ -947,10 +947,10 @@ reset role;
 insert into auth.users (id) values ('00000000-0000-0000-0000-00000000000d');
 insert into public.trees (id, owner_id, slug, title) values
  ('10000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000d', 'full-tree', '꽉 찬 트리');
--- 같은 IP 가 브라우저를 바꿔 가며 2시간 전 50건 (분당 제한에는 안 걸림)
+-- 같은 IP 가 브라우저를 바꿔 가며 2시간 전 200건 (분당 제한에는 안 걸림)
 insert into public.letters (tree_id, ornament_type, nickname, content, ip_hash, client_hash, created_at)
 select '10000000-0000-0000-0000-000000000001', 'ball', '친구', 'IP 도배 ' || g, 'ip-tday', 'client-tday-' || g, now() - interval '2 hours'
-from generate_series(1, 50) g;
+from generate_series(1, 200) g;
 -- 꽉 찬 트리: 1000건
 insert into public.letters (tree_id, ornament_type, nickname, content, created_at)
 select '10000000-0000-0000-0000-0000000000f1', 'ball', '친구', '편지 ' || g, now() - interval '3 days'
@@ -959,9 +959,9 @@ set role service_role;
 do $$
 declare v_res jsonb; v_conf boolean;
 begin
-  v_res := public.submit_letter('10000000-0000-0000-0000-000000000001', 'ball', '친구', '쉰한 번째', false, 'ip-tday', 'client-tday-new');
+  v_res := public.submit_letter('10000000-0000-0000-0000-000000000001', 'ball', '친구', '201번째', false, 'ip-tday', 'client-tday-new');
   if (v_res ->> 'error') is distinct from 'rate_ip_tree_day' then raise exception 'expected rate_ip_tree_day, got %', v_res; end if;
-  raise notice 'ok: 같은 IP 트리당 하루 50 제한 (쿠키를 바꿔도)';
+  raise notice 'ok: 같은 IP 트리당 하루 200 제한 (쿠키를 바꿔도)';
 
   v_res := public.submit_letter('10000000-0000-0000-0000-0000000000f1', 'ball', '친구', '천한 번째', false, 'ip-full', 'client-full');
   if (v_res ->> 'error') is distinct from 'tree_full' then raise exception 'expected tree_full, got %', v_res; end if;

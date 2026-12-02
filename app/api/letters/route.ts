@@ -104,7 +104,8 @@ export async function POST(req: NextRequest) {
   });
 
   if (error) {
-    console.error("[letters] submit_letter", { code: error.code, message: error.message, details: error.details, hint: error.hint });
+    // details 는 남기지 않는다: 제약 위반이면 행 전체(닉네임·편지 본문·ip_hash)가 담긴다
+    console.error("[letters] submit_letter", { code: error.code, message: error.message, hint: error.hint });
     return reply({ error: "편지를 달지 못했어요. 다시 시도해주세요." }, 500, anonId);
   }
 

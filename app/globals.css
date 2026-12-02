@@ -118,6 +118,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ornament-sway, .bulb-on, .bulbs-rainbow, .bulb-chase, .cry, .shake, .ponix-hop, .pop-in, .float-heart { animation: none; }
   .bulb-chase { opacity: 1; }
+  .bulb-chase::after { animation: none; opacity: 0; }
   .twinkle-glow { animation: none; opacity: .5; }
   .star-burst { animation: star-glow-k .55s ease-out; }
   .sleigh, .float-heart { display: none; }

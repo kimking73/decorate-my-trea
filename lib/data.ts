@@ -270,11 +270,11 @@ export async function getIsRevealed(): Promise<boolean | null> {
   return typeof data === "boolean" ? data : null;
 }
 
-/** 로그용: 오류 원인만 남긴다 (편지 본문·IP 같은 값은 넣지 않는다) */
+/** 로그용: 오류 원인만 남긴다 (편지 본문·IP 같은 값은 넣지 않는다. details 는 제약 위반 때 행 전체가 담겨서 뺀다) */
 export function errorInfo(error: unknown) {
   if (error && typeof error === "object") {
-    const e = error as { code?: unknown; message?: unknown; details?: unknown; hint?: unknown };
-    return { code: e.code, message: e.message, details: e.details, hint: e.hint };
+    const e = error as { code?: unknown; message?: unknown; hint?: unknown };
+    return { code: e.code, message: e.message, hint: e.hint };
   }
   return { message: String(error) };
 }

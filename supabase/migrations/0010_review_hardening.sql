@@ -4,7 +4,7 @@
 --   2) get_ornaments: 허락 대기 트리는 주인·관리자만 · 개수만 세는 get_ornament_count 추가
 --   3) get_stats: 허락 대기 트리는 트리 수에서 뺀다
 --   4) admin_list_special_trees: 편지 수에서 숨김(신고) 편지를 뺀다
---   5) 쓰지 않는 초대 코드 RPC(claim_tree · admin_set_claim_code) 실행 권한 회수, 남은 코드 삭제
+--   5) 쓰지 않는 초대 코드 RPC(claim_tree · admin_set_claim_code) 실행 권한 회수 (함수와 코드 값은 남긴다)
 --   6) trees.theme · trees.tree_color 는 앱이 아는 id 만 (lib/constants.ts 와 같게)
 -- 재실행해도 안전하게 작성 (create or replace / drop ... if exists).
 -- =========================================================
@@ -33,7 +33,7 @@ declare
   c_client_per_minute constant integer := 5;    -- 같은 브라우저: 분당 5
   c_client_per_tree_day constant integer := 10; -- 같은 브라우저: 트리당 하루 10
   c_ip_per_minute constant integer := 30;       -- 같은 IP: 분당 30 (캠퍼스 공용 IP 고려)
-  c_ip_per_tree_day constant integer := 50;     -- 같은 IP: 트리당 하루 50 (쿠키를 버려도 남는 제한)
+  c_ip_per_tree_day constant integer := 200;    -- 같은 IP: 트리당 하루 200 (쿠키를 버려도 남는 제한. 캠퍼스 공용 IP 때문에 넉넉하게, 베타에서 확인 후 확정)
   c_tree_total constant integer := 1000;        -- 트리 하나에 달 수 있는 편지 수
   v_client_hash text := nullif(p_client_hash, '');
   v_ip_hash text := nullif(p_ip_hash, '');
@@ -200,22 +200,22 @@ end;
 $$;
 
 -- ---------- 5) 초대 코드 RPC 회수 (T9: 비밀 열람 링크로 대체, spec.md 4.6) ----------
--- 화면에서는 이미 뺐지만 PostgREST 로 직접 부를 수 있었다. 함수는 남기고 실행 권한만 거둔다.
+-- 화면에서는 이미 뺐지만 PostgREST 로 직접 부를 수 있었다. 함수와 claim_code 값은 남기고 실행 권한만 거둔다 (spec.md 6장).
 revoke all on function public.claim_tree(text) from public, anon, authenticated;
 revoke all on function public.admin_set_claim_code(uuid, text) from public, anon, authenticated;
-update public.trees set claim_code = null where claim_code is not null;
 
 -- ---------- 6) 테마 · 트리 색 id 제약 ----------
 -- REST 로 모르는 id(예: "constructor")를 저장하면 트리 화면이 깨진다. 이미 저장된 모르는 값은
 -- 지우지 않고 기본값으로 되돌린 뒤 제약을 건다. id 를 늘릴 때는 lib/constants.ts 와 이 제약을 함께 고친다.
+-- forest·magenta·charcoal, beige·cream·gray 는 PR #35(0011)의 새 id: 먼저 저장된 새 색을 이 파일이 되돌리지 않게 미리 넣어 둔다.
 update public.trees set theme = 'classic'
-  where theme not in ('classic', 'snow', 'pink', 'night', 'postech', 'chalkboard');
+  where theme not in ('classic', 'forest', 'magenta', 'charcoal', 'chalkboard', 'snow', 'pink', 'night', 'postech');
 update public.trees set tree_color = null
-  where tree_color is not null and tree_color not in ('green', 'red', 'snow', 'gold', 'pink', 'navy');
+  where tree_color is not null and tree_color not in ('green', 'beige', 'cream', 'gray', 'red', 'snow', 'gold', 'pink', 'navy');
 
 alter table public.trees drop constraint if exists trees_theme_known;
 alter table public.trees add constraint trees_theme_known
-  check (theme in ('classic', 'snow', 'pink', 'night', 'postech', 'chalkboard'));
+  check (theme in ('classic', 'forest', 'magenta', 'charcoal', 'chalkboard', 'snow', 'pink', 'night', 'postech'));
 alter table public.trees drop constraint if exists trees_tree_color_known;
 alter table public.trees add constraint trees_tree_color_known
-  check (tree_color is null or tree_color in ('green', 'red', 'snow', 'gold', 'pink', 'navy'));
+  check (tree_color is null or tree_color in ('green', 'beige', 'cream', 'gray', 'red', 'snow', 'gold', 'pink', 'navy'));
