@@ -15,9 +15,9 @@
 
 **별은 꼭 맨 마지막에 겹친다.** 트리 파일(`tree-*.svg`) 안의 별은 그 위에 덮이는 `lv2~4`의 눈에 아래쪽이 가려진다. 별만 있는 `star.svg`를 맨 위에 한 번 더 덮어 별이 눈 위로 나오게 한다. `star.svg`도 같은 대지라 위치 조정 없이 겹친다.
 
-![겹친 예시: 남색+초록 트리+lv1 · 초록+베이지+lv2 · 마젠타+크림+lv3 · 차콜+회색+lv4](./preview.png)
+![겹친 예시: 남색+초록 트리+lv1 · 초록+베이지+lv2 · 마젠타+크림+lv3 · 차콜+회색+lv4, 모두 맨 위에 star](./preview.png)
 
-`preview.png`는 원본 SVG를 위치 조정 없이 그대로 겹쳐 렌더링한 것이다.
+`preview.png`는 원본 SVG를 위치 조정 없이 그대로 겹쳐(맨 위 `star.svg` 포함) 렌더링한 것이다.
 
 ## 파일
 
@@ -56,8 +56,7 @@
 
 - **용량:** `tree-*.svg`가 각각 약 3MB다 (층·별이 PNG로 들어 있음). `tree-green.svg`는 위층 그림이 중복으로 들어 있다. → 600×740 투명 WebP로 굽기.
 - **전구:** `lv*.svg`에 전구 31개가 그려져 있고 외부 광선 필터(`outer-glow`)가 걸려 있다. 코드는 `bulbs.json` 24개 위치에 HTML로 그린다 (spec.md 4.2 C2). → 전구 원은 빼고, 전구 줄과 눈·선물만 옮기기.
-- **별 그림자:** `tree-*.svg`의 별에 `drop-shadow` 필터가 있다. → WebP로 구우면 해결.
+- **별:** `tree-*.svg`의 별과 `star.svg`에 `drop-shadow` 필터가 있다. → WebP로 구우면 해결. 별은 `star.webp`처럼 따로 구워 맨 위 레이어로.
 - **바닥 눈:** `tree-*.svg`에 바닥에 쌓인 눈 더미(`#CBD4DA`)가 들어 있어서 12/1 이전(lv1)에도 바닥 눈이 보인다. 트리 파일 안에 빈 `snow-light` 그룹도 남아 있다.
 - **id:** 파일마다 `tier-*`·`star`·`trunk`·`outer-glow-*`·`_무제_그라디언트_*`를 같이 쓴다. SVG를 한 화면에 인라인으로 넣을 거면 접두어 붙이기.
-- **별:** `star.svg`에도 `drop-shadow` 필터가 있다. → `star.webp`처럼 따로 구워 맨 위 레이어로.
 - **색 id (확정, spec.md 4.7):** 트리 `tree-green`·`tree-beige`·`tree-cream`·`tree-gray` = `tree_color` `green`·`beige`·`cream`·`gray`. 배경 `bg-navy`·`bg-green`·`bg-magenta`·`bg-charcoal` = `theme` `classic`·`forest`·`magenta`·`charcoal` (`THEMES[].bg`에 그라데이션 값이 들어 있음). 예전 id는 `lib/constants.ts`의 `artAs`가 가리키는 그림으로 그린다.

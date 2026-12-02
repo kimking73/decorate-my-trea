@@ -13,7 +13,7 @@ export default function TreeStyleForm({ initialColor, initialTheme, ornaments, s
   season: SceneSeason;
 }) {
   const [state, action, pending] = useActionState(saveTreeStyle, undefined);
-  const [color, setColor] = useState<TreeColorId>(selectableTreeColor(initialColor));
+  const [color, setColor] = useState<TreeColorId>(selectableTreeColor(initialColor, initialTheme));
   const [theme, setTheme] = useState<ThemeId>(selectableTheme(initialTheme));
 
   return (

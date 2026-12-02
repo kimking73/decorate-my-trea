@@ -155,15 +155,21 @@ export function isSelectableTreeColor(id: string | null | undefined): id is Tree
   return isTreeColor(id) && !TREE_COLORS[id].retired;
 }
 
-/** 저장된 값 → 고를 수 있는 값 (retired 면 artAs). /me/style 처음 선택값용 */
-export function selectableTreeColor(id: string | null | undefined): TreeColorId {
-  if (!isTreeColor(id)) return "green";
-  return TREE_COLORS[id].artAs ?? id;
-}
 export function selectableTheme(id: string | null | undefined): ThemeId {
   if (!id || !Object.prototype.hasOwnProperty.call(THEMES, id)) return "classic";
   const t = THEMES[id as ThemeId].artAs ?? (id as ThemeId);
   return USER_THEME_IDS.includes(t) ? t : "classic";
+}
+
+/** 트리 색을 고르지 않은 트리의 기본 트리 색 = 그림 예시 짝 (THEMES[].tree 와 같은 색, spec.md 4.7) */
+const THEME_TREE_COLOR: Partial<Record<ThemeId, TreeColorId>> = {
+  classic: "green", forest: "beige", magenta: "cream", charcoal: "gray",
+};
+
+/** 저장된 값 → 고를 수 있는 값 (retired 면 artAs, 없으면 테마 짝). /me/style 처음 선택값용 */
+export function selectableTreeColor(id: string | null | undefined, theme?: string | null): TreeColorId {
+  if (isTreeColor(id)) return TREE_COLORS[id].artAs ?? id;
+  return THEME_TREE_COLOR[selectableTheme(theme)] ?? "green";
 }
 
 // 숨은 키워드 이스터에그

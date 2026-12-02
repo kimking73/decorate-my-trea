@@ -304,7 +304,8 @@
   | 배경 테마 `THEMES` | `classic` 남색 · `forest` 초록 · `magenta` 마젠타 · `charcoal` 차콜 | `bg-navy`·`bg-green`·`bg-magenta`·`bg-charcoal` | `snow`→`classic` · `pink`→`magenta` · `night`→`classic` · `postech`→`magenta` |
 
   - 색 값은 그림에서 뽑았다: 배경은 `bg-*`의 그라데이션 그대로, 트리 색 3단은 `tree-*`를 렌더링한 층 픽셀의 밝기 20%·50%·80% 지점. `classic`·`green`은 id를 그대로 두고 값만 그림 색으로 바꿨다.
-  - 테마마다 트리 색을 고르지 않았을 때의 기본 트리 색은 그림 예시 짝을 따른다: `classic`→초록, `forest`→베이지, `magenta`→크림, `charcoal`→회색.
+  - 테마마다 트리 색을 고르지 않았을 때의 기본 트리 색은 그림 예시 짝을 따른다: `classic`→초록, `forest`→베이지, `magenta`→크림, `charcoal`→회색. `/me/style`의 처음 트리 색도 `tree_color`가 없으면 (`artAs`로 바꾼) 테마의 짝으로 시작한다 — 그냥 저장해도 보이던 색이 바뀌지 않게.
+  - 같은 색 계열 조합(예: 초록 트리 + `forest` 배경)은 대비가 낮다. 16조합 모두 고를 수 있으므로 C5에서 디자인팀과 외곽선·값 조정을 정한다 (PR #35 리뷰).
   - `retired` id는 지우지 않는다 (2.2-4). 이미 그 값을 저장한 트리는 C5 전까지는 예전 색 그대로 그리고, C5부터는 `artAs` 그림으로 그린다. `/me/style`에서 처음 고른 값으로 보여 줄 때도 `artAs`로 바꿔 보여 주며, 저장(`saveTreeStyle`)은 고를 수 있는 id만 받는다.
   - `chalkboard`(교수님)는 그대로다. 관리자 화면의 교수님 트리 테마 선택지(칠판·기본)도 그대로라 관리자 RPC(`0006`·`0007`·`0009`)의 테마 목록은 고치지 않는다.
 - 칠판 테마(`chalkboard`)는 교수님 트리 전용이라 일반 트리 선택지에 없다. **DB에서 강제**한다: 주인은 `grant update`로 `trees.theme`를 직접 바꿀 수 있으므로, 서버 액션 검사만으로는 막을 수 없다. check 제약 `kind <> 'user' or theme <> 'chalkboard'`를 `0006`에 넣는다 (5.3). `0003`은 이미 운영 DB에 적용돼 있어 같은 파일에 더할 수 없다.
