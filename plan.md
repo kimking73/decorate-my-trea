@@ -64,7 +64,7 @@
 | `app/login/page.tsx` · `app/create` · `app/me` · `app/admin` | 로그인 / 트리 생성·이름 변경 / 내 페이지 / 관리자 | 서버 (+ 폼 컴포넌트는 클라이언트) |
 | `app/t/[slug]/page.tsx` | 트리 보기. 주인이고 공개 이후면 `getLetters`(UI 분기일 뿐, 권한은 RLS), 아니면 장식만. `?dday=N`(개발·데모만), `?added`, `?egg` | 서버 → `TreeView` |
 | `app/t/[slug]/write/page.tsx` | 장식 선택 + 편지 작성 (`WriteForm`) | 서버 → 클라이언트 |
-| `app/actions.ts` | `"use server"` 서버 액션: `saveMyTree`, `claimTree`(화면에서 안 씀), `adminCreateSpecialTree`, `adminIssueClaimCode`(화면에서 안 씀), `adminResolve`, `adminSetTreeOpen`, `adminIssueReadLink`, `toggleProfessorLike`, `saveTreeStyle`. 반환 타입 `FormState = { error?: string } \| undefined`, 성공 시 `redirect()` | 서버 |
+| `app/actions.ts` | `"use server"` 서버 액션: `saveMyTree`, `adminCreateSpecialTree`, `adminResolve`, `adminSetTreeOpen`, `adminIssueReadLink`, `toggleProfessorLike`, `saveTreeStyle`. 반환 타입 `FormState = { error?: string } \| undefined`, 성공 시 `redirect()` | 서버 |
 | `app/api/letters/route.ts` | `POST` 익명 편지 저장 (로그인 불필요, service role) | 서버 |
 | `app/auth/callback/route.ts` | OAuth `code` → 세션 교환 후 `next`로 이동 (`/`로 시작하는 경로만 허용, 기본 `/me`) | 서버 |
 | `app/auth/signout/route.ts` | `POST` 로그아웃 → `/` (303) | 서버 |
@@ -568,12 +568,17 @@
 ## 타임라인에 아직 없는 작업
 > 타임라인을 고칠 수 없는 사람·세션이 찾은 작업을 여기에 적고, 타임라인 편집 권한이 있는 사람이 번호를 붙여 옮깁니다. 옮긴 뒤에는 여기서 지웁니다.
 
+- [ ] **전체 코드 리뷰 후속 (2026-11-30, 브랜치 `fix/review-findings`)** — 🛠 서버 · 👥 타임라인 편집 권한이 있는 사람
+  - [x] `0010_review_hardening.sql`: IP 기준 트리당 하루 200(베타에서 학교망 확인 후 확정) · 트리당 1000개 상한, 고백은 일반 트리만, 허락 대기 트리 장식은 주인·관리자만, `get_ornament_count`, `get_stats` 트리 수는 열린 트리만, 관리자 편지 수는 숨김 제외, `claim_tree`·`admin_set_claim_code` 실행 권한 회수, theme·tree_color id 제약 — `test-rls.sql` 통과
+  - [x] 앱: `getLetters` 실패 throw, 공개 여부는 DB `is_revealed()` 기준, 공개 화면에서 편지가 없으면 다시 받기, `next` 공용 검사(`lib/safe-next.ts`), 서버 오류 로그, 공유·로그인 실패 안내, 확대 허용 등
+  - [ ] 👤 운영 DB에 `0010` 적용 (SQL Editor, 재실행 안전, `0009` 다음에). DB 먼저, 배포 나중: 적용 전 배포되면 홈 "받은 편지 수"가 0으로 보인다. `0002`·`0003`을 다시 돌렸으면 `0010`도 다시 (`submit_letter`가 예전 버전으로 돌아감)
+  - [ ] 👥 **S9 공개 리허설 문구 고치기 (타임라인)**: `reveal_at`은 트리별이 아니라 전체에 하나다. 운영 DB에서 당기면 모든 트리 편지가 열리므로 **리허설은 테스트 Supabase 프로젝트(S18)에서만** 한다. 운영 DB의 `reveal_at`은 건드리지 않는다
 - [ ] **D3 마무리 — 별·트리 색·배경 테마 확정 (2026-12-02, 브랜치 `task/D3-finish-colors`)** — 🎨 디자인 · 📱 클라이언트 · 🛠 서버(`0011`·`app/actions.ts` 민준 리뷰) · 🖥 프론트엔드(`TreeStyleForm` 리뷰). 기준은 spec.md 4.2 "다시 그린 원본"·4.7·5.3
   - [x] `docs/d3/re/star.svg` (PR #34 머지 뒤에 올라가 main 에 빠져 있던 맨 위 별), `docs/d3/re/README.md` 겹치는 순서·색 대응
   - [x] `lib/constants.ts`: 고를 수 있는 값은 그림 4색씩 — 트리 `green`·`beige`·`cream`·`gray`, 배경 `classic`(남색)·`forest`·`magenta`·`charcoal`. 예전 id 는 `retired` + `artAs`. 색 값은 그림에서 뽑음
-  - [x] `/me/style`: 4색씩만 보이고 예전 값은 `artAs`로 바꿔 보여 줌, `saveTreeStyle`은 고를 수 있는 id 만 저장
+  - [x] `/me/style`: 배경 + 트리 색 **4가지 짝** 중 하나를 고름, 예전 값은 안내 문구를 보여 줌, `saveTreeStyle`은 짝이 맞는 값만 저장
   - [x] `0011_theme_tree_color_ids.sql`: 테마·트리 색 id 제약에 새 id — `test-rls.sql` 통과 (빈 Postgres 16), 0010(PR #33) → 0011 순서 적용 확인
-  - [ ] 👤 운영 DB에 `0011` 적용 (SQL Editor, 재실행 안전). **PR #33의 `0010`을 적용한다면 그 다음에**, 그 뒤로 `0010`을 다시 돌리지 않는다 (0010 이 새 id 를 `classic`·`null`로 되돌림). 0010 없이 0011만 적용해도 된다. 적용 전에도 새 id 저장은 된다 (지금 운영 DB에는 id 목록 제약이 없음)
+  - [ ] 👤 운영 DB에 `0011` 적용 (SQL Editor, 재실행 안전). `0010` 다음에. `0010`(PR #33 최종본)과 테마·색 제약이 같아서 순서를 바꾸거나 다시 돌려도 새 색이 지워지지 않는다. 새 id가 없는 예전 `0010`을 적용했다면 최종본을 다시 적용한다
   - [ ] C5에서: `docs/d3/re/` 원본을 `public/tree/` 레이어로 옮기기(WebP·전구 빼기·별 맨 위), 단계 표(spec.md 4.2) 정하기, 예전 id 는 `artAs` 그림으로
 
 - [ ] **S15·S17 완료 — 타임라인에서 완료 체크 (2026-11-27, PR #24)** — 👥 타임라인 편집 권한이 있는 사람. 타임라인 블록 안은 다음 동기화 때 덮어써지므로 완료 기록은 여기에 둡니다. 타임라인에서 S15·S17을 체크하고 아래 내용을 설명에 옮긴 뒤 이 항목을 지워 주세요.

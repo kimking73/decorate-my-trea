@@ -1,5 +1,8 @@
 // 공개 시각 (UI 표시용). 실제 열람 권한은 DB 의 app_config.reveal_at 으로 서버에서 강제된다.
-export const REVEAL_AT = new Date(process.env.NEXT_PUBLIC_REVEAL_AT ?? "2026-12-25T00:00:00+09:00");
+const DEFAULT_REVEAL_AT = "2026-12-25T00:00:00+09:00";
+// 잘못된 형식이면 Invalid Date 로 D-day·카운트다운이 NaN 이 되므로 기본값으로 되돌린다
+const revealAtEnv = new Date(process.env.NEXT_PUBLIC_REVEAL_AT || DEFAULT_REVEAL_AT);
+export const REVEAL_AT = Number.isNaN(revealAtEnv.getTime()) ? new Date(DEFAULT_REVEAL_AT) : revealAtEnv;
 
 export const SITE_NAME = "포스텍 트리";
 // 공유 링크·OG 기준 주소. 환경변수가 없으면 Vercel 배포 주소를 쓴다 (QA용 데모 배포에서 공유 링크가 localhost가 되지 않도록, spec.md 1.1).
@@ -122,6 +125,11 @@ export const THEMES: Record<ThemeId, Theme> = {
   postech: { name: "포스텍 레드", bg: "linear-gradient(#5a0f1f, #a01d32)", tree: ["#c8102e", "#d93a52", "#e9667a"], text: "#fff", retired: true, artAs: "magenta" },
 };
 
+/** 저장된 theme 값 → 테마. 모르는 id(prototype 키 "constructor" 포함)는 classic (isTreeColor 와 같은 이유로 hasOwnProperty) */
+export function themeOf(id: string | null | undefined) {
+  return id && Object.prototype.hasOwnProperty.call(THEMES, id) ? THEMES[id as ThemeId] : THEMES.classic;
+}
+
 // 일반 트리가 고를 수 있는 배경 테마 (칠판은 교수님 전용, retired 는 선택지에서 뺌 — spec.md 4.7)
 export const USER_THEME_IDS: ThemeId[] = ["classic", "forest", "magenta", "charcoal"];
 
@@ -141,8 +149,6 @@ export const TREE_COLORS: Record<TreeColorId, TreeColor> = {
   pink: { name: "분홍", tree: ["#c4607f", "#d97b9a", "#e898b2"], retired: true, artAs: "cream" },
   navy: { name: "남색", tree: ["#1f2f52", "#2b3f6b", "#3b5285"], retired: true, artAs: "gray" },
 };
-/** /me/style 에서 고를 수 있는 트리 색 (retired 제외) */
-export const USER_TREE_COLOR_IDS = (Object.keys(TREE_COLORS) as TreeColorId[]).filter((id) => !TREE_COLORS[id].retired);
 
 export function isTreeColor(id: string | null | undefined): id is TreeColorId {
   // `in`은 "constructor"·"toString" 같은 Object.prototype 키도 true라 자기 키만 받는다.
@@ -150,25 +156,20 @@ export function isTreeColor(id: string | null | undefined): id is TreeColorId {
   return !!id && Object.prototype.hasOwnProperty.call(TREE_COLORS, id);
 }
 
-/** 새로 저장할 수 있는 트리 색인지 (retired 는 그려 주지만 새로 고를 수는 없다, spec.md 2.2-4) */
-export function isSelectableTreeColor(id: string | null | undefined): id is TreeColorId {
-  return isTreeColor(id) && !TREE_COLORS[id].retired;
-}
-
+/** 저장된 테마 → 고를 수 있는 테마 (retired 면 artAs). /me/style 처음 선택값용 */
 export function selectableTheme(id: string | null | undefined): ThemeId {
   if (!id || !Object.prototype.hasOwnProperty.call(THEMES, id)) return "classic";
   const t = THEMES[id as ThemeId].artAs ?? (id as ThemeId);
   return USER_THEME_IDS.includes(t) ? t : "classic";
 }
 
-/** 트리 색을 고르지 않은 트리의 기본 트리 색 = 그림 예시 짝 (THEMES[].tree 와 같은 색, spec.md 4.7) */
+/** 디자인에서 확정한 배경 + 트리 색 4가지 짝 (THEMES[].tree 와 같은 색, spec.md 4.7). /me/style 은 이 짝만 고르고 저장한다 */
 const THEME_TREE_COLOR: Partial<Record<ThemeId, TreeColorId>> = {
   classic: "green", forest: "beige", magenta: "cream", charcoal: "gray",
 };
 
-/** 저장된 값 → 고를 수 있는 값 (retired 면 artAs, 없으면 테마 짝). /me/style 처음 선택값용 */
-export function selectableTreeColor(id: string | null | undefined, theme?: string | null): TreeColorId {
-  if (isTreeColor(id)) return TREE_COLORS[id].artAs ?? id;
+/** 테마의 짝 트리 색 (고를 수 없는 테마면 artAs 의 짝) */
+export function pairedTreeColor(theme: string | null | undefined): TreeColorId {
   return THEME_TREE_COLOR[selectableTheme(theme)] ?? "green";
 }
 

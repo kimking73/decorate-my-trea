@@ -1,6 +1,6 @@
 # 포스텍 트리 — 제품 스펙
 
-> 마지막 갱신: 2026-12-02 (D3 마무리 — 다시 그린 원본 `docs/d3/re/`(PR #34)와 맨 위에 겹치는 별 `star.svg`: 4.2 "트리 그림 파일" · 트리 색·배경 테마 확정: 그림 4색만 고르고 예전 id는 `retired`(지우지 않음), `artAs`로 대응 그림: 4.7, 2.2-4, 6장 결정됨 · `0011` 테마·트리 색 id 제약에 새 id: 5.3) · 2026-11-30 (PR #31 리뷰 — D3 트리 그림을 레이어별 파일로 나눔(층·눈·선물·전구 줄·전구 좌표), 쌓인 눈은 디자이너 그림 한 장을 12/1부터 그대로: 4.2 표·"트리 그림 파일", 2.1 `public/tree/*`·`docs/d3/`) · 2026-11-29 (D4 리뷰: 5.2 장식 id 오류에 `code: "invalid_ornament"`, 홈 미리보기 장식 교체 · D4 장식 정리: 기본에서 별·루돌프 빼고 포항공대 엠블럼 추가, POSTECH 장식 6개 빼기, 2.2-4 `retired` 규칙 · D4 장식 아이콘 31종: 1.1 장식 아이콘 행, 선택지에서 뺀 장식 14개(교수님 전용 4개 포함)는 SVG도 빼고 이모지로 표시, 학과 3개(인문사회학부·친환경소재대학원·정보통신대학원) 추가, 3장 교수님 전용 탭 없음 · PR #30 리뷰: `0009` 관리자 교수님 트리 RPC의 학과 id 목록에 새 학과 3개 추가, 관리자 학과 선택지는 `retired`로 거름: 5.3 · PR #25 리뷰: 4.2 접근성 — 포커스 링 `@layer base`·입력창 터치 포커스 링, 같은 알림 반복, ←/→ 넘김 포커스, 편지 창은 제목으로 포커스·신고 후 트리 제목, 장식 44px, 장식 이름 "닉네임, 장식 이름 장식" · D6 포닉스: 공식 캐릭터 이미지 사용 결정 — 6장에서 4.3으로, 탭 반응 포즈 `ponix-tap.svg`, 여분으로 아기·교수님 포닉스 `ponix-baby.svg`·`ponix-prof.svg` · D5 편지지·봉투 SVG: 1.1 편지지·봉투 행, 3장 열람 연출·고백 편지 라벨은 하트 아이콘 알약으로) · 2026-11-27 (S15 Vercel Web Analytics — `components/WebAnalytics.tsx`(`@vercel/analytics`), 교수님 열람 링크의 `?key=` 미수집(`beforeSend`), 실제 배포에서만: 1.1, 4.5, 4.6 · S17 마무리 — `0008` `letters_visible_tree_idx`(숨김 제외 부분 인덱스): 5.3 · S21 후속: `adminUpdateSpecialTree` — `0007` `admin_update_special_tree()` RPC·`admin_list_special_trees()`에 `theme`·`description` 추가, `/admin` 목록의 "정보 수정"을 펼침 폼(`AdminEditForm`)으로 연결, `scripts/test-rls.sql` 케이스 추가: 3장, 2.3, 5.3 · 운영 DB에 최신 `0006`(테마·학과 id 검사)과 `0007` 적용) · 2026-11-26 (C9 접근성: 4.2 동작 줄이기 범위 확정(썰매·폭죽·하트·흔들림 끔)·접근성 규칙(포커스 링·이름·알림·편지 창·터치 영역·대비), 2.1 `scripts/a11y-check.mjs`·`docs/qa-c9-a11y.md` · 데모 모드 편지 달기 404 수정: 5.2 데모 모드에서는 트리 id UUID 형식 검사를 하지 않음) · 2026-11-25 (F7 `/professors`: 3장 하트 로그인 만료 시 로그인 안내(서버 액션이 먼저 로그인 확인, `code: "login_required"`)·불러오는 중 `loading.tsx`, 2.3 `toggleProfessorLike` 반환 타입 · F8 `/me/style`: 4.7 화면 흐름·미리보기 `inert` · C12 리뷰: 공개 재시도 진행 상황을 트리 주소별로 — 다른 화면 오류에 "꺼내는 중"이 뜨지 않게: 4.5 · C12 공개 순간 새로 고침 실패 처리: 4.5 실패 처리·백그라운드 탭, 5.1 일시적 오류 화면의 공개 중 재시도·다시 시도, 1.1 `DEMO_REVEAL_FAILURES`, 2.1 `useRevealRefresh.ts`·`scripts/reveal-check.mjs` · PR #17 리뷰 3건 수정 — 허락 대기 트리를 `trees` 테이블에서도 주인·관리자만 읽게(RLS), 닫힌 트리의 "편지 쓰기" 버튼·`/t/[slug]/write` 404, 홈이 내 트리 조회 실패에도 뜨게: 2.3, 4.6, 5.3 · 2026-11-21 (S21 서버 완성: `0006` 칠판 테마 제약·`admin_create_special_tree` RPC·허락 대기 트리 `slug` 숨김, `getTreeBySlug`의 허락 대기 처리와 조회 실패 throw: 2.3, 4.6, 4.7, 5.3 · 토스트 표시 규칙: 5.1 공통 상태 — 2.5초 유지, 같은 문구 다시 표시, `?toast=` 주소 정리 · T9 리뷰: 4.6 열람 링크 주소 Referrer 차단·운영 · C13 리뷰: 3장 새로 고친 뒤 뒤로 가기 · C13 편지 쓰기 2단계: 3장 친구 흐름(미리보기·뒤로 가기·임시 저장·오류 제목), 2.2 `WriteForm` props · T9 교수님께 편지 전하기 결정 — 비밀 열람 링크: 4.6, 3장, 2.1 `ReadLinkBox.tsx`, 2.2 `TreeView` `reader`, 2.3 `/t/[slug]?key=`·`/admin`, 5.1, 5.3 `0005`, 6장에서 결정으로 이동·특별 트리 안 씀 · F10 내 페이지를 내 트리로 통합: 5.1 `/me`·`/t/[slug]`, 3장, 2.2 `TreeView` `ownerMenu`, 2.1 `OwnerMenu.tsx` · F9 와이어프레임 전체를 데모로: 4.2 데모 로그인, 2.2 `treeColor`, 2.3 데모 분기·새 함수 이름, 4.7 임시 트리 색 · F4 서버 경계 점검: 2.3 화면별 실제 호출·오류 계약, 5.1 일시적 오류 화면, 2.1 `app/error.tsx` · 7장 타임라인 링크를 실제 주소로 교체 · F6 화면 구조 정리: 2.1에 프론트엔드 새 컴포넌트 · 와이어프레임 반영: 교수님 관심(하트)·허락 흐름, 내 트리 색·테마, 하트·허락 4.6, 내 트리 꾸미기 4.7, 화면별 데이터·액션 2.3, 화면 5.1, DB 5.3, 미정 6장) · 2026-11-17 (애니메이션 성능 규칙·동작 줄이기(C2): 4.2, 2.1 · 데모 전용 주인 화면 미리보기 `?owner=1`: 4.2 · 장식 페이지 넘김(C3): 5.1 · 12/25 0시 동시 접속 대비: 4.5, 6장 · 서버 담당: 2장 · 문서 간 중복 제거·환경변수 표 통합: 1.1, 7장 · QA용 데모 배포·공유 주소 기본값: 1.1 · plan.md 기술 스택 작업 가이드 규칙: 7장 · 작업 관리 규칙 추가: 7장 · 프론트엔드·서버 역할 분리: 2장 · 기술 스택 확정: 1.1, 3~6장) · 작업을 시작하기 전에 이 문서를 먼저 고치고, 구현 단계는 [`plan.md`](./plan.md)에 체크리스트로 남깁니다.
+> 마지막 갱신: 2026-12-02 (D3 마무리 — 다시 그린 원본 `docs/d3/re/`(PR #34)와 맨 위에 겹치는 별 `star.svg`: 4.2 "트리 그림 파일" · 트리 색·배경 테마 확정: 그림 4색만 고르고 예전 id는 `retired`(지우지 않음), `artAs`로 대응 그림: 4.7, 2.2-4, 6장 결정됨 · `0011` 테마·트리 색 id 제약에 새 id: 5.3) · 2026-11-30 (전체 코드 리뷰 후속 `0010`: 4.4 IP 기준 트리당 하루 200(베타에서 확인 후 확정)·트리당 1000개 상한·고백은 일반 트리만, 2.3 홈 받은 편지 수는 `getOrnamentCount`, 4.1 공개 리허설은 테스트 프로젝트에서만, 공개 화면 판단은 DB `is_revealed()`, 5.3 `0010` · PR #31 리뷰 — D3 트리 그림을 레이어별 파일로 나눔(층·눈·선물·전구 줄·전구 좌표), 쌓인 눈은 디자이너 그림 한 장을 12/1부터 그대로: 4.2 표·"트리 그림 파일", 2.1 `public/tree/*`·`docs/d3/`) · 2026-11-29 (D4 리뷰: 5.2 장식 id 오류에 `code: "invalid_ornament"`, 홈 미리보기 장식 교체 · D4 장식 정리: 기본에서 별·루돌프 빼고 포항공대 엠블럼 추가, POSTECH 장식 6개 빼기, 2.2-4 `retired` 규칙 · D4 장식 아이콘 31종: 1.1 장식 아이콘 행, 선택지에서 뺀 장식 14개(교수님 전용 4개 포함)는 SVG도 빼고 이모지로 표시, 학과 3개(인문사회학부·친환경소재대학원·정보통신대학원) 추가, 3장 교수님 전용 탭 없음 · PR #30 리뷰: `0009` 관리자 교수님 트리 RPC의 학과 id 목록에 새 학과 3개 추가, 관리자 학과 선택지는 `retired`로 거름: 5.3 · PR #25 리뷰: 4.2 접근성 — 포커스 링 `@layer base`·입력창 터치 포커스 링, 같은 알림 반복, ←/→ 넘김 포커스, 편지 창은 제목으로 포커스·신고 후 트리 제목, 장식 44px, 장식 이름 "닉네임, 장식 이름 장식" · D6 포닉스: 공식 캐릭터 이미지 사용 결정 — 6장에서 4.3으로, 탭 반응 포즈 `ponix-tap.svg`, 여분으로 아기·교수님 포닉스 `ponix-baby.svg`·`ponix-prof.svg` · D5 편지지·봉투 SVG: 1.1 편지지·봉투 행, 3장 열람 연출·고백 편지 라벨은 하트 아이콘 알약으로) · 2026-11-27 (S15 Vercel Web Analytics — `components/WebAnalytics.tsx`(`@vercel/analytics`), 교수님 열람 링크의 `?key=` 미수집(`beforeSend`), 실제 배포에서만: 1.1, 4.5, 4.6 · S17 마무리 — `0008` `letters_visible_tree_idx`(숨김 제외 부분 인덱스): 5.3 · S21 후속: `adminUpdateSpecialTree` — `0007` `admin_update_special_tree()` RPC·`admin_list_special_trees()`에 `theme`·`description` 추가, `/admin` 목록의 "정보 수정"을 펼침 폼(`AdminEditForm`)으로 연결, `scripts/test-rls.sql` 케이스 추가: 3장, 2.3, 5.3 · 운영 DB에 최신 `0006`(테마·학과 id 검사)과 `0007` 적용) · 2026-11-26 (C9 접근성: 4.2 동작 줄이기 범위 확정(썰매·폭죽·하트·흔들림 끔)·접근성 규칙(포커스 링·이름·알림·편지 창·터치 영역·대비), 2.1 `scripts/a11y-check.mjs`·`docs/qa-c9-a11y.md` · 데모 모드 편지 달기 404 수정: 5.2 데모 모드에서는 트리 id UUID 형식 검사를 하지 않음) · 2026-11-25 (F7 `/professors`: 3장 하트 로그인 만료 시 로그인 안내(서버 액션이 먼저 로그인 확인, `code: "login_required"`)·불러오는 중 `loading.tsx`, 2.3 `toggleProfessorLike` 반환 타입 · F8 `/me/style`: 4.7 화면 흐름·미리보기 `inert` · C12 리뷰: 공개 재시도 진행 상황을 트리 주소별로 — 다른 화면 오류에 "꺼내는 중"이 뜨지 않게: 4.5 · C12 공개 순간 새로 고침 실패 처리: 4.5 실패 처리·백그라운드 탭, 5.1 일시적 오류 화면의 공개 중 재시도·다시 시도, 1.1 `DEMO_REVEAL_FAILURES`, 2.1 `useRevealRefresh.ts`·`scripts/reveal-check.mjs` · PR #17 리뷰 3건 수정 — 허락 대기 트리를 `trees` 테이블에서도 주인·관리자만 읽게(RLS), 닫힌 트리의 "편지 쓰기" 버튼·`/t/[slug]/write` 404, 홈이 내 트리 조회 실패에도 뜨게: 2.3, 4.6, 5.3 · 2026-11-21 (S21 서버 완성: `0006` 칠판 테마 제약·`admin_create_special_tree` RPC·허락 대기 트리 `slug` 숨김, `getTreeBySlug`의 허락 대기 처리와 조회 실패 throw: 2.3, 4.6, 4.7, 5.3 · 토스트 표시 규칙: 5.1 공통 상태 — 2.5초 유지, 같은 문구 다시 표시, `?toast=` 주소 정리 · T9 리뷰: 4.6 열람 링크 주소 Referrer 차단·운영 · C13 리뷰: 3장 새로 고친 뒤 뒤로 가기 · C13 편지 쓰기 2단계: 3장 친구 흐름(미리보기·뒤로 가기·임시 저장·오류 제목), 2.2 `WriteForm` props · T9 교수님께 편지 전하기 결정 — 비밀 열람 링크: 4.6, 3장, 2.1 `ReadLinkBox.tsx`, 2.2 `TreeView` `reader`, 2.3 `/t/[slug]?key=`·`/admin`, 5.1, 5.3 `0005`, 6장에서 결정으로 이동·특별 트리 안 씀 · F10 내 페이지를 내 트리로 통합: 5.1 `/me`·`/t/[slug]`, 3장, 2.2 `TreeView` `ownerMenu`, 2.1 `OwnerMenu.tsx` · F9 와이어프레임 전체를 데모로: 4.2 데모 로그인, 2.2 `treeColor`, 2.3 데모 분기·새 함수 이름, 4.7 임시 트리 색 · F4 서버 경계 점검: 2.3 화면별 실제 호출·오류 계약, 5.1 일시적 오류 화면, 2.1 `app/error.tsx` · 7장 타임라인 링크를 실제 주소로 교체 · F6 화면 구조 정리: 2.1에 프론트엔드 새 컴포넌트 · 와이어프레임 반영: 교수님 관심(하트)·허락 흐름, 내 트리 색·테마, 하트·허락 4.6, 내 트리 꾸미기 4.7, 화면별 데이터·액션 2.3, 화면 5.1, DB 5.3, 미정 6장) · 2026-11-17 (애니메이션 성능 규칙·동작 줄이기(C2): 4.2, 2.1 · 데모 전용 주인 화면 미리보기 `?owner=1`: 4.2 · 장식 페이지 넘김(C3): 5.1 · 12/25 0시 동시 접속 대비: 4.5, 6장 · 서버 담당: 2장 · 문서 간 중복 제거·환경변수 표 통합: 1.1, 7장 · QA용 데모 배포·공유 주소 기본값: 1.1 · plan.md 기술 스택 작업 가이드 규칙: 7장 · 작업 관리 규칙 추가: 7장 · 프론트엔드·서버 역할 분리: 2장 · 기술 스택 확정: 1.1, 3~6장) · 작업을 시작하기 전에 이 문서를 먼저 고치고, 구현 단계는 [`plan.md`](./plan.md)에 체크리스트로 남깁니다.
 
 ## 1. 개요
 - **목표**: POSTECH 학생들이 인스타그램에 자기 트리 링크를 올리고, 친구들이 **익명 편지**를 장식으로 달아주는 연말 이벤트. 편지는 **12/25 00:00 KST**에 열린다.
@@ -103,7 +103,7 @@
 
 | 화면 | 있는 함수 (지금 호출) | 새로 필요 (서버) |
 | --- | --- | --- |
-| `/` 홈 | `getUser()`, `getStats()`, `getRevealAt()`, `getMyTree()`, `getOrnaments()` (받은 편지 수) | 받은 편지 수: 지금은 `getOrnaments(id).length`. 많아지면 `getLetterCount(treeId)` |
+| `/` 홈 | `getUser()`, `getStats()`, `getRevealAt()`, `getMyTree()`, `getOrnamentCount()` (받은 편지 수) | 받은 편지 수: `0010` `get_ornament_count(tree_id)` (목록을 받지 않음) |
 | `/login` | `getUser()` (로그인돼 있으면 `next`로), `LoginButtons` (`signInWithOAuth`), `/auth/callback` 실패 시 `/login?error=1` | - |
 | `/create` | `getUser()`, `getMyTree()`, `getProfile()`, `getRevealAt()`, `saveMyTree(FormState, FormData)` (새로 만들기·이름 바꾸기 공용, 이름 최대 20자) | 이름 바꾸기 성공 시 `/t/[slug]` 대신 `/me?toast=renamed`로 이동 (새로 만들기는 지금처럼 `/t/[slug]`) |
 | `/me` | `getUser()`, `getMyTree()` (트리가 있으면 `/t/[slug]`로 보냄), `POST /auth/signout` | - |
@@ -121,10 +121,10 @@
 - 예외 (2026-11-25): 홈(`/`)의 `getMyTree()`·`getOrnaments()` 실패도 홈에서만 `try/catch` 로 잡는다. 홈은 로그인한 모든 방문자가 부르는 화면이라 DB가 잠깐 느려지면 전원이 "잠시 문제가 생겼어요"를 보게 된다 — 실패하면 "내 트리" 카드(와 받은 편지 수)만 빼고 홈은 그대로 그린다. `/me`·`/create`·`/me/style` 은 내 트리가 있어야 하는 화면이라 지금처럼 throw → `app/error.tsx`.
 - **서버 액션**: 실패하면 `{ error: "사용자에게 보일 문구" }`. DB 오류 메시지를 그대로 넣지 않는다 (지금 `adminCreateSpecialTree`가 `생성 실패: ${error.message}`). 폼으로 부르는 관리자 액션(`adminResolve`, 새 `adminSetTreeOpen`)도 실패를 사용자에게 알린다 — 지금은 리다이렉트에 `?toast=failed`를 붙여 화면 아래 알림으로 보여 준다 (5.1).
 - **데모 분기 (F9)**: 새 조회 함수 `getProfessors()`, `getAdminSpecialTrees()`(교수님 목록 탭, `admin_list_special_trees`), `getReportedLetters()`와 새 서버 액션 `toggleProfessorLike`, `saveTreeStyle`, `adminSetTreeOpen`은 데모 모드에서 고정 데이터와 데모 로그인 쿠키(4.2)로 동작한다. 실서버 분기는 이 표의 계약대로 RPC·update를 부르게 만들어 두지만, 실서버 확인과 `adminUpdateSpecialTree`·`getTreeBySlug`의 허락 대기 처리는 S21에서 한다.
-- 화면에서 쓰지 않는 함수: `getOwnedSpecialTrees()`, `getSpecialTrees()`, `claimTree`, `adminIssueClaimCode` — 지우지 않고 남긴다 (6장). 교수님께 편지를 전하는 방법은 초대 코드가 아니라 열람 링크다 (4.6, T9).
+- 화면에서 쓰지 않는 함수: `getOwnedSpecialTrees()`, `getSpecialTrees()`, `claimTree`, `adminIssueClaimCode` — 앱 코드에서 지웠다 (2026-12-02, PR #33). DB 함수와 값은 남긴다 (6장). 교수님께 편지를 전하는 방법은 초대 코드가 아니라 열람 링크다 (4.6, T9).
 
 - `ProfessorRow = { id, slug, owner_name, department, is_open, like_count, liked_by_me }` — `liked_by_me`는 로그인했을 때만 의미가 있고, 누가 눌렀는지는 돌려주지 않는다. `slug`는 트리가 열렸을 때만 값이 있다 (허락 대기는 `null`, 4.6).
-- 초대 코드(`claimTree`, `adminIssueClaimCode`)는 화면에서 뺀다. 함수와 DB는 지우지 않고 남긴다 (6장).
+- 초대 코드(`claimTree`, `adminIssueClaimCode`)는 화면과 앱 코드에서 뺀다. DB 함수와 `claim_code` 값은 남기고 실행 권한만 거둔다 (`0010`, 6장).
 
 ## 3. 사용자 흐름
 
@@ -169,7 +169,7 @@
 ## 4. 기능 규칙
 
 ### 4.1 핵심 제약
-- **공개 시점은 DB에서 강제**: 편지 본문은 RLS로 `트리 주인 AND now() >= app_config.reveal_at`일 때만 조회 가능. 클라이언트 시간과 무관. 교수님 열람 링크도 같다: `get_letters_by_read_key()`가 `is_revealed()`를 확인한다 (4.6).
+- **공개 시점은 DB에서 강제**: 편지 본문은 RLS로 `트리 주인 AND now() >= app_config.reveal_at`일 때만 조회 가능. 클라이언트 시간과 무관. 교수님 열람 링크도 같다: `get_letters_by_read_key()`가 `is_revealed()`를 확인한다 (4.6). 트리 화면의 "공개됨" 표시도 DB `is_revealed()`로 정한다 (실패하면 서버 시계). `reveal_at`은 전체에 하나뿐이라 **운영 DB에서 당겨 리허설하지 않는다** (모든 트리가 열림) — 리허설은 테스트 Supabase 프로젝트에서만.
 - **익명**: 작성자 계정을 저장하지 않음. IP와 브라우저 ID는 솔트 해시(`ip_hash`, `client_hash`)만 저장, 누구에게도 노출하지 않음.
 - **고백 편지**: 작성자가 체크. 트리에서는 일반 장식과 똑같이 보이고, `get_ornaments`도 고백 여부를 반환하지 않음 → 주인도 공개 전엔 모름. 홈 화면 "지금까지 총 N명이 고백하였습니다"에만 집계. 공개 후 주인이 편지를 열 때만 라벨 표시.
 
@@ -243,6 +243,8 @@
 - **작성 제한**: `submit_letter()` 안에서 세고 저장까지 한 트랜잭션으로 처리 (동시 요청으로 넘을 수 없음)
   - 같은 브라우저(`client_hash`): 분당 5개, 한 트리에 하루 10개
   - 같은 IP(`ip_hash`): 분당 30개 — 캠퍼스망·기숙사에서 여러 학생이 같은 공인 IP를 쓸 수 있어 넉넉하게 둠. 베타(M3)에서 학교망으로 확인 후 조정
+  - 같은 IP: 한 트리에 하루 200개 (`rate_ip_tree_day`, `0010`) — 쿠키를 버려 브라우저 제한을 피해도 남는 제한. 공용 IP에서 교수님 트리·인기 트리가 막히지 않게 넉넉하게 시작하고, 베타(M3)에서 학교망으로 확인 후 확정
+  - 트리 하나에 1000개까지 (`tree_full`, `0010`). 고백 편지는 일반(학생) 트리에만 저장된다
   - 브라우저 ID는 서버가 발급하는 httpOnly 쿠키 `anon_id` (쿠키를 지워 우회하는 경우는 IP 제한이 막음)
   - 도배가 실제로 생기면 Turnstile 봇 방어를 추가 (6장)
 - 금칙어 필터 (`lib/moderation.ts`)
@@ -296,7 +298,7 @@
 
 ### 4.7 내 트리 꾸미기 (`/me/style`)
 - 트리 주인만 바꾼다 (일반 트리, RLS의 기존 주인 update 권한).
-- **트리 색**(`trees.tree_color`)과 **배경 테마**(`trees.theme`)를 따로 고른다. 값은 D3 다시 그린 그림(`docs/d3/re/`, 4.2)에 맞춰 확정했다 (2026-12-02). 고를 수 있는 것은 그림이 있는 4색씩이다.
+- **트리 색**(`trees.tree_color`)과 **배경 테마**(`trees.theme`)는 디자인에서 확정한 **4가지 짝** 중 하나로 함께 고른다: `classic`+`green`, `forest`+`beige`, `magenta`+`cream`, `charcoal`+`gray`. 값은 D3 다시 그린 그림(`docs/d3/re/`, 4.2)에 맞춰 확정했다 (2026-12-02). 고를 수 있는 것은 그림이 있는 4색씩이다.
 
   | 구분 | 고를 수 있는 id (이름) | 그림 | `retired` (선택지에서만 뺌 → `artAs`) |
   | --- | --- | --- | --- |
@@ -304,13 +306,13 @@
   | 배경 테마 `THEMES` | `classic` 남색 · `forest` 초록 · `magenta` 마젠타 · `charcoal` 차콜 | `bg-navy`·`bg-green`·`bg-magenta`·`bg-charcoal` | `snow`→`classic` · `pink`→`magenta` · `night`→`classic` · `postech`→`magenta` |
 
   - 색 값은 그림에서 뽑았다: 배경은 `bg-*`의 그라데이션 그대로, 트리 색 3단은 `tree-*`를 렌더링한 층 픽셀의 밝기 20%·50%·80% 지점. `classic`·`green`은 id를 그대로 두고 값만 그림 색으로 바꿨다.
-  - 테마마다 트리 색을 고르지 않았을 때의 기본 트리 색은 그림 예시 짝을 따른다: `classic`→초록, `forest`→베이지, `magenta`→크림, `charcoal`→회색. `/me/style`의 처음 트리 색도 `tree_color`가 없으면 (`artAs`로 바꾼) 테마의 짝으로 시작한다 — 그냥 저장해도 보이던 색이 바뀌지 않게.
-  - 같은 색 계열 조합(예: 초록 트리 + `forest` 배경)은 대비가 낮다. 16조합 모두 고를 수 있으므로 C5에서 디자인팀과 외곽선·값 조정을 정한다 (PR #35 리뷰).
-  - `retired` id는 지우지 않는다 (2.2-4). 이미 그 값을 저장한 트리는 C5 전까지는 예전 색 그대로 그리고, C5부터는 `artAs` 그림으로 그린다. `/me/style`에서 처음 고른 값으로 보여 줄 때도 `artAs`로 바꿔 보여 주며, 저장(`saveTreeStyle`)은 고를 수 있는 id만 받는다.
+  - 테마마다 트리 색을 고르지 않았을 때의 기본 트리 색은 그림 예시 짝을 따른다: `classic`→초록, `forest`→베이지, `magenta`→크림, `charcoal`→회색.
+  - 짝이 아닌 조합(예: 초록 트리 + `forest` 배경)은 디자인에 없어 새로 저장할 수 없다 (PR #35 리뷰). 예전에 저장한 조합은 그대로 그리고, `/me/style`에서는 테마의 짝으로 시작하면서 저장하면 바뀐다고 안내한다.
+  - `retired` id는 지우지 않는다 (2.2-4). 이미 그 값을 저장한 트리는 C5 전까지는 예전 색 그대로 그리고, C5부터는 `artAs` 그림으로 그린다. `/me/style`의 처음 선택은 테마를 `artAs`로 바꾼 짝이며, 저장(`saveTreeStyle`)은 짝이 맞는 값만 받는다.
   - `chalkboard`(교수님)는 그대로다. 관리자 화면의 교수님 트리 테마 선택지(칠판·기본)도 그대로라 관리자 RPC(`0006`·`0007`·`0009`)의 테마 목록은 고치지 않는다.
 - 칠판 테마(`chalkboard`)는 교수님 트리 전용이라 일반 트리 선택지에 없다. **DB에서 강제**한다: 주인은 `grant update`로 `trees.theme`를 직접 바꿀 수 있으므로, 서버 액션 검사만으로는 막을 수 없다. check 제약 `kind <> 'user' or theme <> 'chalkboard'`를 `0006`에 넣는다 (5.3). `0003`은 이미 운영 DB에 적용돼 있어 같은 파일에 더할 수 없다.
 - 저장하면 친구가 링크로 들어왔을 때 그 색과 테마로 보인다. 장식은 그대로다.
-- 화면 (F8): 위쪽 미리보기(`TreeScene`, 내 트리의 첫 페이지 장식) → 트리 색 4개 → 배경 테마 4개 → 안내 문구 → "취소"(→ `/me`)·"저장하기". 고르면 미리보기가 바로 바뀌고, 저장하면 `saveTreeStyle` → `/me?toast=styled` → 내 트리에서 "트리 색·테마를 바꿨어요". 미리보기 안의 별·포닉스·장식은 누르거나 Tab으로 갈 수 없다 (`inert`, 편지 쓰기 미리보기와 같음). 저장 실패는 폼 위쪽 오류 상자(`role="alert"`)
+- 화면 (F8): 위쪽 미리보기(`TreeScene`, 내 트리의 첫 페이지 장식) → (예전 조합이면 안내) → 배경 + 트리 색 짝 4개 → 안내 문구 → "취소"(→ `/me`)·"저장하기". 고르면 미리보기가 바로 바뀌고, 저장하면 `saveTreeStyle` → `/me?toast=styled` → 내 트리에서 "트리 색·테마를 바꿨어요". 미리보기 안의 별·포닉스·장식은 누르거나 Tab으로 갈 수 없다 (`inert`, 편지 쓰기 미리보기와 같음). 저장 실패는 폼 위쪽 오류 상자(`role="alert"`)
 
 ## 5. 인터페이스
 
@@ -381,7 +383,7 @@
   - `security definer`면 `revoke execute ... from public, anon, authenticated` 후 필요한 역할에만 `grant`
 - RPC **추가** (`0006`, 3장·4.6): `admin_create_special_tree(p_title, p_owner_name, p_slug, p_kind, p_theme, p_department, p_description)` → `jsonb` — authenticated 중 관리자만 실행. 교수님·특별 트리를 **`is_open = false`** 로 만들고 만든 관리자(`auth.uid()`)를 주인으로 둔다. 앱은 `0004`의 INSERT 컬럼 권한에 `is_open`이 없어 테이블 INSERT로는 만들 수 없었다 (트리가 열린 채 생기던 버그). 잘못된 입력·겹치는 주소는 예외 문장 대신 `{ ok: false, error: '<코드>' }`로 돌려주고 앱이 2.3의 사용자 문구로 바꾼다
 - RPC **추가** (`0007`, 3장·2.3): `admin_update_special_tree(p_tree_id, p_title, p_owner_name, p_theme, p_department, p_description)` → `jsonb` — authenticated 중 관리자만 실행. 교수님·특별 트리(`kind <> 'user'`)만 대상이며 일반 학생 트리는 `not_a_special_tree`로 거부한다. 만들 때(0006)와 같은 입력 규칙(길이·테마·학과 id 목록)을 쓰고, 실패는 `{ ok: false, error: '<코드>' }`로 돌려준다. `slug`·`is_open`·`kind`는 바꾸지 않는다 — 열람 링크·허락 흐름이 그대로 유지된다. 같은 파일에서 `admin_list_special_trees()`를 다시 만들어(반환 컬럼 추가) 정보 수정 폼이 미리 채울 `theme`·`description`을 돌려준다. 0003을 다시 돌리면 이 목록 함수가 옛 모양으로 돌아가므로 `0005 → 0006 → 0007` 순서로 이어서 돌린다
-- 테마·트리 색 id 제약 **변경** (`0011`, D3, 2026-12-02): `trees_theme_known`·`trees_tree_color_known` check 제약을 다시 만들어 4.7의 새 id(`forest`·`magenta`·`charcoal`, `beige`·`cream`·`gray`)를 더한다. 예전 id도 그대로 허용한다 (`retired`). 제약을 처음 만드는 `0010`(PR #33) **다음에** 적용하고, 그 뒤에 `0010`을 다시 돌리지 않는다 (`0010`은 목록에 없는 값을 `classic`·`null`로 되돌린다). `0010`이 아직 없어도 `0011`만으로 같은 제약이 생긴다.
+- 테마·트리 색 id 제약 **변경** (`0011`, D3, 2026-12-02): `trees_theme_known`·`trees_tree_color_known` check 제약을 다시 만들어 4.7의 새 id(`forest`·`magenta`·`charcoal`, `beige`·`cream`·`gray`)를 더한다. 예전 id도 그대로 허용한다 (`retired`). `0010`(PR #33) **다음에** 적용한다. `0010` 최종본도 같은 목록이라 다시 돌려도 새 색이 지워지지 않는다.
 - 학과 id 목록 **변경** (`0009`, D4, 2026-11-29): `admin_create_special_tree`·`admin_update_special_tree`가 받는 학과 id에 `hss`(인문사회학부)·`gift`(친환경소재대학원)·`gsit`(정보통신대학원)를 더한다. 두 함수의 나머지 규칙은 0006·0007과 같다. `grad`·`etc`는 선택지에서만 뺐고(`retired`) 이미 저장된 트리가 있을 수 있어 계속 받는다. 학과 id 목록은 `lib/constants.ts`의 `DEPARTMENTS`와 같게 유지하고, 0006·0007을 다시 돌렸다면 0009도 이어서 돌린다. 관리자 화면의 학과 선택지는 `retired`가 아닌 학과만 보여 준다(정보 수정은 지금 저장된 학과도 함께)
 
 ## 6. 미정 / 범위 밖
@@ -395,8 +397,8 @@
 - 범위 밖: 모바일 네이티브 앱, 실시간 알림, 편지 답장
 
 **결정됨**
-- **트리 색·배경 테마 값 (D3, 2026-12-02)**: 다시 그린 그림의 트리 4색·배경 4색만 고를 수 있게 하고, 예전 id는 `retired`로 남겨 `artAs` 그림으로 그린다 (4.7). 새 id는 DB 제약 `0011`로 허용한다 (5.3).
-- **교수님께 편지를 전하는 방법 (T9, 2026-11-21)**: 관리자가 교수님 트리마다 비밀 열람 링크를 만들어 전달하고, 교수님은 로그인 없이 12/25 0시 이후 읽는다 (3장, 4.6, 5.3 `0005`). 초대 코드(`claim_tree`·`claimTree`·`adminIssueClaimCode`)는 화면에서 계속 쓰지 않는다 (코드·DB는 지우지 않음). 교수님 개인 계정은 일반 학생과 같다.
+- **트리 색·배경 테마 값 (D3, 2026-12-02)**: 다시 그린 그림의 트리 4색·배경 4색을 4가지 짝으로만 고를 수 있게 하고, 예전 id는 `retired`로 남겨 `artAs` 그림으로 그린다 (4.7). 새 id는 DB 제약 `0011`로 허용한다 (5.3).
+- **교수님께 편지를 전하는 방법 (T9, 2026-11-21)**: 관리자가 교수님 트리마다 비밀 열람 링크를 만들어 전달하고, 교수님은 로그인 없이 12/25 0시 이후 읽는다 (3장, 4.6, 5.3 `0005`). 초대 코드(`claim_tree`·`claimTree`·`adminIssueClaimCode`)는 계속 쓰지 않는다 (앱 코드는 PR #33에서 삭제. DB 함수와 `claim_code` 값은 지우지 않고, `0010`에서 RPC 실행 권한만 회수). 교수님 개인 계정은 일반 학생과 같다.
 - **특별 트리(`kind = special`, 학생회 등)는 쓰지 않는다 (T9, 2026-11-21)**. DB 값·함수는 남기고 화면에서 만들지 않는다.
 
 ## 7. 작업 관리 (타임라인 · plan.md)
