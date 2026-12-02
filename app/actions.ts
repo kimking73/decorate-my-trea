@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { DEPARTMENTS, isTreeColor, THEMES, USER_THEME_IDS, type ThemeId } from "@/lib/constants";
+import { DEPARTMENTS, isSelectableTreeColor, THEMES, USER_THEME_IDS, type ThemeId } from "@/lib/constants";
 import {
   DEFAULT_DEMO_SESSION, DEMO_SESSION_COOKIE, demoMode, demoProfessorBaseCount, loginPath, readDemoSession, type DemoSession,
 } from "@/lib/data";
@@ -201,7 +201,7 @@ export async function toggleProfessorLike(treeId: string): Promise<{ liked: bool
 export async function saveTreeStyle(_: FormState, fd: FormData): Promise<FormState> {
   const color = String(fd.get("tree_color") ?? "");
   const theme = String(fd.get("theme") ?? "") as ThemeId;
-  if (!isTreeColor(color) || !USER_THEME_IDS.includes(theme)) return { error: "트리 색과 배경을 골라 주세요." };
+  if (!isSelectableTreeColor(color) || !USER_THEME_IDS.includes(theme)) return { error: "트리 색과 배경을 골라 주세요." };
   if (demoMode) {
     const s = await readDemoSession();
     if (!s) redirect("/login?next=/me/style");

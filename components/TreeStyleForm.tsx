@@ -3,9 +3,9 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveTreeStyle } from "@/app/actions";
 import TreeScene, { themeBackground, type SceneOrnament, type SceneSeason } from "@/components/TreeScene";
-import { isTreeColor, THEMES, TREE_COLORS, USER_THEME_IDS, type ThemeId, type TreeColorId } from "@/lib/constants";
+import { selectableTheme, selectableTreeColor, THEMES, TREE_COLORS, USER_THEME_IDS, USER_TREE_COLOR_IDS, type ThemeId, type TreeColorId } from "@/lib/constants";
 
-// 트리 색·배경 테마 고르기 + 미리보기 (spec.md 4.7). 값은 D11 전까지 임시
+// 트리 색·배경 테마 고르기 + 미리보기 (spec.md 4.7). 고를 수 있는 값은 D3 그림의 4색씩, retired 값은 artAs 로 바꿔 보여 준다
 export default function TreeStyleForm({ initialColor, initialTheme, ornaments, season }: {
   initialColor: string | null;
   initialTheme: string;
@@ -13,8 +13,8 @@ export default function TreeStyleForm({ initialColor, initialTheme, ornaments, s
   season: SceneSeason;
 }) {
   const [state, action, pending] = useActionState(saveTreeStyle, undefined);
-  const [color, setColor] = useState<TreeColorId>(isTreeColor(initialColor) ? initialColor : "green");
-  const [theme, setTheme] = useState<ThemeId>(USER_THEME_IDS.includes(initialTheme as ThemeId) ? (initialTheme as ThemeId) : "classic");
+  const [color, setColor] = useState<TreeColorId>(selectableTreeColor(initialColor));
+  const [theme, setTheme] = useState<ThemeId>(selectableTheme(initialTheme));
 
   return (
     <form action={action} className="flex flex-col gap-5">
@@ -38,8 +38,8 @@ export default function TreeStyleForm({ initialColor, initialTheme, ornaments, s
 
       <fieldset className="flex flex-col gap-2.5">
         <legend className="mb-2.5 text-base font-bold">트리 색</legend>
-        <div className="grid grid-cols-6 gap-2">
-          {(Object.keys(TREE_COLORS) as TreeColorId[]).map((id) => (
+        <div className="grid grid-cols-4 gap-2">
+          {USER_TREE_COLOR_IDS.map((id) => (
             <button
               key={id} type="button" onClick={() => setColor(id)} aria-pressed={color === id}
               className="flex min-h-18 flex-col items-center gap-1.5 py-1"
@@ -70,7 +70,7 @@ export default function TreeStyleForm({ initialColor, initialTheme, ornaments, s
       </fieldset>
 
       <p className="rounded-lg bg-white/10 px-3 py-2.5 text-xs leading-5 opacity-85">
-        친구들이 내 트리 링크로 들어오면 이 색과 테마로 보여요. 색 값은 디자인 확정 전 임시예요.
+        친구들이 내 트리 링크로 들어오면 이 색과 테마로 보여요.
       </p>
 
       <div className="grid grid-cols-[1fr_2fr] gap-2">

@@ -568,6 +568,14 @@
 ## 타임라인에 아직 없는 작업
 > 타임라인을 고칠 수 없는 사람·세션이 찾은 작업을 여기에 적고, 타임라인 편집 권한이 있는 사람이 번호를 붙여 옮깁니다. 옮긴 뒤에는 여기서 지웁니다.
 
+- [ ] **D3 마무리 — 별·트리 색·배경 테마 확정 (2026-12-02, 브랜치 `task/D3-finish-colors`)** — 🎨 디자인 · 📱 클라이언트 · 🛠 서버(`0011`·`app/actions.ts` 민준 리뷰) · 🖥 프론트엔드(`TreeStyleForm` 리뷰). 기준은 spec.md 4.2 "다시 그린 원본"·4.7·5.3
+  - [x] `docs/d3/re/star.svg` (PR #34 머지 뒤에 올라가 main 에 빠져 있던 맨 위 별), `docs/d3/re/README.md` 겹치는 순서·색 대응
+  - [x] `lib/constants.ts`: 고를 수 있는 값은 그림 4색씩 — 트리 `green`·`beige`·`cream`·`gray`, 배경 `classic`(남색)·`forest`·`magenta`·`charcoal`. 예전 id 는 `retired` + `artAs`. 색 값은 그림에서 뽑음
+  - [x] `/me/style`: 4색씩만 보이고 예전 값은 `artAs`로 바꿔 보여 줌, `saveTreeStyle`은 고를 수 있는 id 만 저장
+  - [x] `0011_theme_tree_color_ids.sql`: 테마·트리 색 id 제약에 새 id — `test-rls.sql` 통과 (빈 Postgres 16), 0010(PR #33) → 0011 순서 적용 확인
+  - [ ] 👤 운영 DB에 `0011` 적용 (SQL Editor, 재실행 안전). **PR #33의 `0010`을 적용한다면 그 다음에**, 그 뒤로 `0010`을 다시 돌리지 않는다 (0010 이 새 id 를 `classic`·`null`로 되돌림). 0010 없이 0011만 적용해도 된다. 적용 전에도 새 id 저장은 된다 (지금 운영 DB에는 id 목록 제약이 없음)
+  - [ ] C5에서: `docs/d3/re/` 원본을 `public/tree/` 레이어로 옮기기(WebP·전구 빼기·별 맨 위), 단계 표(spec.md 4.2) 정하기, 예전 id 는 `artAs` 그림으로
+
 - [ ] **S15·S17 완료 — 타임라인에서 완료 체크 (2026-11-27, PR #24)** — 👥 타임라인 편집 권한이 있는 사람. 타임라인 블록 안은 다음 동기화 때 덮어써지므로 완료 기록은 여기에 둡니다. 타임라인에서 S15·S17을 체크하고 아래 내용을 설명에 옮긴 뒤 이 항목을 지워 주세요.
   - **S15**
     - Vercel Analytics: `@vercel/analytics` 설치, `components/WebAnalytics.tsx`를 `app/layout.tsx`에 넣고 Vercel 프로젝트의 Web Analytics를 켰다. QA 데모 배포(환경변수 없음)에서는 스크립트를 부르지 않는다. Preview 배포 방문은 수집된다(라이브러리가 NODE_ENV로 판단) — 대시보드에서 환경별로 나눠 본다.
