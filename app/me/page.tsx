@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SiteLogo from "@/components/SiteLogo";
 import { redirect } from "next/navigation";
 import { demoSignOut } from "@/app/actions";
 import { demoMode, getMyTree, getUser, loginPath } from "@/lib/data";
@@ -19,7 +20,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   return (
     <main className="flex min-h-dvh flex-col" style={{ background: "linear-gradient(#0f2a44,#1c4566)" }}>
       <header className="mx-auto flex h-14 w-full max-w-md items-center justify-between px-4">
-        <Link href="/" className="font-display flex min-h-11 items-center text-lg">🎄 포스텍 트리</Link>
+        <SiteLogo />
         <span className="text-[15px] font-bold">내 트리</span>
       </header>
 

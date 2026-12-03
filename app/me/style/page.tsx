@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SiteLogo from "@/components/SiteLogo";
 import { redirect } from "next/navigation";
 import TreeStyleForm from "@/components/TreeStyleForm";
 import { getMyTree, getOrnaments, getRevealAt, getUser, loginPath } from "@/lib/data";
@@ -17,10 +18,11 @@ export default async function MyTreeStylePage() {
 
   return (
     <main className="min-h-dvh" style={{ background: "linear-gradient(#0f2a44,#1c4566)" }}>
-      <header className="mx-auto flex h-14 max-w-md items-center justify-between px-2">
+      <header className="mx-auto flex h-14 max-w-md items-center justify-between px-4">
+        <SiteLogo />
         <Link href="/me" className="flex min-h-11 items-center px-2 text-sm opacity-85">← 내 트리</Link>
-        <span className="pr-2 text-[15px] font-bold">내 트리 꾸미기</span>
       </header>
+      <h1 className="font-display mx-auto mb-3 max-w-md px-4 text-2xl">내 트리 꾸미기</h1>
       <div className="mx-auto max-w-md px-4 pb-6">
         <TreeStyleForm
           initialColor={tree.tree_color}

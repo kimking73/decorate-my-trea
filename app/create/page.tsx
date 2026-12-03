@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SiteLogo from "@/components/SiteLogo";
 import { redirect } from "next/navigation";
 import TreeForm from "@/components/TreeForm";
 import { getMyTree, getProfile, getRevealAt, getUser, loginPath } from "@/lib/data";
@@ -15,10 +16,9 @@ export default async function CreatePage() {
 
   return (
     <main className="min-h-dvh" style={{ background: "linear-gradient(#0f2a44,#1c4566)" }}>
-      <header className="mx-auto flex h-14 max-w-md items-center px-2">
-        <Link href={tree ? "/me" : "/"} className="flex min-h-11 items-center px-2 text-sm opacity-85">
-          {tree ? "← 내 트리" : "← 홈으로"}
-        </Link>
+      <header className="mx-auto flex h-14 max-w-md items-center justify-between px-4">
+        <SiteLogo />
+        {tree && <Link href="/me" className="flex min-h-11 items-center px-2 text-sm opacity-85">← 내 트리</Link>}
       </header>
       <div className="mx-auto max-w-md px-4 pb-8 pt-2">
         <TreeForm

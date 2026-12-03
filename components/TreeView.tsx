@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import SiteLogo from "@/components/SiteLogo";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type TouchEvent } from "react";
 import { useRouter } from "next/navigation";
 import TreeScene, { SLOTS_PER_PAGE, themeBackground, type SceneOrnament, type SceneSeason } from "@/components/TreeScene";
@@ -174,7 +175,7 @@ export default function TreeView(p: Props) {
       <Snow density={Math.round(30 + 70 * p.season.progress)} />
       <div className="relative z-10 mx-auto flex max-w-md flex-col items-center px-4 pb-10 pt-5">
         <nav className="mb-2 flex w-full items-center justify-between text-sm">
-          <Link href="/" className="opacity-90">🎄 포스텍 트리</Link>
+          <SiteLogo className="text-base" />
           <span className="rounded-full bg-white/15 px-3 py-1">
             {revealed ? "🎁 편지 오픈!" : <Countdown target={p.revealAt} compact />}
           </span>
