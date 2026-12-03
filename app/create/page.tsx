@@ -1,6 +1,7 @@
 import SiteLogo from "@/components/SiteLogo";
 import { redirect } from "next/navigation";
 import TreeForm from "@/components/TreeForm";
+import { THEMES } from "@/lib/constants";
 import { getMyTree, getProfile, getRevealAt, getUser, loginPath } from "@/lib/data";
 import { getSeason } from "@/lib/season";
 
@@ -15,7 +16,7 @@ export default async function CreatePage() {
   const { progress, bulbsOn, daysLeft, revealed } = getSeason(Date.now(), revealAt);
 
   return (
-    <main className="min-h-dvh" style={{ background: "linear-gradient(#0f2a44,#1c4566)" }}>
+    <main className="min-h-dvh" style={{ background: THEMES.classic.bg }}>
       <header className="mx-auto flex h-14 max-w-md items-center justify-between px-4">
         <SiteLogo />
       </header>

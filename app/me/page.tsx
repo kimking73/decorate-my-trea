@@ -28,7 +28,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-white/50 px-4 py-7 text-center">
           <p className="text-5xl" aria-hidden>🌲</p>
           <h1 className="font-display text-2xl">아직 트리가 없어요</h1>
-          <p className="text-sm opacity-85">이름만 적으면 바로 만들 수 있어요.</p>
+          <p className="text-sm opacity-85">이름을 적고 배경과 트리 색을 고르면 바로 만들 수 있어요.</p>
           <Link href="/create" className="btn btn-primary w-full text-lg">🎄 내 트리 만들기</Link>
         </section>
       </div>

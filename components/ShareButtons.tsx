@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
 import { COPY_FAILED_MESSAGE, copyLink, shareLink } from "@/lib/share";
 
 type Target = "copy" | "kakao" | "instagram";
@@ -12,6 +12,7 @@ type Target = "copy" | "kakao" | "instagram";
 export default function ShareButtons({ url, title, captureRef }: { url: string; title: string; captureRef?: RefObject<HTMLElement | null> }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false); // 복사가 막힌 브라우저: 길게 눌러 복사할 주소를 남겨 둔다
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const firstRef = useRef<HTMLButtonElement>(null);
   const shareBtnRef = useRef<HTMLButtonElement>(null);
@@ -19,6 +20,7 @@ export default function ShareButtons({ url, title, captureRef }: { url: string; 
   const say = (m: string) => {
     clearTimeout(timer.current);
     setMsg(m);
+    if (m === COPY_FAILED_MESSAGE) setCopyFailed(true);
     timer.current = setTimeout(() => setMsg(null), m === COPY_FAILED_MESSAGE ? 4000 : 2500);
   };
 
@@ -33,6 +35,18 @@ export default function ShareButtons({ url, title, captureRef }: { url: string; 
   function close() {
     setOpen(false);
     shareBtnRef.current?.focus();
+  }
+
+  // Tab은 공유 창 안에서만 돈다 (spec.md 4.2 접근성, LetterModal과 같음)
+  function trapTab(e: ReactKeyboardEvent<HTMLDivElement>) {
+    if (e.key !== "Tab") return;
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("button"));
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    const inside = items.some((el) => el === active);
+    if (e.shiftKey && (active === first || !inside)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (active === last || !inside)) { e.preventDefault(); first.focus(); }
   }
 
   async function pick(target: Target) {
@@ -77,12 +91,13 @@ export default function ShareButtons({ url, title, captureRef }: { url: string; 
         </button>
       </div>
       <p role="status" className={msg ? "pop-in text-center text-sm" : "sr-only"}>{msg ?? ""}</p>
+      {copyFailed && <p className="select-all break-all rounded-lg bg-white/10 px-3 py-2.5 text-center text-sm">{url}</p>}
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50" onClick={close}>
           <div
-            role="dialog" aria-modal="true" aria-labelledby="share-sheet-title"
-            className="pop-in w-full max-w-md rounded-t-3xl bg-white px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-4 text-slate-900"
+            role="dialog" aria-modal="true" aria-labelledby="share-sheet-title" tabIndex={-1} onKeyDown={trapTab}
+            className="pop-in w-full max-w-md rounded-t-3xl bg-white px-4 outline-none pb-[max(20px,env(safe-area-inset-bottom))] pt-4 text-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
             <h2 id="share-sheet-title" className="font-display text-center text-lg">내 트리 공유하기</h2>

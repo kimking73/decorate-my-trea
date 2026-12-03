@@ -281,7 +281,8 @@ export default function TreeView(p: Props) {
           ) : p.isOwner ? (
             <>
               {/* 내 트리 아래 (spec.md 3장, F12): 수정하기 → [이미지 저장 | 공유하기] → 안내 → 작은 메뉴 */}
-              <Link href="/me/style" className="btn btn-ghost w-full"><span aria-hidden>✏️</span> 내 트리 수정하기</Link>
+              {/* /me/style 은 내 일반 트리를 고친다 → 관리자가 만든 교수님·특별 트리에서는 보이지 않게 */}
+              {!isSpecial && <Link href="/me/style" className="btn btn-ghost w-full"><span aria-hidden>✏️</span> 내 트리 수정하기</Link>}
               <ShareButtons url={p.shareUrl} title={p.tree.title} captureRef={captureRef} />
               {!revealed && (
                 <p className="text-center text-sm opacity-90">

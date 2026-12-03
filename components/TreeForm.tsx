@@ -3,13 +3,13 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveMyTree } from "@/app/actions";
 import TreeScene, { themeBackground, type SceneOrnament, type SceneSeason } from "@/components/TreeScene";
-import { isTreeColor, THEMES, TREE_COLORS, USER_THEME_IDS, type ThemeId, type TreeColorId } from "@/lib/constants";
+import { pairedTreeColor, THEMES, TREE_COLORS, USER_THEME_IDS, type ThemeId } from "@/lib/constants";
 
 const MAX_NAME = 20; // saveMyTree·DB check와 같은 길이
 
 /**
- * 트리 만들기(/create)·수정하기(/me/style) 공용: 이름 → 트리 색 → 배경 테마, 미리보기 (spec.md 3장·5.1, F12).
- * 색 값은 D11 전까지 임시 (spec.md 4.7)
+ * 트리 만들기(/create)·수정하기(/me/style) 공용: 이름 → 미리보기 → 배경 + 트리 색 짝 (spec.md 3장·4.7·5.1, F12).
+ * 디자인에서 확정한 4가지 짝만 고른다. 수정할 때 새로 고르지 않으면 저장된 색·테마를 그대로 둔다
  */
 export default function TreeForm({ mode, initialName, initialColor, initialTheme, ornaments, season }: {
   mode: "create" | "edit";
@@ -21,15 +21,22 @@ export default function TreeForm({ mode, initialName, initialColor, initialTheme
 }) {
   const [state, action, pending] = useActionState(saveMyTree, undefined);
   const [name, setName] = useState(initialName.slice(0, MAX_NAME));
-  const [color, setColor] = useState<TreeColorId>(isTreeColor(initialColor) ? initialColor : "green");
-  const [theme, setTheme] = useState<ThemeId>(USER_THEME_IDS.includes(initialTheme as ThemeId) ? (initialTheme as ThemeId) : "classic");
+  // 저장된 값이 지금의 짝이면 그 짝, 예전 조합이면 null (고르기 전에는 바꾸지 않는다)
+  const savedPair = USER_THEME_IDS.find((id) => id === initialTheme && (!initialColor || initialColor === pairedTreeColor(id))) ?? null;
+  const [picked, setPicked] = useState<ThemeId | null>(savedPair);
+  const theme = picked ?? initialTheme;
+  const color = picked ? pairedTreeColor(picked) : initialColor;
   const isCreate = mode === "create";
   const shownName = name.trim() || "포닉스";
 
   return (
     <form action={action} className="flex flex-col gap-5">
-      <input type="hidden" name="tree_color" value={color} />
-      <input type="hidden" name="theme" value={theme} />
+      {picked && (
+        <>
+          <input type="hidden" name="tree_color" value={pairedTreeColor(picked)} />
+          <input type="hidden" name="theme" value={picked} />
+        </>
+      )}
 
       {state?.error && (
         <div role="alert" className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-slate-800">
@@ -67,34 +74,27 @@ export default function TreeForm({ mode, initialName, initialColor, initialTheme
         </div>
       </section>
 
-      <fieldset className="flex flex-col gap-2.5">
-        <legend className="mb-2.5 text-base font-bold">트리 색</legend>
-        <div className="grid grid-cols-6 gap-2">
-          {(Object.keys(TREE_COLORS) as TreeColorId[]).map((id) => (
-            <button
-              key={id} type="button" onClick={() => setColor(id)} aria-pressed={color === id}
-              className="flex min-h-18 flex-col items-center gap-1.5 py-1"
-            >
-              <span
-                className={`size-10 rounded-full ${color === id ? "ring-3 ring-white ring-offset-2 ring-offset-[#1c4566]" : "border border-white/40"}`}
-                style={{ background: TREE_COLORS[id].tree[1] }}
-              />
-              <span className={`text-center text-[11px] leading-tight ${color === id ? "font-bold" : "opacity-85"}`}>{TREE_COLORS[id].name}</span>
-            </button>
-          ))}
+      {!savedPair && (
+        <div className="rounded-lg bg-white/10 px-3 py-2.5 text-sm leading-5">
+          <p>지금 내 트리의 색은 이제 고를 수 없는 조합이에요. 아래에서 새로 골라 저장하면 예전 색으로 되돌릴 수 없어요. 고르지 않으면 지금 색 그대로예요.</p>
+          {picked && (
+            <button type="button" onClick={() => setPicked(null)} className="min-h-11 font-bold underline">지금 색 그대로 두기</button>
+          )}
         </div>
-      </fieldset>
+      )}
 
       <fieldset className="flex flex-col gap-2.5">
-        <legend className="mb-2.5 text-base font-bold">배경 테마</legend>
+        <legend className="mb-2.5 text-base font-bold">배경과 트리 색</legend>
         <div className="grid grid-cols-2 gap-2">
           {USER_THEME_IDS.map((id) => (
             <button
-              key={id} type="button" onClick={() => setTheme(id)} aria-pressed={theme === id}
-              className={`flex min-h-24 flex-col gap-1.5 rounded-xl bg-white p-2 text-left ${theme === id ? "outline-3 outline-[#c8102e]" : ""}`}
+              key={id} type="button" onClick={() => setPicked(id)} aria-pressed={picked === id}
+              className={`flex min-h-24 flex-col gap-1.5 rounded-xl bg-white p-2 text-left ${picked === id ? "outline-3 outline-[#c8102e]" : ""}`}
             >
-              <span className="h-13 rounded-lg" style={{ background: THEMES[id].bg }} />
-              <span className="text-[13px] font-bold text-slate-900">{THEMES[id].name}</span>
+              <span className="flex h-13 items-center justify-center rounded-lg" style={{ background: THEMES[id].bg }}>
+                <span className="size-8 rounded-full border border-white/40" style={{ background: TREE_COLORS[pairedTreeColor(id)].tree[1] }} />
+              </span>
+              <span className="text-[13px] font-bold text-slate-900">{THEMES[id].name} 배경 · {TREE_COLORS[pairedTreeColor(id)].name} 트리</span>
             </button>
           ))}
         </div>

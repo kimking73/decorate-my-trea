@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { DEPARTMENTS, isTreeColor, THEMES, USER_THEME_IDS, type ThemeId } from "@/lib/constants";
+import { DEPARTMENTS, pairedTreeColor, THEMES, USER_THEME_IDS, type ThemeId } from "@/lib/constants";
 import {
   DEFAULT_DEMO_SESSION, DEMO_SESSION_COOKIE, demoMode, demoProfessorBaseCount, errorInfo, loginPath, readDemoSession, type DemoSession,
 } from "@/lib/data";
@@ -53,13 +53,17 @@ export async function demoSignOut() {
 export async function saveMyTree(_: FormState, fd: FormData): Promise<FormState> {
   const color = String(fd.get("tree_color") ?? "");
   const theme = String(fd.get("theme") ?? "") as ThemeId;
-  if (!isTreeColor(color) || !USER_THEME_IDS.includes(theme)) return { error: "트리 색과 배경을 골라 주세요." };
+  // 수정할 때 짝을 새로 고르지 않으면 둘 다 비어 있다 → 저장된 색·테마는 그대로 두고 이름만 바꾼다 (spec.md 4.7)
+  const keepStyle = !color && !theme;
+  // 배경 + 트리 색은 4가지 짝만 저장한다 (spec.md 4.7)
+  if (!keepStyle && (!USER_THEME_IDS.includes(theme) || color !== pairedTreeColor(theme))) return { error: "트리 색과 배경을 골라 주세요." };
   if (demoMode) {
     const s = await readDemoSession();
     if (!s) redirect("/login?next=/create");
     const name = String(fd.get("owner_name") ?? "").trim().slice(0, 20);
     if (!name) return { error: "이름을 입력해주세요." };
-    await writeDemoSession({ ...s, tree: { name, color, theme } });
+    if (keepStyle && !s.tree) return { error: "트리 색과 배경을 골라 주세요." };
+    await writeDemoSession({ ...s, tree: keepStyle && s.tree ? { ...s.tree, name } : { name, color, theme } });
     redirect(s.tree ? "/me?toast=saved" : "/t/demo");
   }
   const supabase = await createClient();
@@ -80,7 +84,7 @@ export async function saveMyTree(_: FormState, fd: FormData): Promise<FormState>
   }
 
   if (existing) {
-    const { error } = await supabase.from("trees").update({ title, owner_name, tree_color: color, theme }).eq("id", existing.id);
+    const { error } = await supabase.from("trees").update({ title, owner_name, ...(keepStyle ? {} : { tree_color: color, theme }) }).eq("id", existing.id);
     if (error) {
       console.error("[actions] saveMyTree update", errorInfo(error));
       return { error: "저장에 실패했어요." };
@@ -88,6 +92,7 @@ export async function saveMyTree(_: FormState, fd: FormData): Promise<FormState>
     revalidatePath(`/t/${existing.slug}`);
     redirect("/me?toast=saved"); // 수정하기는 내 트리로 (spec.md 2.3)
   }
+  if (keepStyle) return { error: "트리 색과 배경을 골라 주세요." };
 
   for (let i = 0; i < 3; i++) {
     const slug = randomSlug();
@@ -212,7 +217,8 @@ export async function toggleProfessorLike(treeId: string): Promise<{ liked: bool
 export async function saveTreeStyle(_: FormState, fd: FormData): Promise<FormState> {
   const color = String(fd.get("tree_color") ?? "");
   const theme = String(fd.get("theme") ?? "") as ThemeId;
-  if (!isTreeColor(color) || !USER_THEME_IDS.includes(theme)) return { error: "트리 색과 배경을 골라 주세요." };
+  // 배경 + 트리 색은 4가지 짝만 저장한다 (spec.md 4.7)
+  if (!USER_THEME_IDS.includes(theme) || color !== pairedTreeColor(theme)) return { error: "트리 색과 배경을 골라 주세요." };
   if (demoMode) {
     const s = await readDemoSession();
     if (!s) redirect("/login?next=/me/style");
