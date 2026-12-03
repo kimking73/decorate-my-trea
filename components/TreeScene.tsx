@@ -23,7 +23,7 @@ export const SLOTS_PER_PAGE = SLOTS.length;
 
 // 전구 위치 24개 (viewBox 300×370 단위, D3 다시 그린 원본의 전구 자리 — spec.md 4.2 "트리 그림 파일")
 const BULBS = (BULB_POS as [number, number][]).slice(0, TOTAL_BULBS);
-// 하루에 하나씩 켜지는 순서 — 트리 전체에 흩어지도록 (7 과 24 는 서로소)
+// 켜지는 순서 (12/7부터 하루 1~2개, lib/season.ts) — 트리 전체에 흩어지도록 (7 과 24 는 서로소)
 const LIGHT_ORDER = Array.from({ length: TOTAL_BULBS }, (_, j) => (j * 7) % TOTAL_BULBS);
 // 무지개(12/25~) 색. 평소 켜진 전구는 원본 그림의 노란빛, 꺼진 전구는 원본의 회갈색
 const BULB_COLORS = ["#ffd84d", "#ff5a6e", "#5ab0ff", "#7dff9a"];
