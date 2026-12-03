@@ -59,6 +59,8 @@ type Props = {
   lockedIcons?: boolean;
   /** 트리 색 id (trees.tree_color). 없거나 모르는 id면 theme의 트리 색 (spec.md 2.2·4.7) */
   treeColor?: string | null;
+  /** 스토리 이미지용 정지 화면: 애니메이션·포닉스·자물쇠 없음 (spec.md 2.2, C7) */
+  still?: boolean;
 };
 
 export default function TreeScene({ theme, ornaments, season, onOrnamentClick, starMode = "normal", crying, lockedIcons, treeColor }: Props) {
