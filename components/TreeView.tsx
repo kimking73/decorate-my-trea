@@ -207,7 +207,7 @@ export default function TreeView(p: Props) {
           </>
         )}
 
-        <div className="flex w-full flex-col items-center rounded-3xl px-2 pb-2 pt-3" style={themeBackground(p.tree.theme)}>
+        <div className="flex w-full flex-col items-center px-2 pb-2 pt-3">
           <h1 ref={headingRef} tabIndex={-1} className="font-display text-center text-[26px] leading-tight outline-none">
             {isSpecial && <span className="mr-1" aria-hidden>{p.tree.kind === "professor" ? "👨‍🏫" : "✨"}</span>}
             {p.tree.title}
@@ -300,6 +300,7 @@ export default function TreeView(p: Props) {
               <ShareButtons
                 url={p.shareUrl}
                 title={p.tree.title}
+                paused={openIndex >= 0}
                 story={
                   <StoryCard
                     title={p.tree.title}

@@ -70,10 +70,11 @@ async function imagesReady(node: HTMLElement) {
 }
 
 /**
- * SVG 그림을 찍을 크기(3배)의 PNG 로 바꿔 끼운다. WebKit(iOS)은 SVG 안의 필터(장식의 글리터)를 확대 전 크기로 그려 흐려진다.
+ * 카드의 그림을 모두 data: 주소로 바꿔 끼운다. html-to-image 는 한 번 못 받은 주소를 새로고침 전까지 빈 그림으로 기억하므로,
+ * 직접 받아 넘겨야 다시 눌렀을 때 복구된다. SVG 는 찍을 크기(3배)의 PNG 로 바꾼다. WebKit(iOS)은 SVG 안의 필터(장식의 글리터)를 확대 전 크기로 그려 흐려진다.
  * 저장할 때만 잠깐 그린 카드라 원래 src 로 되돌리지 않는다. 실패한 그림은 SVG 그대로 둔다.
  */
-async function rasterizeSvgs(node: HTMLElement) {
+async function inlineImages(node: HTMLElement) {
   const made = new Map<string, Promise<string>>(); // 같은 장식이 여러 개면 한 번만
   const draw = async (src: string, width: number) => {
     const res = await fetch(src, { cache: "force-cache" });
@@ -96,9 +97,10 @@ async function rasterizeSvgs(node: HTMLElement) {
   await Promise.allSettled(Array.from(node.querySelectorAll("img"), async (img) => {
     const src = img.currentSrc || img.src;
     const width = Math.round(img.offsetWidth * SCALE);
-    if (!/\.svg(\?|$)/.test(src) || !img.complete || !width) return;
-    const key = `${width} ${src}`;
-    if (!made.has(key)) made.set(key, draw(src, width));
+    if (!src || src.startsWith("data:") || !img.complete || !width) return;
+    const svg = /\.svg(\?|$)/.test(src);
+    const key = svg ? `${width} ${src}` : src;
+    if (!made.has(key)) made.set(key, svg ? draw(src, width) : fetchDataUrl(src));
     img.src = await made.get(key)!;
     await img.decode();
   }));
@@ -183,7 +185,12 @@ export async function makeStoryImage(node: HTMLElement): Promise<StoryImage> {
     withTimeout(storyFontCss(node), 6000),
     withTimeout(imagesReady(node), 6000),
   ]);
-  await withTimeout(rasterizeSvgs(node), 5000).catch(() => {});
+  await withTimeout(inlineImages(node), 5000).catch(() => {});
+  for (const img of node.querySelectorAll("img")) {
+    if (img.src.startsWith("data:")) continue;
+    if (img.src.includes("/tree/tree-")) throw new Error("tree image"); // 나무가 빠진 이미지는 저장하지 않는다
+    if (img.complete && !img.naturalWidth) img.src = BLANK_IMAGE; // 그 밖의 못 받은 그림은 빼고 찍되, html-to-image 가 실패로 기억하지 않게 한다
+  }
   // 새 WebKit 은 corner-*-shape 를 같이 복사하면 border-radius 를 잃는다 (둥근 전구가 네모로 찍힘)
   const styleProps = Array.from(getComputedStyle(document.documentElement)).filter((name) => !name.startsWith("corner-"));
   const shoot = () => toPng(node, {

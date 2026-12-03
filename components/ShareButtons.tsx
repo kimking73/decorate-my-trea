@@ -4,6 +4,8 @@ import { createPortal, flushSync } from "react-dom";
 import { IN_APP } from "@/components/InAppNotice";
 import { canShareFile, COPY_FAILED_MESSAGE, copyLink, makeStoryImage, shareFile, shareLink, type StoryImage } from "@/lib/share";
 
+const MAKING = "이미지 만드는 중…";
+
 type Target = "copy" | "kakao" | "instagram";
 
 // Tab은 창 안에서만 돈다 (spec.md 4.2 접근성, LetterModal과 같음).
@@ -23,7 +25,13 @@ function trapTab(e: ReactKeyboardEvent<HTMLDivElement>) {
  * 카카오톡·인스타 DM은 앱 연동 없이 휴대폰 공유 시트로 넘기고, 없으면 링크를 복사해 붙여넣기를 안내한다.
  * story(StoryCard)는 저장할 때만 화면 밖에 그려서 찍는다 (C7). 없으면 저장 버튼이 없다.
  */
-export default function ShareButtons({ url, title, story }: { url: string; title: string; story?: ReactNode }) {
+export default function ShareButtons({ url, title, story, paused }: {
+  url: string;
+  title: string;
+  story?: ReactNode;
+  /** 다른 창(편지)이 열려 있음: 다 만든 이미지 창은 그 창이 닫힌 뒤에 띄운다 */
+  paused?: boolean;
+}) {
   const [msg, setMsg] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false); // 복사가 막힌 브라우저: 길게 눌러 복사할 주소를 남겨 둔다
@@ -80,7 +88,7 @@ export default function ShareButtons({ url, title, story }: { url: string; title
     if (!story || busy.current) return;
     busy.current = true;
     clearTimeout(timer.current);
-    flushSync(() => { setMsg("이미지 만드는 중…"); setShooting(story); });
+    flushSync(() => { setMsg(MAKING); setShooting(story); });
     let made: StoryImage | null = null;
     try {
       if (storyRef.current) made = await makeStoryImage(storyRef.current);
@@ -91,7 +99,7 @@ export default function ShareButtons({ url, title, story }: { url: string; title
     if (!alive.current) return; // 만드는 동안 다른 화면으로 갔다
     setShooting(null);
     if (!made) return say("이미지를 만들지 못했어요. 화면을 캡처해 주세요!");
-    setMsg(null);
+    setMsg((m) => (m === MAKING ? null : m)); // 그 사이 뜬 다른 안내는 남긴다
     const r = await shareFile(made.file);
     if (!alive.current) return;
     if (r === "shared") say("이미지를 공유했어요! 📸");
@@ -110,10 +118,10 @@ export default function ShareButtons({ url, title, story }: { url: string; title
 
   return (
     <div className="relative flex w-full flex-col gap-2">
-      <div className={`grid gap-2 ${story ? "grid-cols-2" : "grid-cols-1"}`}>
+      <div className={`grid gap-2 ${story ? "grid-cols-[3fr_2fr]" : "grid-cols-1"}`}>
         {story && (
           // disabled 는 키보드 포커스를 잃게 하므로 aria-disabled 로 두고, 두 번 누르기는 busy 로 막는다
-          <button ref={saveBtnRef} type="button" className="btn btn-light w-full !px-2 aria-disabled:opacity-60" onClick={saveImage} aria-disabled={!!shooting}>
+          <button ref={saveBtnRef} type="button" className="btn btn-light w-full whitespace-nowrap !px-2 aria-disabled:opacity-60" onClick={saveImage} aria-disabled={!!shooting}>
             <span aria-hidden>📸</span> {shooting ? "만드는 중…" : "스토리용 이미지 저장"}
           </button>
         )}
@@ -144,7 +152,7 @@ export default function ShareButtons({ url, title, story }: { url: string; title
               </button>
             </div>
             <p className="mt-3 text-center text-xs text-slate-500">카카오톡·인스타는 휴대폰 공유 화면에서 앱을 골라 주세요</p>
-            <button type="button" className="btn btn-light mt-3 w-full" onClick={close}>닫기</button>
+            <button type="button" className="btn btn-light mt-3 w-full !bg-slate-100" onClick={close}>닫기</button>
           </div>
         </div>
       )}
@@ -156,7 +164,7 @@ export default function ShareButtons({ url, title, story }: { url: string; title
         </div>,
         document.body,
       )}
-      {image && <ImageDialog image={image} onClose={closeImage} onShared={() => { closeImage(); say("이미지를 공유했어요! 📸"); }} />}
+      {image && !paused && <ImageDialog image={image} onClose={closeImage} onShared={() => { closeImage(); say("이미지를 공유했어요! 📸"); }} />}
     </div>
   );
 }
@@ -210,8 +218,8 @@ function ImageDialog({ image, onClose, onShared }: { image: StoryImage; onClose:
         </p>
         <div className="mt-3 flex w-full gap-2">
           {shareable && <button type="button" className="btn btn-primary min-w-0 flex-1 whitespace-nowrap !px-2" onClick={share}>공유하기</button>}
-          {href && <a href={href} download={image.file.name} className="btn btn-light min-w-0 flex-1 whitespace-nowrap !px-2">내려받기</a>}
-          <button type="button" className="btn btn-light min-w-0 flex-1 whitespace-nowrap !px-2" onClick={onClose}>닫기</button>
+          {href && <a href={href} download={image.file.name} className="btn btn-light !bg-slate-100 min-w-0 flex-1 whitespace-nowrap !px-2">내려받기</a>}
+          <button type="button" className="btn btn-light !bg-slate-100 min-w-0 flex-1 whitespace-nowrap !px-2" onClick={onClose}>닫기</button>
         </div>
       </div>
     </div>
