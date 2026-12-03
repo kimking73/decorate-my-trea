@@ -45,7 +45,7 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
 
   const tabs = useMemo(() => {
     const t: { id: string; name: string; items: Ornament[] }[] = [];
-    const prof = PROFESSOR_ORNAMENTS.filter((o) => !o.retired);
+    const prof = PROFESSOR_ORNAMENTS.filter((o) => !o.retired).map((o) => findOrnament(o.id));
     if (isProfessor && prof.length > 0) t.push({ id: "prof", name: "👨‍🏫 교수님 전용", items: prof });
     // findOrnament로 그림 경로(img)를 채운다 (C4)
     t.push({ id: "basic", name: "기본", items: ORNAMENTS.filter((o) => o.group === "basic" && !o.retired).map((o) => findOrnament(o.id)) });
@@ -300,7 +300,7 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
                   placeholder={DEFAULT_NICK} enterKeyHint="next" aria-describedby="write-nick-help"
                   className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base focus:border-[#c8102e]"
                 />
-                <span id="write-nick-help" className="text-xs text-slate-500">비워 두면 &lsquo;{DEFAULT_NICK}&rsquo;로 달려요. 트리 주인이 편지를 열면 보이는 이름이에요.</span>
+                <span id="write-nick-help" className="text-xs text-slate-500">비워 두면 &lsquo;{DEFAULT_NICK}&rsquo;로 달려요. 다른 사람도 볼 수 있으니 실명은 쓰지 마세요.</span>
               </div>
 
               <div className="flex flex-col gap-1.5">
