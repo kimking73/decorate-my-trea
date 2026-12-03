@@ -113,7 +113,7 @@ export const THEMES: Record<ThemeId, Theme> = {
   // bg-green · 기본 트리 베이지 (tree-beige)
   forest: { name: "초록", bg: "linear-gradient(#2d594f, #234b3f)", tree: ["#8d8580", "#958d88", "#9d9690"], text: "#fff" },
   // bg-magenta · 기본 트리 크림 (tree-cream)
-  magenta: { name: "마젠타", bg: "linear-gradient(#971d54, #6f1a42)", tree: ["#a29b91", "#aba499", "#b3aca1"], text: "#fff" },
+  magenta: { name: "마젠타", bg: "linear-gradient(#6f1a42, #971d54)", tree: ["#a29b91", "#aba499", "#b3aca1"], text: "#fff" },
   // bg-charcoal · 기본 트리 회색 (tree-gray)
   charcoal: { name: "차콜", bg: "#252522", tree: ["#5f5958", "#676260", "#716a68"], text: "#fff" },
   chalkboard: { name: "칠판 (교수님)", bg: "linear-gradient(#20372b, #2f4d3c)", tree: ["#e9efe9", "#f3f6f3", "#ffffff"], text: "#f3f6f3" },
