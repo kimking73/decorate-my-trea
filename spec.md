@@ -406,7 +406,7 @@
 
 **결정됨**
 - **글꼴 (D7, 2026-12-03)**: 제목(화면 제목·트리 이름·D-day 숫자 등 `--font-display`)은 **학교안심 별빛하늘 Bold**, 그 밖의 모든 글자(버튼·안내·라벨, 편지 본문, 입력창, 12px 이하 작은 글씨 포함, `--font-sans`)는 **Grandiflora One**. 둘 다 OFL이라 웹사이트에 올려 써도 된다.
-  - 별빛하늘은 Google Fonts에 없어 공식 배포처(KERIS 학교안심 글꼴)에서 받은 파일을 `public/fonts/`에 넣고 `next/font/local`로 내려준다. 라이선스 문서를 파일과 같이 넣는다. 한 파일이 무거우므로 KS X 1001 완성형 2,350자 + 영문·숫자·기호로 줄이고(트리 이름에 없는 글자는 다음 글꼴로 보임), `font-display: swap`.
+  - 별빛하늘은 Google Fonts에 없어 공식 배포처(KERIS 학교안심 글꼴)에서 받은 Bold를 KS X 1001 완성형 2,350자 + 영문·숫자·기호로 줄여(원본 2.3MB → 약 73KB) `public/fonts/hakgyoansim-byeolbichhaneul-b.woff2`에 넣었다 (`scripts/subset-font.py`, 라이선스 요약 `public/fonts/LICENSE-hakgyoansim-byeolbichhaneul.txt`: OFL, 웹 임베딩·수정·배포 가능, 파일 유료 판매만 금지). F1에서 `next/font/local`로 내려주고 `display: "swap"`. 범위 밖 글자(트리 이름의 드문 글자)는 다음 글꼴로 보인다. 원본 TTF는 레포에 넣지 않는다.
   - Grandiflora One은 지금처럼 `next/font/google`(글자 범위별로 잘라 내려줌). 굵기는 400 하나뿐이라 굵은 글씨는 브라우저가 흉내 내지 않게 제목 글꼴이나 크기로 강조한다.
   - 반영은 F1. Grandiflora One은 장식 글꼴이라 편지 본문·작은 글씨가 인앱 브라우저·저사양 폰에서 읽히는지 실기기로 확인한다 (T3).
 - **도메인 (2026-12-03)**: 학교가 `postech.ac.kr` 하위 주소를 제공하기로 해서 도메인을 사지 않는다. 정확한 주소(예: `<이름>.postech.ac.kr`)는 학교와 정한다. 연결(S4)은 학교 전산 담당이 DNS에 Vercel을 가리키는 레코드를 넣어 주고, 그 뒤 Vercel 도메인 추가 → `NEXT_PUBLIC_SITE_URL` → Supabase Auth Site URL·Redirect URL → 카카오·구글 OAuth 등록 주소 → (선택) 카카오 공유 SDK 도메인 순으로 바꾼다. 이미 퍼진 `*.vercel.app` 링크는 Vercel이 계속 열어 주므로 따로 옮기지 않는다.
