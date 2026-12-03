@@ -280,14 +280,16 @@ export default function TreeView(p: Props) {
             </>
           ) : p.isOwner ? (
             <>
+              {/* 내 트리 아래 (spec.md 3장, F12): 수정하기 → [이미지 저장 | 공유하기] → 안내 → 작은 메뉴 */}
+              <Link href="/me/style" className="btn btn-ghost w-full"><span aria-hidden>✏️</span> 내 트리 수정하기</Link>
+              <ShareButtons url={p.shareUrl} title={p.tree.title} captureRef={captureRef} />
               {!revealed && (
                 <p className="text-center text-sm opacity-90">
                   편지는 <b>12월 25일 0시</b>에 열려요. 친구들에게 트리를 공유해보세요!
                 </p>
               )}
               {revealed && count > 0 && <p className="text-center text-sm">장식을 눌러 편지를 읽어보세요 💌</p>}
-              <ShareButtons url={p.shareUrl} title={p.tree.title} captureRef={captureRef} />
-              {p.ownerMenu ?? <Link href="/me" className="btn btn-ghost w-full">내 트리</Link>}
+              {p.ownerMenu}
             </>
           ) : (
             <>

@@ -1,21 +1,51 @@
 "use client";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { COPY_FAILED_MESSAGE, shareLink } from "@/lib/share";
+import { COPY_FAILED_MESSAGE, copyLink, shareLink } from "@/lib/share";
 
+type Target = "copy" | "kakao" | "instagram";
+
+/**
+ * 내 트리 아래: [스토리용 이미지 저장] [공유하기] 나란히, 공유하기는 아래에서 올라오는 공유 창
+ * (링크 복사 · 카카오톡 · 인스타그램 DM) — spec.md 3장 "내 트리 아래", F12.
+ * 카카오톡·인스타 DM은 앱 연동 없이 휴대폰 공유 시트로 넘기고, 없으면 링크를 복사해 붙여넣기를 안내한다.
+ */
 export default function ShareButtons({ url, title, captureRef }: { url: string; title: string; captureRef?: RefObject<HTMLElement | null> }) {
   const [msg, setMsg] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const firstRef = useRef<HTMLButtonElement>(null);
+  const shareBtnRef = useRef<HTMLButtonElement>(null);
   useEffect(() => () => clearTimeout(timer.current), []);
   const say = (m: string) => {
     clearTimeout(timer.current);
     setMsg(m);
-    timer.current = setTimeout(() => setMsg(null), m === COPY_FAILED_MESSAGE ? 4000 : 2000);
+    timer.current = setTimeout(() => setMsg(null), m === COPY_FAILED_MESSAGE ? 4000 : 2500);
   };
 
-  async function share() {
-    // 공유 시트를 닫으면(AbortError) 복사로 넘어가지 않고, 복사가 막힌 인앱 WebView 에서는 안내를 띄운다
+  // 공유 창: 열리면 첫 버튼으로 포커스, Esc로 닫고 공유하기 버튼으로 돌아간다
+  useEffect(() => {
+    if (!open) return;
+    firstRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+  function close() {
+    setOpen(false);
+    shareBtnRef.current?.focus();
+  }
+
+  async function pick(target: Target) {
+    close();
+    if (target === "copy") {
+      const r = await copyLink(url);
+      say(r === "copied" ? "링크를 복사했어요! 🔗" : COPY_FAILED_MESSAGE);
+      return;
+    }
+    const app = target === "kakao" ? "카카오톡" : "인스타그램 DM";
+    // 휴대폰 공유 시트에서 그 앱을 고르면 된다 (앱 연동 불필요). 시트가 없으면 복사 후 붙여넣기 안내
     const r = await shareLink(url, title);
-    if (r === "copied") say("링크를 복사했어요! 인스타 스토리 링크 스티커에 붙여넣어 주세요 🔗");
+    if (r === "copied") say(`링크를 복사했어요! ${app}에 붙여넣어 주세요`);
     else if (r === "copy_failed") say(COPY_FAILED_MESSAGE);
   }
 
@@ -34,11 +64,44 @@ export default function ShareButtons({ url, title, captureRef }: { url: string; 
     }
   }
 
+  const option = "flex min-h-18 flex-col items-center justify-center gap-1.5 rounded-2xl bg-slate-100 text-sm font-bold text-slate-900";
+
   return (
     <div className="relative flex w-full flex-col gap-2">
-      <button type="button" className="btn btn-primary w-full" onClick={share}><span aria-hidden>🔗</span> 내 트리 링크 공유하기</button>
-      {captureRef && <button type="button" className="btn btn-light w-full" onClick={saveImage}><span aria-hidden>📸</span> 스토리용 이미지 저장</button>}
+      <div className={`grid gap-2 ${captureRef ? "grid-cols-2" : "grid-cols-1"}`}>
+        {captureRef && (
+          <button type="button" className="btn btn-light w-full !px-2" onClick={saveImage}><span aria-hidden>📸</span> 스토리용 이미지 저장</button>
+        )}
+        <button ref={shareBtnRef} type="button" className="btn btn-primary w-full !px-2" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}>
+          <span aria-hidden>🔗</span> 공유하기
+        </button>
+      </div>
       <p role="status" className={msg ? "pop-in text-center text-sm" : "sr-only"}>{msg ?? ""}</p>
+
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50" onClick={close}>
+          <div
+            role="dialog" aria-modal="true" aria-labelledby="share-sheet-title"
+            className="pop-in w-full max-w-md rounded-t-3xl bg-white px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-4 text-slate-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="share-sheet-title" className="font-display text-center text-lg">내 트리 공유하기</h2>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              <button ref={firstRef} type="button" className={option} onClick={() => pick("copy")}>
+                <span className="text-2xl" aria-hidden>🔗</span>링크 복사
+              </button>
+              <button type="button" className={option} onClick={() => pick("kakao")}>
+                <span className="text-2xl" aria-hidden>💬</span>카카오톡
+              </button>
+              <button type="button" className={option} onClick={() => pick("instagram")}>
+                <span className="text-2xl" aria-hidden>📷</span>인스타 DM
+              </button>
+            </div>
+            <p className="mt-3 text-center text-xs text-slate-500">카카오톡·인스타는 휴대폰 공유 화면에서 앱을 골라 주세요</p>
+            <button type="button" className="btn btn-light mt-3 w-full" onClick={close}>닫기</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
