@@ -190,14 +190,37 @@ body {
 }
 .letter-date { display: flex; flex: none; align-items: center; justify-content: space-between; margin-top: calc(var(--u) * 10); font-size: 12px; line-height: 1.4; color: #6b6661; }
 /* 버튼 줄은 종이 밖(어두운 배경 위)이라 종이가 줄거나 잘려도 항상 보인다 */
-.letter-actions { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: min(360px, 100vw - 16px); margin: 8px auto 0; }
+.letter-actions { display: flex; align-items: center; justify-content: space-between; gap: 2px; width: min(360px, 100vw - 16px); margin: 8px auto 0; }
 .letter-action { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; }
 
 /* 봉투: 열린 봉투(360×420) 좌표. 닫힌 봉투는 몸통이 겹치도록 180 아래에 둔다 */
 .letter-envelope { --e: min(var(--w) / 360, var(--avail) / 440); position: relative; width: calc(var(--e) * 360); height: calc(var(--e) * 440); margin-inline: auto; color: #3a3633; }
+/* 편지지가 올라오는 동안 봉투는 같은 자리 뒤에서 사라진다 */
+.letter-stage { position: relative; }
+.letter-envelope-leaving { position: absolute; left: 50%; top: 50%; margin: calc(var(--e) * -220) 0 0 calc(var(--e) * -180); pointer-events: none; }
 .letter-envelope-closed, .letter-envelope-open { position: absolute; inset: 0; }
 .letter-envelope-closed { top: calc(var(--e) * 180); }
 /* README 의 글자 아래선(y 212 · 222)에 맞춘다: 줄 높이 24 의 글자 아래선은 위에서 약 17.5 */
 .letter-envelope-name { position: absolute; line-height: calc(var(--e) * 24); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .letter-envelope-closed .letter-envelope-name { left: calc(var(--e) * 50); width: calc(var(--e) * 260); top: calc(var(--e) * 194.5); font-size: calc(var(--e) * 15); text-align: center; }
 .letter-envelope-open .letter-envelope-name { left: calc(var(--e) * 76); width: calc(var(--e) * 208); top: calc(var(--e) * 204); font-size: calc(var(--e) * 17); }
+
+.letter-action:disabled { opacity: .45; }
+.letter-count { min-width: 54px; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; padding: 4px 2px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 신고 버튼이 없을 때(데모·교수님 열람) 넘기기 버튼이 가운데 오게 닫기 버튼만큼 비운다 */
+.letter-action-space { width: 62px; }
+
+/* 편지 열기 연출 (C8): transform·opacity 만 움직인다. 닫힌 봉투 0~.25초 → .4초부터 열린 봉투 → .85초(LetterModal ENVELOPE_MS)부터 편지지 .35초 */
+@keyframes envelope-in-k { from { opacity: 0; transform: translateY(24px) scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes envelope-open-k { from { opacity: 0; transform: translateY(4%); } to { opacity: 1; transform: none; } }
+@keyframes envelope-fade-k { to { opacity: 0; } }
+@keyframes letter-in-k { from { opacity: 0; transform: translateY(8%) scale(.8); } to { opacity: 1; transform: none; } }
+@keyframes letter-turn-k { from { opacity: 0; transform: translateX(calc(var(--turn) * 16px)); } to { opacity: 1; transform: none; } }
+.letter-envelope-closed { animation: envelope-in-k .25s ease-out both, envelope-fade-k .15s linear .5s forwards; }
+.letter-envelope-open { animation: envelope-open-k .2s ease-out .4s both; }
+.letter-envelope-leaving { animation: envelope-fade-k .25s ease-out both; }
+.letter-sheet { position: relative; animation: letter-in-k .35s cubic-bezier(.2, .9, .3, 1) both; }
+.letter-turn { animation: letter-turn-k .18s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .letter-envelope-closed, .letter-envelope-open, .letter-envelope-leaving, .letter-sheet, .letter-turn { animation: none; }
+}

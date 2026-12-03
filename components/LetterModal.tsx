@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { preload } from "react-dom";
 import { findOrnament } from "@/lib/constants";
 import OrnamentIcon from "./OrnamentIcon";
 
@@ -14,28 +15,64 @@ export type Letter = {
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+// public/letter/*.svg 를 2배로 구운 WebP. SVG 의 grain 필터(feTurbulence)는 움직이는 동안 다시 그리면 무겁다 (spec.md 4.2 성능 규칙).
+// SVG 를 다시 만들면 WebP 도 다시 굽는다.
+const ART = {
+  closed: "/letter/envelope-closed.webp",
+  open: "/letter/envelope-open.webp",
+  paper: "/letter/letter.webp",
+  confession: "/letter/letter-confession.webp",
+};
+
+// 봉투 연출 시간(ms): 봉투 장면 850 + 편지지가 나오는 350 = 약 1.2초. 봉투 안의 움직임은 globals.css "편지 창"
+const ENVELOPE_MS = 850;
+const PAPER_MS = 350;
+
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+type Props = {
+  letter: Letter;
+  onClose: () => void;
+  onReport?: (id: string) => void;
+  /** 여러 통 이어 읽기 (C8, spec.md 2.2): index 는 1부터. 처음·마지막이면 onPrev·onNext 를 넘기지 않는다 */
+  position?: { index: number; total: number };
+  onPrev?: () => void;
+  onNext?: () => void;
+};
+
 /** 편지 창. 열면 포커스를 창 안으로 옮기고 Tab 을 가두며, 닫으면 열었던 장식으로 포커스를 돌려준다 (spec.md 4.2 접근성) */
-export default function LetterModal({
-  letter, onClose, onReport,
-}: { letter: Letter; onClose: () => void; onReport?: (id: string) => void }) {
-  // 닫힌 봉투 → 열린 봉투 → 편지지 (docs/d5/README.md "연출")
-  const [stage, setStage] = useState<"closed" | "open" | "paper">("closed");
-  const opened = stage === "paper";
+export default function LetterModal({ letter, onClose, onReport, position, onPrev, onNext }: Props) {
+  // 봉투(닫힘 → 열림) → 편지지가 올라오며 봉투가 사라짐 → 편지지. 동작 줄이기면 바로 편지지.
+  // 창을 열 때 한 번만 나온다: 이어 읽을 때는 창이 그대로 있고 letter 만 바뀐다
+  const [stage, setStage] = useState<"envelope" | "leaving" | "paper">(() => (reducedMotion() ? "paper" : "envelope"));
+  const opened = stage !== "envelope";
+  // 넘긴 방향 (0 = 아직 넘기지 않음)
+  const [turn, setTurn] = useState<-1 | 0 | 1>(0);
+  // 봉투가 나오는 동안 편지지를 미리 받는다. 이어 읽을 편지가 있으면 두 편지지 모두
+  const many = !!position && position.total > 1;
+  if (many || !letter.is_confession) preload(ART.paper, { as: "image" });
+  if (many || letter.is_confession) preload(ART.confession, { as: "image" });
   const orn = findOrnament(letter.ornament_type);
   const dialogRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const reported = useRef(false);
-  // 부모가 렌더마다 새 onClose 를 넘겨도 봉투 타이머가 다시 시작되지 않게 ref 로 최신 값만 본다
+  // 부모가 렌더마다 새 onClose 를 넘겨도 키 이벤트를 다시 걸지 않게 ref 로 최신 값만 본다
   const onCloseRef = useRef(onClose);
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
   useEffect(() => {
-    const t1 = setTimeout(() => setStage("open"), 450);
-    const t2 = setTimeout(() => setStage("paper"), 900);
     const onKey = (e: globalThis.KeyboardEvent) => e.key === "Escape" && onCloseRef.current();
     window.addEventListener("keydown", onKey);
-    return () => { clearTimeout(t1); clearTimeout(t2); window.removeEventListener("keydown", onKey); };
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // 단계마다 타이머 하나. 눌러서 건너뛰거나 창을 닫으면 정리된다
+  useEffect(() => {
+    if (stage === "paper") return;
+    const t = setTimeout(() => setStage(stage === "envelope" ? "leaving" : "paper"), stage === "envelope" ? ENVELOPE_MS : PAPER_MS);
+    return () => clearTimeout(t);
+  }, [stage]);
+  const skip = () => setStage((s) => (s === "envelope" ? "leaving" : s));
 
   // 연 버튼 기억 → 창으로 포커스 → 닫히면 되돌리기. 신고했으면 그 장식은 곧 사라지므로 되돌리지 않는다
   // (포커스는 TreeView 가 트리 제목으로 옮긴다)
@@ -45,10 +82,31 @@ export default function LetterModal({
     return () => { if (!reported.current && opener?.isConnected) opener.focus({ preventScroll: true }); };
   }, []);
 
-  // 봉투가 펼쳐지면 편지 제목("From. 닉네임")으로 — 스크린 리더가 제목부터 본문 순서로 읽는다
+  // 봉투가 펼쳐지거나 다른 편지로 넘기면 편지 제목("From. 닉네임")으로 — 스크린 리더가 제목부터 본문 순서로 읽는다
   useEffect(() => {
-    if (opened) headingRef.current?.focus();
-  }, [opened]);
+    if (opened) headingRef.current?.focus({ preventScroll: true });
+  }, [opened, letter.id]);
+
+  function page(dir: -1 | 1) {
+    const move = dir < 0 ? onPrev : onNext;
+    if (!opened || !move) return;
+    setTurn(dir);
+    move();
+  }
+
+  function onKeyDown(e: KeyboardEvent) {
+    trapTab(e);
+    if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    // 본문은 세로로만 스크롤하므로 ←/→ 는 편지 넘기기에 쓴다
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      if (!position) return;
+      e.preventDefault();
+      page(e.key === "ArrowLeft" ? -1 : 1);
+    } else if (!opened && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      skip();
+    }
+  }
 
   function trapTab(e: KeyboardEvent) {
     if (e.key !== "Tab" || !dialogRef.current) return;
@@ -65,30 +123,38 @@ export default function LetterModal({
   const date = new Date(letter.created_at).toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center overflow-hidden bg-black/70 p-2" onClick={onClose}>
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-hidden bg-black/70 p-2" onClick={opened ? onClose : skip}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={`${letter.nickname}의 편지`}
         tabIndex={-1}
-        onKeyDown={trapTab}
+        onKeyDown={onKeyDown}
         className={`letter-stage outline-none ${letter.is_confession ? "letter-confession" : ""}`}
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e) => { e.stopPropagation(); skip(); }}
       >
-        {!opened ? (
-          <div className="letter-envelope">
-            <span className="sr-only">편지 봉투를 여는 중</span>
-            <div aria-hidden className={stage === "closed" ? "letter-envelope-closed pop-in" : "letter-envelope-open"}>
-              <Art src={stage === "closed" ? "/letter/envelope-closed.svg" : "/letter/envelope-open.svg"} width={360} height={stage === "closed" ? 260 : 420} />
+        {/* 스크린 리더용 위치 알림: 항상 붙여 두고 글자만 바꾼다 (spec.md 4.2 접근성) */}
+        <p className="sr-only" role="status">{opened && position ? `편지 ${position.total}통 중 ${position.index}번째` : ""}</p>
+        {stage !== "paper" && (
+          <div className={`letter-envelope ${stage === "leaving" ? "letter-envelope-leaving" : ""}`}>
+            {!opened && <span className="sr-only">편지 봉투를 여는 중</span>}
+            <div aria-hidden className="letter-envelope-closed">
+              <Art src={ART.closed} width={360} height={260} />
+              <span className="letter-envelope-name font-display">From. {letter.nickname}</span>
+            </div>
+            <div aria-hidden className="letter-envelope-open">
+              <Art src={ART.open} width={360} height={420} />
               <span className="letter-envelope-name font-display">From. {letter.nickname}</span>
             </div>
           </div>
-        ) : (
-          <div className="pop-in">
+        )}
+        {opened && (
+          <div className="letter-sheet">
             <div className="letter-paper">
-              <Art src={letter.is_confession ? "/letter/letter-confession.svg" : "/letter/letter.svg"} width={360} height={540} />
-              <div className="letter-text">
+              <Art src={letter.is_confession ? ART.confession : ART.paper} width={360} height={540} />
+              {/* key: 편지가 바뀌면 글자를 새로 만든다 → 본문 스크롤이 맨 위로, 넘김 효과가 다시 나온다 */}
+              <div key={letter.id} className={`letter-text ${turn ? "letter-turn" : ""}`} style={{ ["--turn" as string]: turn }}>
                 {letter.is_confession && (
                   <p className="letter-pill">
                     <svg aria-hidden viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M12 21S2.5 14.6 2.5 8.4A5.2 5.2 0 0 1 12 5.5a5.2 5.2 0 0 1 9.5 2.9C21.5 14.6 12 21 12 21Z" /></svg>
@@ -105,11 +171,18 @@ export default function LetterModal({
             </div>
             <div className="letter-actions">
               {onReport ? (
-                <button type="button" className="letter-action px-3 text-xs underline" onClick={() => {
+                <button type="button" className="letter-action shrink-0 px-2 text-xs underline" onClick={() => {
                   if (confirm("이 편지를 숨기고 신고할까요?")) { reported.current = true; onReport(letter.id); }
                 }}>신고/숨기기</button>
-              ) : <span />}
-              <button type="button" className="btn btn-primary min-h-11 !px-5 !py-2" onClick={onClose}>닫기</button>
+              ) : <span className="letter-action-space" />}
+              {position && (
+                <div role="group" aria-label="편지 넘기기" className="flex items-center">
+                  <button type="button" className="letter-action" disabled={!onPrev} onClick={() => page(-1)} aria-label="이전 편지">◀</button>
+                  <span aria-hidden className="letter-count">{position.index} / {position.total}</span>
+                  <button type="button" className="letter-action" disabled={!onNext} onClick={() => page(1)} aria-label="다음 편지">▶</button>
+                </div>
+              )}
+              <button type="button" className="btn btn-primary shrink-0 min-h-11 !px-4 !py-2" onClick={onClose}>닫기</button>
             </div>
           </div>
         )}
