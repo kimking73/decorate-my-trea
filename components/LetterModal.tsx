@@ -24,6 +24,11 @@ const ART = {
   confession: "/letter/letter-confession.webp",
 };
 
+/** 편지를 열기 전에 봉투와 기본 편지지를 미리 받는다 (TreeView) */
+export function preloadLetterArt() {
+  for (const href of [ART.closed, ART.open, ART.paper]) preload(href, { as: "image", fetchPriority: "low" });
+}
+
 // 봉투 연출 시간(ms): 봉투 장면 850 + 편지지가 나오는 350 = 약 1.2초. 봉투 안의 움직임은 globals.css "편지 창"
 const ENVELOPE_MS = 850;
 const PAPER_MS = 350;
@@ -56,6 +61,7 @@ export default function LetterModal({ letter, onClose, onReport, position, onPre
   const dialogRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const reported = useRef(false);
+  const [reporting, setReporting] = useState(false); // 신고 응답을 기다리는 동안 넘기기·다시 신고를 막는다 (끝나면 TreeView 가 창을 닫는다)
   // 부모가 렌더마다 새 onClose 를 넘겨도 키 이벤트를 다시 걸지 않게 ref 로 최신 값만 본다
   const onCloseRef = useRef(onClose);
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
@@ -89,7 +95,7 @@ export default function LetterModal({ letter, onClose, onReport, position, onPre
 
   function page(dir: -1 | 1) {
     const move = dir < 0 ? onPrev : onNext;
-    if (!opened || !move) return;
+    if (!opened || !move || reporting) return;
     setTurn(dir);
     move();
   }
@@ -171,15 +177,15 @@ export default function LetterModal({ letter, onClose, onReport, position, onPre
             </div>
             <div className="letter-actions">
               {onReport ? (
-                <button type="button" className="letter-action shrink-0 px-2 text-xs underline" onClick={() => {
-                  if (confirm("이 편지를 숨기고 신고할까요?")) { reported.current = true; onReport(letter.id); }
+                <button type="button" className="letter-action shrink-0 px-2 text-xs underline" aria-disabled={reporting} onClick={() => {
+                  if (!reporting && confirm("이 편지를 숨기고 신고할까요?")) { reported.current = true; setReporting(true); onReport(letter.id); }
                 }}>신고/숨기기</button>
               ) : <span className="letter-action-space" />}
               {position && (
                 <div role="group" aria-label="편지 넘기기" className="flex items-center">
-                  <button type="button" className="letter-action" disabled={!onPrev} onClick={() => page(-1)} aria-label="이전 편지">◀</button>
+                  <button type="button" className="letter-action" disabled={!onPrev || reporting} onClick={() => page(-1)} aria-label="이전 편지">◀</button>
                   <span aria-hidden className="letter-count">{position.index} / {position.total}</span>
-                  <button type="button" className="letter-action" disabled={!onNext} onClick={() => page(1)} aria-label="다음 편지">▶</button>
+                  <button type="button" className="letter-action" disabled={!onNext || reporting} onClick={() => page(1)} aria-label="다음 편지">▶</button>
                 </div>
               )}
               <button type="button" className="btn btn-primary shrink-0 min-h-11 !px-4 !py-2" onClick={onClose}>닫기</button>

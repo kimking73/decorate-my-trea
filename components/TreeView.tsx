@@ -4,7 +4,7 @@ import SiteLogo from "@/components/SiteLogo";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type TouchEvent } from "react";
 import { useRouter } from "next/navigation";
 import TreeScene, { SLOTS_PER_PAGE, themeBackground, type SceneOrnament, type SceneSeason } from "@/components/TreeScene";
-import LetterModal, { type Letter } from "@/components/LetterModal";
+import LetterModal, { preloadLetterArt, type Letter } from "@/components/LetterModal";
 import ShareButtons from "@/components/ShareButtons";
 import Countdown from "@/components/Countdown";
 import Snow from "@/components/Snow";
@@ -82,10 +82,14 @@ export default function TreeView(p: Props) {
     () => base.map((o, i) => ({ ...o, isNew: p.justAdded && i === base.length - 1 })),
     [base, p.justAdded],
   );
-  const letterMap = useMemo(() => new Map((p.letters ?? []).map((l) => [l.id, l])), [p.letters]);
+  // 방금 숨긴 편지: 새로 고침이 끝나기 전에 이어 읽기로 다시 보이지 않게 바로 뺀다
+  const [hiddenIds, setHiddenIds] = useState<string[]>([]);
+  const letterMap = useMemo(() => new Map((p.letters ?? []).filter((l) => !hiddenIds.includes(l.id)).map((l) => [l.id, l])), [p.letters, hiddenIds]);
   // 이어 읽기 목록 (C8): 트리의 장식 순서(모든 페이지)에서 서버가 준 letters 에 있는 것만. 열람 권한은 서버·DB가 이미 판단했다
   const readable = useMemo(() => base.flatMap((o) => letterMap.get(o.id) ?? []), [base, letterMap]);
   const openIndex = openId === null ? -1 : readable.findIndex((l) => l.id === openId);
+  const openIdRef = useRef<string | null>(null);
+  useEffect(() => { openIdRef.current = openId; }, [openId]);
   const isSpecial = p.tree.kind !== "user";
   // 허락 대기 트리(is_open = false)에는 편지를 쓸 수 없다 (spec.md 4.6). 주인·관리자가 미리 보는 화면에서도
   // "편지 쓰기" 버튼을 숨긴다 — 버튼이 보여 쓴 편지는 submit_letter 가 거부해 사라진다.
@@ -94,6 +98,9 @@ export default function TreeView(p: Props) {
   // 편지를 읽을 수 있는 화면: 주인 또는 교수님 열람 링크 (권한은 서버·DB가 이미 판단해 letters 로 넘겼다)
   const reader = !p.isOwner && !!p.reader;
   const canRead = p.isOwner || reader;
+  // 느린 망에서도 첫 봉투가 보이게 미리 받는다. 읽을 편지가 있는 사람만 (0시에 방문자 요청을 늘리지 않는다)
+  const canOpen = canRead && revealed && readable.length > 0;
+  useEffect(() => { if (canOpen) preloadLetterArt(); }, [canOpen]);
   // 0시에 요청을 흩는 범위: 편지를 읽을 주인·열람 링크는 짧게, 방문자는 길게 (spec.md 4.5)
   const reveal = useRevealRefresh(p.revealAt, revealed, canRead ? 30_000 : 120_000);
 
@@ -128,10 +135,14 @@ export default function TreeView(p: Props) {
   async function report(id: string) {
     const supabase = createClient();
     const { error } = await supabase.rpc("report_letter", { p_letter_id: id });
-    // 숨긴 장식은 새로 고침으로 사라지므로 포커스를 트리 제목으로 옮긴다 (LetterModal 은 신고 뒤엔 되돌리지 않는다)
-    headingRef.current?.focus({ preventScroll: true });
-    setOpenId(null);
+    // 응답을 기다리는 동안 창을 닫고 다른 편지를 열었으면 그 창과 포커스는 건드리지 않는다
+    if (openIdRef.current === null || openIdRef.current === id) {
+      // 숨긴 장식은 새로 고침으로 사라지므로 포커스를 트리 제목으로 옮긴다 (LetterModal 은 신고 뒤엔 되돌리지 않는다)
+      headingRef.current?.focus({ preventScroll: true });
+      setOpenId(null);
+    }
     if (error) return say("신고에 실패했어요");
+    setHiddenIds((ids) => [...ids, id]);
     say("편지를 숨겼어요");
     router.refresh();
   }
