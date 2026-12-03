@@ -64,6 +64,16 @@ body {
 @keyframes twinkle { 0%,100% { opacity: 0; } 50% { opacity: 1; } }
 .twinkle-glow { position: absolute; inset: 0; pointer-events: none; filter: drop-shadow(0 0 14px #ffd000); animation: twinkle 2s ease-in-out infinite; }
 
+/* 별 그림용: 후광(그라디언트)을 깐 별 복사본. filter 없이 opacity 만 움직인다 */
+.star-shine {
+  position: absolute; inset: 0; animation: twinkle 2s ease-in-out infinite;
+  background: radial-gradient(circle closest-side at 50% 39.1%, rgba(255, 224, 110, .6), rgba(255, 208, 0, .2) 50%, transparent);
+}
+
+/* 스토리 이미지용 정지 화면 (TreeScene still): 모든 움직임을 끄고 빛은 중간 밝기로 */
+.tree-still *, .tree-still *::after { animation: none !important; transition: none !important; }
+.tree-still .star-shine, .tree-still .twinkle-glow { opacity: .5; }
+
 @keyframes sleigh {
   from { transform: translateX(-30vw) translateY(0) rotate(-6deg); }
   50% { transform: translateX(50vw) translateY(-30px) rotate(0deg); }
@@ -121,9 +131,10 @@ body {
 @keyframes star-glow-k { 0%,100% { filter: drop-shadow(0 0 6px #ffe680); } 40% { filter: drop-shadow(0 0 22px #fff3a0); } }
 @media (prefers-reduced-motion: reduce) {
   .ornament-sway, .bulb-on, .bulbs-rainbow, .bulb-chase, .cry, .shake, .ponix-hop, .pop-in, .float-heart { animation: none; }
+  .bulbs-rainbow + .bulbs-rainbow { display: none; } /* 멈춘 무지개는 한 장만 (네 색의 빛이 겹치지 않게) */
   .bulb-chase { opacity: 1; }
   .bulb-chase::after { animation: none; opacity: 0; }
-  .twinkle-glow { animation: none; opacity: .5; }
+  .twinkle-glow, .star-shine { animation: none; opacity: .5; }
   .star-burst { animation: star-glow-k .55s ease-out; }
   .sleigh, .float-heart { display: none; }
 }

@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { findOrnament, isTreeColor, themeOf, THEMES, TREE_COLORS } from "@/lib/constants";
+import { artTheme, findOrnament, treeArt } from "@/lib/constants";
 import { TOTAL_BULBS } from "@/lib/season";
+import BULBS from "@/public/tree/bulbs.json";
 import OrnamentIcon from "./OrnamentIcon";
 
 export type SceneOrnament = {
@@ -13,41 +14,42 @@ export type SceneOrnament = {
 
 export type SceneSeason = { bulbsOn: number; progress: number; daysLeft: number; revealed: boolean };
 
-// SVG 좌표(300x360) 기준 장식 슬롯. 트리 전체에 고르게 퍼지도록 섞인 순서로 채운다.
+// 그림 좌표(300x370) 기준 장식 슬롯 18개. 층 6줄(1·2·3·4·4·4)에 38 이상 띄워 놓고, 트리 전체에 고르게 퍼지도록 섞인 순서로 채운다.
 const SLOTS: [number, number][] = [
-  [150, 92], [104, 290], [196, 290], [150, 205], [112, 168], [188, 168],
-  [60, 300], [240, 300], [100, 222], [200, 222], [150, 300],
-  [130, 255], [172, 255], [86, 262], [214, 262], [124, 128], [176, 128], [150, 168],
+  [150, 174], [118, 286], [182, 286], [128, 136], [216, 212], [84, 212],
+  [176, 250], [124, 250], [172, 136], [52, 286], [248, 286], [106, 174],
+  [194, 174], [150, 98], [228, 250], [72, 250], [128, 212], [172, 212],
 ];
 export const SLOTS_PER_PAGE = SLOTS.length;
 
-// 트리 층 (아래 → 위로 그림): 꼭짓점 y, 밑변 y, 반폭
-const TIERS = [
-  { ay: 170, by: 322, hw: 135 },
-  { ay: 92, by: 232, hw: 105 },
-  { ay: 32, by: 132, hw: 70 },
-];
-
-// 전구 줄 (2차 베지어): 시작, 제어점, 끝
-const GARLANDS: [number, number, number, number, number, number][] = [
-  [88, 125, 150, 150, 212, 122],
-  [60, 222, 150, 260, 240, 220],
-  [30, 312, 150, 345, 270, 310],
-];
-const PER_GARLAND = TOTAL_BULBS / GARLANDS.length;
-const BULBS = GARLANDS.flatMap(([x0, y0, cx, cy, x1, y1]) =>
-  Array.from({ length: PER_GARLAND }, (_, k) => {
-    const t = (k + 0.5) / PER_GARLAND;
-    const u = 1 - t;
-    return [u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1 + 3];
-  }),
-);
 // 하루에 하나씩 켜지는 순서 — 트리 전체에 흩어지도록 (7 과 24 는 서로소)
 const LIGHT_ORDER = Array.from({ length: TOTAL_BULBS }, (_, j) => (j * 7) % TOTAL_BULBS);
 const BULB_COLORS = ["#ffd84d", "#ff5a6e", "#5ab0ff", "#7dff9a"];
-// 전구가 놓이는 세로 구간(SVG y). 전구 묶음 레이어를 이 띠 크기로만 만들어 무지개 때 겹치는 레이어 4장의 메모리를 줄인다.
-const BAND_TOP = 115;
-const BAND_H = 230;
+// 전구(bulbs.json, y 102~283)가 놓이는 세로 구간. 전구 묶음 레이어를 이 띠 크기로만 만들어 무지개 때 겹치는 레이어 4장의 메모리를 줄인다.
+const BAND_TOP = 90;
+const BAND_H = 205;
+
+// 별 그림에서 별이 있는 칸(그림 좌표). 별 레이어를 트리 전체가 아니라 이 칸 크기로만 만든다. 별 중심은 (153.5, 43).
+const STAR = { x: 93.5, y: 0, w: 120, h: 110, cy: 43 };
+const pct = (n: number, of: number) => `${(n / of) * 100}%`;
+
+/** 트리 그림 한 장. 모두 600×740 투명 그림이라 그대로 겹치면 맞는다 (spec.md 4.2).
+ *  스토리 이미지(html-to-image)가 읽을 수 있게 next/image 가 아니라 같은 주소의 <img> 로 바로 불러온다. */
+function Art({ file }: { file: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={`/tree/${file}`} alt="" aria-hidden width={600} height={740} loading="eager" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full max-w-none" />;
+}
+
+/** 별 그림에서 별 칸만 보이게 자른 것 */
+function StarArt() {
+  return (
+    <span className="absolute inset-0 overflow-hidden">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/tree/star.webp" alt="" width={600} height={740} loading="eager" decoding="sync" draggable={false} className="absolute h-auto max-w-none"
+        style={{ width: pct(300, STAR.w), left: pct(-STAR.x, STAR.w), top: pct(-STAR.y, STAR.h) }} />
+    </span>
+  );
+}
 
 type Props = {
   theme: string;
@@ -63,7 +65,7 @@ type Props = {
   still?: boolean;
 };
 
-export default function TreeScene({ theme, ornaments, season, onOrnamentClick, starMode = "normal", crying, lockedIcons, treeColor }: Props) {
+export default function TreeScene({ theme, ornaments, season, onOrnamentClick, starMode = "normal", crying, lockedIcons, treeColor, still }: Props) {
   const [ponixRed, setPonixRed] = useState(false);
   const [ponixHop, setPonixHop] = useState(0);
   const [starClicks, setStarClicks] = useState(0);
@@ -81,17 +83,16 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
     chaseTimers.current.forEach(clearTimeout);
   }, []);
 
-  const th = ponixRed ? THEMES.postech : themeOf(theme);
   // 포닉스 이스터에그(빨간 트리) 중에는 그 색이 우선
-  const treeFill = !ponixRed && isTreeColor(treeColor) ? TREE_COLORS[treeColor].tree : th.tree;
-  const p = season.progress;
+  const tree = ponixRed ? "red" : treeArt(theme, treeColor);
+  // 쌓인 눈: 12/1 이전 없음 → 조금 → D-7 중간 → 12/25 수북 (spec.md 4.2)
+  const snow = season.revealed ? 4 : season.bulbsOn === 0 ? 0 : season.daysLeft <= 7 ? 3 : 2;
   const lit = new Set(LIGHT_ORDER.slice(0, season.bulbsOn));
   const allOn = chase || season.revealed;
-  const rainbow = season.revealed && !chase;
+  const rainbow = season.revealed && !chase && !still; // 정지 화면은 전구 묶음 한 장만
+  const locked = lockedIcons && !still;
   const starGlow = season.revealed || season.daysLeft <= 7 || chase;
   const gifts = season.revealed ? 3 : Math.max(0, Math.min(3, 4 - season.daysLeft));
-
-  const star = starMode === "aplus" ? "🅰️" : "⭐";
 
   function flash(msg: string) {
     setToast(msg);
@@ -126,41 +127,12 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
   }
 
   return (
-    <div className="relative mx-auto aspect-[300/370] w-full max-w-[380px] select-none">
-      <svg viewBox="0 0 300 370" className="absolute inset-0 h-full w-full" aria-hidden>
-        <defs>
-          <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="4" stdDeviation="4" floodOpacity=".25" />
-          </filter>
-        </defs>
-
-        <rect x="132" y="315" width="36" height="40" rx="4" fill="#7a4b2a" />
-        {/* 바닥에 쌓이는 눈 */}
-        <ellipse cx="150" cy="356" rx={70 + 80 * p} ry={3 + 12 * p} fill="#fff" opacity={0.35 + 0.6 * p} />
-
-        <g filter="url(#soft)">
-          {TIERS.map((t, i) => (
-            <path key={i} d={`M150 ${t.ay} L${150 + t.hw} ${t.by} Q150 ${t.by + 16} ${150 - t.hw} ${t.by} Z`} fill={treeFill[i]} style={{ transition: "fill .6s" }} />
-          ))}
-        </g>
-
-        {/* 눈 쌓임: 각 층 밑단 + 꼭대기 눈모자 */}
-        {p > 0 && TIERS.map((t, i) => (
-          <path key={`rim${i}`} d={`M${150 - t.hw + 4} ${t.by - 1} Q150 ${t.by + 15} ${150 + t.hw - 4} ${t.by - 1}`}
-            stroke="#fff" strokeWidth={1 + 5 * p} strokeLinecap="round" fill="none" opacity={0.95} />
-        ))}
-        {p > 0 && (() => {
-          const t = TIERS[2];
-          const d = 6 + 26 * p;
-          const w = (t.hw / (t.by - t.ay)) * d;
-          return <path d={`M150 ${t.ay} L${150 + w} ${t.ay + d} Q${150 + w / 2} ${t.ay + d + 5} 150 ${t.ay + d - 2} Q${150 - w / 2} ${t.ay + d + 5} ${150 - w} ${t.ay + d} Z`} fill="#fff" />;
-        })()}
-
-        {/* 전구 줄 (전구는 SVG 밖, 아래 .bulbs) */}
-        {GARLANDS.map(([x0, y0, cx, cy, x1, y1], i) => (
-          <path key={`g${i}`} d={`M${x0} ${y0 + 3} Q${cx} ${cy + 3} ${x1} ${y1 + 3}`} stroke="#22301f" strokeWidth="1.2" fill="none" opacity=".7" />
-        ))}
-      </svg>
+    <div inert={still} className={`relative mx-auto aspect-[300/370] w-full max-w-[380px] select-none ${still ? "tree-still" : ""}`}>
+      {/* 아래에서 위로: 트리(바닥 눈 포함) → 쌓인 눈 → 전구 줄 → 전구 → 선물 → 별 → 장식. 지금 필요한 색·단계만 불러온다.
+          색이 바뀌면 같은 <img> 의 src 만 바꿔, 새 그림을 받을 때까지 앞 그림이 남는다. */}
+      <Art file={`tree-${tree}.webp`} />
+      {snow > 0 && <Art file={`snow-${snow}.webp`} />}
+      <Art file="garland.svg" />
 
       {/* 전구. SVG 필터(feGaussianBlur) 대신 HTML + box-shadow 라서 깜빡임(opacity)은 합성 단계에서만 처리된다.
           무지개(12/25~)는 색을 한 칸씩 민 전구 묶음 4장을 겹쳐 놓고 opacity 로 번갈아 보여 준다 — 색(color)을
@@ -181,7 +153,7 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
                 style={{
                   left: `${(x / 300) * 100}%`, top: `${((y - BAND_TOP) / BAND_H) * 100}%`,
                   width: `${((on ? 7.6 : 6.4) / 300) * 100}%`,
-                  color: on ? BULB_COLORS[(i + k) % BULB_COLORS.length] : "#59606a",
+                  color: on ? BULB_COLORS[(i + k) % BULB_COLORS.length] : "#9f9985",
                   animationDelay: on && !rainbow ? (chase ? `${i * 0.06}s` : `${(i % 6) * 0.35}s`) : undefined,
                 }}
               />
@@ -190,20 +162,37 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
         </div>
       ))}
 
+      {/* 선물 상자 (D-3 부터 1→3개, 한 장에 누적) */}
+      {gifts > 0 && <Art file={`gift-${gifts}.webp`} />}
+
       {/* 꼭대기 별 */}
-      {/* 다시 반짝이게 하려고 바꾸는 key 는 버튼 안쪽에 둔다 — 버튼 자체가 다시 만들어지면 키보드 포커스가 사라진다 (C9) */}
+      {/* 다시 반짝이게 하려고 바꾸는 key 는 버튼 밖 그림에 둔다 — 버튼 자체가 다시 만들어지면 키보드 포커스가 사라진다 (C9) */}
+      <span
+        key={`star${starBurst}`}
+        aria-hidden
+        className={`pointer-events-none absolute block ${starBurst ? "star-burst" : ""}`}
+        style={{ left: pct(STAR.x, 300), top: pct(STAR.y, 370), width: pct(STAR.w, 300), height: pct(STAR.h, 370), transformOrigin: `50% ${pct(STAR.cy, STAR.h)}` }}
+      >
+        {starMode === "aplus" ? (
+          <span className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 text-4xl" style={{ top: pct(STAR.cy, STAR.h) }}>
+            <span className={starGlow ? "twinkle" : "block opacity-80"}>🅰️</span>
+            {starGlow && <span className="twinkle-glow">🅰️</span>}
+          </span>
+        ) : (
+          <>
+            <StarArt />
+            {/* 빛나는 별: 후광을 더한 복사본을 겹쳐 opacity 만 움직인다 (filter 없음, spec.md 4.2) */}
+            {starGlow && <span className="star-shine"><StarArt /></span>}
+          </>
+        )}
+      </span>
       <button
         type="button"
         onClick={onStar}
         aria-label="트리 꼭대기 별 (누르면 반짝, 일곱 번 연달아 누르면 산타가 와요)"
-        className={`absolute left-1/2 top-[1%] grid min-h-11 min-w-11 -translate-x-1/2 place-items-center text-4xl ${starGlow ? "" : "opacity-80"}`}
-      >
-        {/* 빛나는 별: 약한 빛(고정) 위에 강한 빛 복사본을 겹쳐 opacity 만 움직인다 (filter 를 애니메이션하면 매 프레임 다시 그린다) */}
-        <span key={starBurst} className={`relative block ${starBurst ? "star-burst" : ""}`} aria-hidden>
-          <span className={starGlow ? "twinkle" : "block"}>{star}</span>
-          {starGlow && <span className="twinkle-glow">{star}</span>}
-        </span>
-      </button>
+        className="absolute h-11 w-11 -translate-x-1/2 -translate-y-1/2 rounded-full"
+        style={{ left: pct(STAR.x + STAR.w / 2, 300), top: pct(STAR.y + STAR.cy, 370) }}
+      />
 
       {/* 장식(편지). 페이지가 바뀌면 key가 바뀌어 장식 묶음만 다시 들어온다 (.page-anim 안에서만 애니메이션).
           보이는 장식은 34px(작은 미리보기에서는 트리 폭에 맞춰 줄어듦, .orn-icon), 버튼은 44×44px. 닉네임은 트리 위에 보이지 않고 편지를 열어야 보인다 (D7, spec.md 4.2 접근성). */}
@@ -218,7 +207,7 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
             onClick={() => onOrnamentClick?.(o)}
             className={`pointer-events-auto absolute grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center ${o.isNew ? "pop-in" : ""}`}
             style={{ left: `${(x / 300) * 100}%`, top: `${(y / 370) * 100}%` }}
-            aria-label={`${orn.label} 장식, ${i + 1}번째${lockedIcons ? ", 12월 25일에 열려요" : ""}`}
+            aria-label={`${orn.label} 장식, ${i + 1}번째${locked ? ", 12월 25일에 열려요" : ""}`}
           >
             <span
               aria-hidden
@@ -226,31 +215,25 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
               style={{ animationDelay: `${(i % 5) * 0.3}s` }}
             >
               <OrnamentIcon orn={orn} emoji={crying ? "😭" : undefined} className="h-full w-full" emojiClassName="orn-emoji" />
-              {lockedIcons && <span className="absolute -bottom-1 -right-1 text-[10px]">🔒</span>}
+              {locked && <span className="absolute -bottom-1 -right-1 text-[10px]">🔒</span>}
             </span>
           </button>
         );
       })}
       </div>
 
-      {/* D-3 부터 선물 상자 */}
-      {[[24, 91], [72, 92], [61, 94]].slice(0, gifts).map(([l, t], i) => (
-        <span key={`gift${i}`} aria-hidden className="pop-in pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 text-[clamp(20px,7vw,30px)]"
-          style={{ left: `${l}%`, top: `${t}%`, animationDelay: `${i * 0.15}s` }}>
-          {["🎁", "🎁", "🎀"][i]}
-        </span>
-      ))}
-
       {/* 포닉스 (탭하면 레드 트리) */}
-      <button
-        type="button"
-        onClick={onPonix}
-        aria-label={ponixRed ? "포닉스 (누르면 원래 트리로)" : "포닉스 (누르면 포스텍 레드 트리로 변신)"}
-        aria-pressed={ponixRed}
-        className="absolute bottom-[1%] left-[2%] min-h-11 w-[16%] min-w-11"
-      >
-        <span key={ponixHop} className={`block ${ponixHop ? "ponix-hop" : ""}`}><Ponix /></span>
-      </button>
+      {!still && (
+        <button
+          type="button"
+          onClick={onPonix}
+          aria-label={ponixRed ? "포닉스 (누르면 원래 트리로)" : "포닉스 (누르면 포스텍 레드 트리로 변신)"}
+          aria-pressed={ponixRed}
+          className="absolute bottom-[1%] left-[2%] min-h-11 w-[16%] min-w-11"
+        >
+          <span key={ponixHop} className={`block ${ponixHop ? "ponix-hop" : ""}`}><Ponix /></span>
+        </button>
+      )}
 
       {sleigh && <div aria-hidden className="sleigh pointer-events-none fixed left-0 top-[18%] z-50 text-5xl">🦌🦌🛷🎅</div>}
       {toast && (
@@ -285,6 +268,6 @@ function Ponix() {
 }
 
 export function themeBackground(theme: string) {
-  const th = themeOf(theme);
+  const th = artTheme(theme); // 예전(retired) 테마는 artAs 배경으로 (spec.md 4.7)
   return { background: th.bg, color: th.text };
 }

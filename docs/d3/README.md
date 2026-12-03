@@ -1,25 +1,24 @@
 # D3 트리 그림 파일
 
-디자인팀이 일러스트레이터로 그린 트리 시안(PR #31의 `stage-1~4.svg`, `tree.svg`)을 레이어별 파일로 나눈 것이다.
-언제 어떤 파일을 겹치는지는 [`spec.md` 4.2 "트리 그림 파일"](../../spec.md)이 기준이다.
+`public/tree/`의 트리 그림이 어디서 왔고 어떻게 다시 만드는지 적는다. 언제 어떤 파일을 겹치는지는 [`spec.md` 4.2 "C5 반영 규칙"](../../spec.md)이 기준이다.
 
-![4단계 합성: 12/1 이전 · D-10 · D-3 · 12/25](./preview.png)
-
-`preview.png`는 아래 파일을 겹쳐 만든 확인용 이미지다. 배경은 남색 테마 색이고, 전구는 `bulbs.json` 위치에 점으로 찍었다. 켜진 전구(노랑)의 개수와 순서는 `getSeason()`의 `bulbsOn`과 `TreeScene`의 `LIGHT_ORDER`를 따른다(12/1 이전 0개, D-10 15개, D-3 22개, 12/25 24개).
+C5(2026-12-04)부터 트리·눈·별은 다시 그린 원본 [`re/`](./re/README.md)에서 굽는다. 전구 줄·전구 위치·선물은 첫 원본(PR #31의 `stage-1~4.svg`)에서 뽑은 파일을 그대로 쓴다. 이 폴더의 `preview.png`는 첫 원본으로 만든 예전 합성 이미지이고, 지금 모습은 [`re/preview.png`](./re/preview.png)에 가깝다.
 
 ## 파일 (`public/tree/`)
 
-모든 파일은 viewBox `0 0 300 370` 좌표다. WebP는 600×740px에 배경이 투명하고 원점이 같다.
+모든 파일은 viewBox `0 0 300 370` 좌표다. WebP는 600×740px에 배경이 투명하고 원점이 같다. 겹치는 순서는 표의 위에서 아래다.
 
-| 파일 | 내용 | 원본 위치 (Illustrator 레이어) | 크기 |
-| --- | --- | --- | --- |
-| `tree-base.webp` | 층 3개 + 줄기 + 별 | `tree` 그룹 (`tier-top`·`tier-middle`·`tier-bottom`·`trunk`·`star`) | 약 68KB |
-| `garland.svg` | 전구 줄 곡선 5개 (`garland-1` ~ `garland-5`) | `레이어 10`의 `<path>` 5개 | 약 2KB |
-| `bulbs.json` | 전구 위치 24개 `[[x, y], …]` | `레이어 8`의 전구 31개 중 24개 | — |
-| `snow.webp` | 쌓인 눈 (눈 덩이 23개 + 눈가루), 고치지 않은 원본 그대로 | `레이어 12` 전체 (stage-2·3·4에서 같은 그림) | 약 45KB |
-| `gift-1.webp` | 선물 1개 (분홍) | `레이어 11` (stage-4) 이미지 4장: 상자·세로 끈·가로 끈·리본 | 약 3KB |
-| `gift-2.webp` | 선물 2개 (분홍 + 보라) | `레이어 11` 이미지 8장 전부 | 약 6KB |
-| `gift-3.webp` | 선물 3개 (청록 + 분홍 + 보라) | `gift-2` + 분홍 상자를 청록으로 바꾸고 82%로 줄여 왼쪽에 놓은 것 | 약 8KB |
+| 파일 | 내용 | 원본 |
+| --- | --- | --- |
+| `tree-green.webp` · `tree-beige.webp` · `tree-cream.webp` · `tree-gray.webp` | 층 3개 + 줄기 + 바닥 눈(`snow-3d` 필터째), 별 없음 | `re/tree-<색>.svg`에서 `star` 그룹을 뺀 것 |
+| `tree-red.webp` | 포닉스 레드 트리 (임시본) | `re/tree-green.svg`의 층 색만 바꾼 것 |
+| `snow-2.webp` · `snow-3.webp` · `snow-4.webp` | 쌓인 눈 조금 · 중간 · 수북 (`snow-3d` 필터째) | `re/lv2~4.svg`의 `snow-light` · `snow-medium` · `snow-heavy` |
+| `garland.svg` | 전구 줄 곡선 5개 | `레이어 10` |
+| `bulbs.json` | 전구 위치 24개 `[[x, y], …]` | `레이어 8`의 전구 31개 중 24개 |
+| `gift-1.webp` · `gift-2.webp` · `gift-3.webp` | 선물 1 · 2 · 3개 (누적) | `레이어 11` (`gift-3`의 청록 상자는 임시본) |
+| `star.webp` | 별 + 노란 빛 (맨 위) | `re/star.svg` |
+
+**다시 그린 원본과 대조한 결과 (C5)**: `garland.svg`의 곡선 5개는 `re/lv1~4.svg`의 `레이어 10`과 글자까지 같고, `bulbs.json` 24개는 `re/lv1.svg` `레이어 8`의 전구 중심과 0.06 단위 안에서 같다. 선물은 바닥 눈 위에 올라가고 `re/lv3`·`lv4`의 선물 자리와 맞는다. 그래서 다시 뽑지 않았다.
 
 원본에서 쓰지 않은 레이어:
 
@@ -29,13 +28,10 @@
 | `레이어 6` / `레이어 7` | 켜진 전구 (원 + 빛 그라디언트, stage-4는 빛 PNG) | 전구는 HTML + `box-shadow`로 그린다 (spec.md 4.2 C2) |
 | `레이어 8` 원 자체 | 꺼진 전구 원 | 위치만 `bulbs.json`으로 옮겼다 |
 
-## 쌓인 눈
-
-디자이너가 그린 눈 레이어(`레이어 12`)를 덜어내거나 고치지 않고 한 장 그대로 쓴다. 12/1부터 계속 겹친다.
-
 ## 임시본 (디자이너가 그려 주면 바꿀 것)
 
 - **세 번째 선물 상자** — 원본에는 상자가 2개뿐이다. `gift-3`의 청록 상자는 분홍 상자를 색만 바꾼 복사본이다.
+- **포닉스 레드 트리** — 원본에 빨간 트리가 없어 `tree-red`는 초록 트리의 층 색만 바꾼 것이다.
 
 같은 파일 이름, 600×740px, 같은 원점으로 내보내면 코드를 고치지 않고 바꿀 수 있다.
 
@@ -45,10 +41,16 @@
 
 ## 다시 만들 때
 
-1. 원본 SVG에서 레이어를 떼어 viewBox `0 0 300 370`인 SVG로 따로 저장한다(id는 다른 파일과 겹치지 않게).
-2. 600×740px, 투명 배경 PNG로 렌더링한다(이번에는 `sharp`(librsvg)를 썼다).
-3. WebP로 바꾼다: `cwebp -q 85 -alpha_q 90 -m 6` (`tree-base`는 털 질감을 살리려고 `-q 92 -sharp_yuv`).
-4. 아래로 확인한다.
+`re/`의 원본 SVG를 바꿨으면 다시 굽는다. Google Chrome과 `cwebp`(`brew install webp`)가 필요하다.
+
+```bash
+node scripts/bake-tree.mjs                # 트리 5장 · 눈 3장 · 별 (전부)
+node scripts/bake-tree.mjs tree-green     # 하나만
+```
+
+스크립트는 원본을 고치지 않고 임시 페이지에서 필요한 그룹만 남겨 Chrome 헤드리스로 2배(600×740px) 투명 PNG를 찍고 WebP로 바꾼다. 남기거나 빼는 그룹 id는 스크립트의 `JOBS`에 있다. `garland.svg`·`bulbs.json`·선물은 굽지 않는다.
+
+확인:
 
 ```bash
 du -ch public/tree/* | tail -1                      # 합계 1MB 이하
@@ -56,4 +58,4 @@ grep -l 'data:image' public/tree/*.svg               # 출력 없음
 for f in public/tree/*.webp; do sips -g pixelWidth -g pixelHeight "$f" | tail -2 | tr '\n' ' '; echo " $f"; done   # 모두 600 740
 ```
 
-원본 시안 SVG는 PR #31 브랜치(`task/D3-tree-svg`)의 커밋 `67e4a96`에 있다.
+첫 원본 시안 SVG는 PR #31 브랜치(`task/D3-tree-svg`)의 커밋 `67e4a96`에 있다.

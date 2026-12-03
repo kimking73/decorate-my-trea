@@ -108,7 +108,7 @@ export function isValidOrnament(id: string): boolean {
 
 // 배경 테마 (trees.theme, spec.md 4.7). id 는 DB 에 저장되므로 지우지 않고 추가만 한다.
 // 고를 수 있는 것은 D3 다시 그린 그림의 배경 4개(docs/d3/re/bg-*.svg). 예전 id 는 retired 로 남기고
-// artAs 가 C5 에서 그릴 그림(고를 수 있는 id)을 가리킨다.
+// artAs 가 대신 그릴 테마(고를 수 있는 id)를 가리킨다 (C5, artTheme).
 export type ThemeId =
   | "classic" | "forest" | "magenta" | "charcoal" | "chalkboard"
   | "snow" | "pink" | "night" | "postech";
@@ -125,11 +125,10 @@ export const THEMES: Record<ThemeId, Theme> = {
   // bg-charcoal · 기본 트리 회색 (tree-gray)
   charcoal: { name: "차콜", bg: "#252522", tree: ["#5f5958", "#676260", "#716a68"], text: "#fff" },
   chalkboard: { name: "칠판 (교수님)", bg: "linear-gradient(#20372b, #2f4d3c)", tree: ["#e9efe9", "#f3f6f3", "#ffffff"], text: "#f3f6f3" },
-  // 예전 값 (2026-12-02 retired) — 이미 저장한 트리는 C5 전까지 이 색 그대로
+  // 예전 값 (2026-12-02 retired) — 이미 저장한 트리는 artAs 테마로 그린다 (C5)
   snow: { name: "눈꽃", bg: "linear-gradient(#a9c7e6, #e8f2fb)", tree: ["#4f8f7a", "#5ea38b", "#6fb89c"], text: "#16324f", retired: true, artAs: "classic" },
   pink: { name: "핑크", bg: "linear-gradient(#ffb7c9, #ffe3ea)", tree: ["#e2738f", "#ec8aa3", "#f5a1b6"], text: "#5b1d2c", retired: true, artAs: "magenta" },
   night: { name: "오로라", bg: "linear-gradient(#0a0f2c, #253a6b 60%, #3d7a7a)", tree: ["#164e46", "#1b6358", "#227a6c"], text: "#fff", retired: true, artAs: "classic" },
-  // 포닉스 이스터에그(빨간 트리)가 이 테마를 쓴다 (TreeScene)
   postech: { name: "포스텍 레드", bg: "linear-gradient(#5a0f1f, #a01d32)", tree: ["#c8102e", "#d93a52", "#e9667a"], text: "#fff", retired: true, artAs: "magenta" },
 };
 
@@ -150,7 +149,7 @@ export const TREE_COLORS: Record<TreeColorId, TreeColor> = {
   beige: { name: "베이지", tree: ["#8d8580", "#958d88", "#9d9690"] },
   cream: { name: "크림", tree: ["#a29b91", "#aba499", "#b3aca1"] },
   gray: { name: "회색", tree: ["#5f5958", "#676260", "#716a68"] },
-  // 예전 값 (2026-12-02 retired) — 이미 저장한 트리는 C5 전까지 이 색 그대로
+  // 예전 값 (2026-12-02 retired) — 이미 저장한 트리는 테마의 짝 색 그림으로 그린다 (C5, treeArt)
   red: { name: "포스텍 레드", tree: ["#a50d26", "#c8102e", "#d93a52"], retired: true, artAs: "green" },
   snow: { name: "눈꽃", tree: ["#c9d8e2", "#dfe8ee", "#eef3f6"], retired: true, artAs: "cream" },
   gold: { name: "금색", tree: ["#a8861c", "#c9a227", "#dcb94a"], retired: true, artAs: "beige" },
@@ -179,6 +178,20 @@ const THEME_TREE_COLOR: Partial<Record<ThemeId, TreeColorId>> = {
 /** 테마의 짝 트리 색 (고를 수 없는 테마면 artAs 의 짝) */
 export function pairedTreeColor(theme: string | null | undefined): TreeColorId {
   return THEME_TREE_COLOR[selectableTheme(theme)] ?? "green";
+}
+
+/** 저장된 테마 → 화면에 그릴 테마. retired 면 artAs, 모르는 id 면 classic. 칠판은 그대로 (spec.md 4.7 "C5 결정") */
+export function artTheme(id: string | null | undefined): Theme {
+  const t = themeOf(id);
+  return t.artAs ? THEMES[t.artAs] : t;
+}
+
+/** 트리 그림(`public/tree/tree-<id>.webp`) 고르기 (spec.md 4.7 "C5 결정").
+ *  테마·트리 색이 모두 고를 수 있는 id 면 저장된 색 그대로, 하나라도 retired 거나 색이 없으면 (artAs) 테마의 짝 색. 칠판은 베이지 */
+export function treeArt(theme: string | null | undefined, treeColor?: string | null): TreeColorId {
+  const t = themeOf(theme);
+  if (t === THEMES.chalkboard) return "beige";
+  return !t.retired && isTreeColor(treeColor) && !TREE_COLORS[treeColor].retired ? treeColor : pairedTreeColor(theme);
 }
 
 // 숨은 키워드 이스터에그
