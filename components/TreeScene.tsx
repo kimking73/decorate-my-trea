@@ -14,7 +14,7 @@ export type SceneOrnament = {
 
 export type SceneSeason = { bulbsOn: number; progress: number; daysLeft: number; revealed: boolean };
 
-// 그림 좌표(300x370) 기준 장식 슬롯 18개. 층 6줄(1·2·3·4·4·4)에 38 이상 띄워 놓고, 트리 전체에 고르게 퍼지도록 섞인 순서로 채운다.
+// 그림 좌표(300x370) 기준 장식 슬롯 18개. 층 6줄(1·2·3·4·4·4)에 36 이상 띄워 놓고, 트리 전체에 고르게 퍼지도록 섞인 순서로 채운다.
 const SLOTS: [number, number][] = [
   [150, 174], [118, 286], [182, 286], [128, 136], [216, 212], [84, 212],
   [176, 250], [124, 250], [172, 136], [52, 286], [248, 286], [106, 174],
@@ -29,11 +29,11 @@ const BULB_COLORS = ["#ffd84d", "#ff5a6e", "#5ab0ff", "#7dff9a"];
 const BAND_TOP = 90;
 const BAND_H = 205;
 
-// 별 그림에서 별이 있는 칸(그림 좌표). 별 레이어를 트리 전체가 아니라 이 칸 크기로만 만든다. 별 중심은 (153.5, 43).
-const STAR = { x: 93.5, y: 0, w: 120, h: 110, cy: 43 };
+// 별 그림에서 별이 있는 칸(그림 좌표). 별 레이어를 트리 전체가 아니라 이 칸 크기로만 만든다. star.webp 는 후광이 잘리지 않게 위로 45 넓다(600×830). 별 중심은 (153.5, 43).
+const STAR = { x: 93.5, y: -45, w: 120, h: 155, cy: 88 };
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 
-/** 트리 그림 한 장. 모두 600×740 투명 그림이라 그대로 겹치면 맞는다 (spec.md 4.2).
+/** 트리 그림 한 장. 별(StarArt)을 뺀 모두가 600×740 투명 그림이라 그대로 겹치면 맞는다 (spec.md 4.2).
  *  스토리 이미지(html-to-image)가 읽을 수 있게 next/image 가 아니라 같은 주소의 <img> 로 바로 불러온다. */
 function Art({ file }: { file: string }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -45,8 +45,8 @@ function StarArt() {
   return (
     <span className="absolute inset-0 overflow-hidden">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/tree/star.webp" alt="" width={600} height={740} loading="eager" decoding="sync" draggable={false} className="absolute h-auto max-w-none"
-        style={{ width: pct(300, STAR.w), left: pct(-STAR.x, STAR.w), top: pct(-STAR.y, STAR.h) }} />
+      <img src="/tree/star.webp" alt="" width={600} height={830} loading="eager" decoding="sync" draggable={false} className="absolute h-auto max-w-none"
+        style={{ width: pct(300, STAR.w), left: pct(-STAR.x, STAR.w), top: 0 }} />
     </span>
   );
 }

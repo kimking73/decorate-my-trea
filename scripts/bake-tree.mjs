@@ -16,6 +16,7 @@ const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/M
 const CWEBP = process.env.CWEBP || "/opt/homebrew/bin/cwebp";
 
 // src: 원본 파일 / keep: 이 id 그룹만 남김 / drop: 이 id 그룹을 뺌 / red: 이 id 그룹(층)만 붉게
+// top: 위로 이만큼(원본 단위) 더 넓혀 굽는다. 별 후광이 대지 위에서 직선으로 잘리지 않게 (TreeScene STAR.y 와 같은 값)
 // 트리는 별만 뺀다 (별은 눈에 묻히지 않게 star.webp로 맨 위에 겹친다)
 const JOBS = [
   ...["green", "beige", "cream", "gray"].map((c) => ({ name: `tree-${c}`, src: `tree-${c}.svg`, drop: "star", q: 88 })),
@@ -24,7 +25,7 @@ const JOBS = [
   { name: "snow-2", src: "lv2.svg", keep: "snow-light", q: 85 },
   { name: "snow-3", src: "lv3.svg", keep: "snow-medium", q: 85 },
   { name: "snow-4", src: "lv4.svg", keep: "snow-heavy", q: 85 },
-  { name: "star", src: "star.svg", keep: "star", q: 88 },
+  { name: "star", src: "star.svg", keep: "star", top: 45, q: 88, alphaQ: 100 },
 ];
 
 // 밝기(초록 층은 약 0.35~0.46) → 포스텍 레드 3단(#a50d26 → #c8102e → #d93a52) 근처로 편다
@@ -50,6 +51,7 @@ function pageHtml(job) {
           for (const sib of [...el.parentNode.children]) if (sib !== el && sib.tagName !== "defs") sib.remove();
         }
       }
+      if (job.top) svg.setAttribute("viewBox", `0 ${-job.top} 300 ${370 + job.top}`);
       if (job.red) find(job.red).style.filter = "url(#bake-red)";
     } catch (e) {
       // 실패한 그림이 조용히 저장되지 않게 표시한다 (아래에서 DOM으로 확인)
@@ -58,7 +60,7 @@ function pageHtml(job) {
     }
     document.documentElement.dataset.bake = "ok";
   }).toString()})(${JSON.stringify(job)});`;
-  return `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}body>svg:first-of-type{display:block;width:300px;height:370px;overflow:hidden}</style>
+  return `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}body>svg:first-of-type{display:block;width:300px;height:${370 + (job.top ?? 0)}px;overflow:hidden}</style>
 <body>${svg}${job.red ? RED_FILTER : ""}<script>${edit}</script>`;
 }
 
@@ -78,7 +80,7 @@ if (unknown.length) {
 
 const tmp = mkdtempSync(join(tmpdir(), "bake-tree-"));
 try {
-  // 창은 넉넉히 잡고(헤드리스 최소 창 크기 때문) 왼쪽 위 600×740만 cwebp로 자른다
+  // 창은 넉넉히 잡고(헤드리스 최소 창 크기 때문) 왼쪽 위 600×740(별은 600×830)만 cwebp로 자른다
   const chrome = (...args) =>
     execFileSync(
       CHROME,
@@ -95,7 +97,7 @@ try {
     const state = chrome("--dump-dom", url).match(/data-bake="([^"]*)"/)?.[1];
     if (state !== "ok") throw new Error(`${job.name}: ${state ?? "페이지 스크립트가 돌지 않았어요"}`);
     chrome(`--screenshot=${png}`, url);
-    execFileSync(CWEBP, ["-quiet", "-crop", "0", "0", "600", "740", "-q", String(job.q), "-alpha_q", "90", "-m", "6", "-sharp_yuv", png, "-o", out]);
+    execFileSync(CWEBP, ["-quiet", "-crop", "0", "0", "600", String(740 + 2 * (job.top ?? 0)), "-q", String(job.q), "-alpha_q", String(job.alphaQ ?? 90), "-m", "6", "-sharp_yuv", png, "-o", out]);
     console.log(`${job.name}.webp  ${(statSync(out).size / 1024).toFixed(1)}KB`);
   }
 } finally {
