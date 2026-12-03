@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { IN_APP } from "@/components/InAppNotice";
+import { kakaoEnabled, loadKakao, shareKakao } from "@/lib/kakao";
 import { canShareFile, COPY_FAILED_MESSAGE, copyLink, makeStoryImage, shareFile, shareLink, type StoryImage } from "@/lib/share";
 
 const MAKING = "이미지 만드는 중…";
@@ -22,7 +23,8 @@ function trapTab(e: ReactKeyboardEvent<HTMLDivElement>) {
 /**
  * 내 트리 아래: [스토리용 이미지 저장] [공유하기] 나란히, 공유하기는 아래에서 올라오는 공유 창
  * (링크 복사 · 카카오톡 · 인스타그램 DM) — spec.md 3장 "내 트리 아래", F12.
- * 카카오톡·인스타 DM은 앱 연동 없이 휴대폰 공유 시트로 넘기고, 없으면 링크를 복사해 붙여넣기를 안내한다.
+ * 카카오톡은 키가 있으면 카카오 SDK 카드 공유(C11), 없거나 실패하면 인스타 DM처럼 휴대폰 공유 시트로 넘긴다.
+ * 공유 시트도 없으면 링크를 복사해 붙여넣기를 안내한다.
  * story(StoryCard)는 저장할 때만 화면 밖에 그려서 찍는다 (C7). 없으면 저장 버튼이 없다.
  */
 export default function ShareButtons({ url, title, story, paused }: {
@@ -70,6 +72,15 @@ export default function ShareButtons({ url, title, story, paused }: {
     shareBtnRef.current?.focus();
   }
 
+  // 누른 뒤에 SDK를 받으면 팝업이 막힐 수 있어 공유 창을 열 때 미리 받는다 (C11)
+  const [kakaoReady, setKakaoReady] = useState(kakaoEnabled);
+  useEffect(() => {
+    if (!open || !kakaoEnabled) return;
+    let on = true;
+    loadKakao().then((ok) => { if (on) setKakaoReady(ok); });
+    return () => { on = false; };
+  }, [open]);
+
   async function pick(target: Target) {
     close();
     if (target === "copy") {
@@ -77,6 +88,8 @@ export default function ShareButtons({ url, title, story, paused }: {
       say(r === "copied" ? "링크를 복사했어요! 🔗" : COPY_FAILED_MESSAGE);
       return;
     }
+    // 이 앞에 다른 await 를 두지 않는다 (팝업 막힘). true 여도 카카오톡이 실제로 열렸는지는 알 수 없어 다른 방법을 알려 준다
+    if (target === "kakao" && (await shareKakao(url))) return say("카카오톡이 열리지 않으면 링크 복사를 써 주세요");
     const app = target === "kakao" ? "카카오톡" : "인스타그램 DM";
     // 휴대폰 공유 시트에서 그 앱을 고르면 된다 (앱 연동 불필요). 시트가 없으면 복사 후 붙여넣기 안내
     const r = await shareLink(url, title);
@@ -151,7 +164,7 @@ export default function ShareButtons({ url, title, story, paused }: {
                 <span className="text-2xl" aria-hidden>📷</span>인스타 DM
               </button>
             </div>
-            <p className="mt-3 text-center text-xs text-slate-500">카카오톡·인스타는 휴대폰 공유 화면에서 앱을 골라 주세요</p>
+            <p className="mt-3 text-center text-xs text-slate-500">{kakaoReady ? "인스타는" : "카카오톡·인스타는"} 휴대폰 공유 화면에서 앱을 골라 주세요</p>
             <button type="button" className="btn btn-light mt-3 w-full !bg-slate-100" onClick={close}>닫기</button>
           </div>
         </div>
