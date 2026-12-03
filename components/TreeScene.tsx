@@ -25,11 +25,10 @@ export const SLOTS_PER_PAGE = SLOTS.length;
 const BULBS = (BULB_POS as [number, number][]).slice(0, TOTAL_BULBS);
 // 켜지는 순서 (12/7부터 하루 1~2개, lib/season.ts) — 트리 전체에 흩어지도록 (7 과 24 는 서로소)
 const LIGHT_ORDER = Array.from({ length: TOTAL_BULBS }, (_, j) => (j * 7) % TOTAL_BULBS);
-// 무지개(12/25~) 색. 평소 켜진 전구는 원본 그림의 노란빛, 꺼진 전구는 원본의 회갈색
-const BULB_COLORS = ["#ffd84d", "#ff5a6e", "#5ab0ff", "#7dff9a"];
+// 켜진 전구는 원본 그림의 노란빛, 꺼진 전구는 원본의 회갈색
 const BULB_WARM = "#f6ce52";
 const BULB_OFF = "#9f9985";
-// 전구가 놓이는 세로 구간(viewBox y). 전구 묶음 레이어를 이 띠 크기로만 만들어 무지개 때 겹치는 레이어 4장의 메모리를 줄인다.
+// 전구가 놓이는 세로 구간(viewBox y). 전구 묶음 레이어를 이 띠 크기로만 만든다.
 const BAND_TOP = 90;
 const BAND_H = 205;
 // 맨 위 별의 가운데 (star.webp, viewBox 단위). 별 버튼과 반짝임의 기준점
@@ -107,7 +106,6 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
   const stage = stageOf(season);
   const lit = new Set(LIGHT_ORDER.slice(0, season.bulbsOn));
   const allOn = chase || season.revealed;
-  const rainbow = season.revealed && !chase;
   const starGlow = season.revealed || season.daysLeft <= 7 || chase;
 
 
@@ -154,33 +152,29 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
       {stage >= 2 && <Layer src={`snow-${stage - 1}.webp`} />}
       <Layer src="garland.svg" />
 
-      {/* 전구. SVG 필터(feGaussianBlur) 대신 HTML + box-shadow 라서 깜빡임(opacity)은 합성 단계에서만 처리된다.
-          무지개(12/25~)는 색을 한 칸씩 민 전구 묶음 4장을 겹쳐 놓고 opacity 로 번갈아 보여 준다 — 색(color)을
-          직접 애니메이션하면 매 프레임 메인 스레드에서 다시 그려야 한다 (C2 측정). */}
-      {(rainbow ? [0, 1, 2, 3] : [0]).map((k) => (
-        <div
-          key={rainbow ? `r${k}` : "b"}
-          className={`pointer-events-none absolute inset-x-0 ${rainbow ? "bulbs-rainbow" : ""}`}
-          style={{ top: `${(BAND_TOP / 370) * 100}%`, height: `${(BAND_H / 370) * 100}%`, animationDelay: rainbow ? `${k * 0.75 - 3}s` : undefined }}
-          aria-hidden
-        >
-          {BULBS.map(([x, y], i) => {
-            const on = allOn || lit.has(i);
-            return (
-              <span
-                key={i}
-                className={`bulb ${on ? `bulb-lit ${chase ? "bulb-chase" : rainbow ? "" : "bulb-on"}` : ""}`}
-                style={{
-                  left: `${(x / 300) * 100}%`, top: `${((y - BAND_TOP) / BAND_H) * 100}%`,
-                  width: `${((on ? 7.6 : 6.4) / 300) * 100}%`,
-                  color: on ? (rainbow ? BULB_COLORS[(i + k) % BULB_COLORS.length] : BULB_WARM) : BULB_OFF,
-                  animationDelay: on && !rainbow ? (chase ? `${i * 0.06}s` : `${(i % 6) * 0.35}s`) : undefined,
-                }}
-              />
-            );
-          })}
-        </div>
-      ))}
+      {/* 전구. SVG 필터(feGaussianBlur) 대신 HTML + box-shadow 라서 깜빡임(opacity)은 합성 단계에서만 처리된다 (C2 측정).
+          12/24에 24개가 다 켜지고, 12/25 이후에도 같은 노란 전구 그대로 둔다 */}
+      <div
+        className="pointer-events-none absolute inset-x-0"
+        style={{ top: `${(BAND_TOP / 370) * 100}%`, height: `${(BAND_H / 370) * 100}%` }}
+        aria-hidden
+      >
+        {BULBS.map(([x, y], i) => {
+          const on = allOn || lit.has(i);
+          return (
+            <span
+              key={i}
+              className={`bulb ${on ? `bulb-lit ${chase ? "bulb-chase" : "bulb-on"}` : ""}`}
+              style={{
+                left: `${(x / 300) * 100}%`, top: `${((y - BAND_TOP) / BAND_H) * 100}%`,
+                width: `${((on ? 7.6 : 6.4) / 300) * 100}%`,
+                color: on ? BULB_WARM : BULB_OFF,
+                animationDelay: on ? (chase ? `${i * 0.06}s` : `${(i % 6) * 0.35}s`) : undefined,
+              }}
+            />
+          );
+        })}
+      </div>
 
       {/* 선물 (lv3 1개 · lv4 2개) — 별·장식보다 아래 */}
       {stage >= 3 && <Layer key={`gift${stage}`} src={`gift-${stage - 2}.webp`} className="pop-in" style={{ transformOrigin: "50% 92%" }} />}
