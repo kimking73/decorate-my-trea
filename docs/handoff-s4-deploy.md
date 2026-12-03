@@ -10,10 +10,8 @@
 키와 솔트 값은 문서·채팅·커밋에 적지 않습니다.
 
 ## 1. 먼저 정할 것 (팀)
-- [ ] 도메인 이름과 구매자 (구매하기로 결정, 2026-12-03)
-- [ ] 대표 주소 하나: `example.com` 또는 `www.example.com`. 다른 쪽은 대표 주소로 리디렉션합니다.
-
-아래의 `<도메인>`은 모두 대표 주소입니다.
+- [x] 도메인: `postechtree.com` (가비아에서 구매 완료, 2026-12-04)
+- [x] 대표 주소: `https://postechtree.com` (`www` 없음). `www.postechtree.com`은 대표 주소로 리디렉션합니다.
 
 ## 2. 운영 DB 마이그레이션
 Supabase SQL Editor에서 합니다.
@@ -59,13 +57,14 @@ select m as migration, case when ok then 'OK' else '빠짐' end as status from (
 
 ## 3. Vercel 프로젝트와 도메인
 - [ ] Settings → Git: `kimking73/decorate-my-trea`가 연결되어 있고 Production 브랜치가 `main`인지 확인합니다. 연결되어 있지 않으면 PR Preview도 생기지 않습니다.
-- [ ] Settings → Domains: `<도메인>`을 추가하고, 화면에 나오는 DNS 레코드를 구매처에 그대로 넣습니다.
+- [ ] Settings → Domains: `postechtree.com`과 `www.postechtree.com`을 추가하고, `www`는 `postechtree.com`으로 리디렉션하게 설정합니다.
+- [ ] Vercel 화면에 나오는 DNS 레코드를 가비아 계정 주인에게 전달합니다. 가비아 DNS 관리에서 `@`와 `www`에 **화면에 나온 값 그대로** 넣고, 같은 호스트의 기존 주차·포워딩 레코드는 지웁니다. 네임서버는 가비아 기본값을 유지합니다.
 - [ ] 도메인이 연결되고 HTTPS로 열리는지 확인합니다 (이때는 아직 데모 모드).
-- [ ] 7번 확인까지 끝나면 `decorate-my-trea-demo.vercel.app`을 `<도메인>`으로 리디렉션합니다. 주소가 둘이면 로그인 상태가 주소마다 따로 생깁니다.
+- [ ] 7번 확인까지 끝나면 `decorate-my-trea-demo.vercel.app`을 `postechtree.com`으로 리디렉션합니다. 주소가 둘이면 로그인 상태가 주소마다 따로 생깁니다.
 
 ## 4. Supabase 로그인 설정
-- [ ] Authentication → URL Configuration → Site URL: `https://<도메인>`
-- [ ] 같은 화면의 Redirect URLs에 `https://<도메인>/**` 추가. 앱이 `/auth/callback?next=…`처럼 검색어가 붙은 주소를 보내므로 `**`를 씁니다.
+- [ ] Authentication → URL Configuration → Site URL: `https://postechtree.com`
+- [ ] 같은 화면의 Redirect URLs에 `https://postechtree.com/**` 추가. 앱이 `/auth/callback?next=…`처럼 검색어가 붙은 주소를 보내므로 `**`를 씁니다.
 - [ ] 로컬 개발용 주소(`http://localhost:3000/**`)가 있으면 그대로 둡니다.
 - [ ] 카카오·구글 콘솔의 콜백은 `https://<project>.supabase.co/auth/v1/callback`이라 도메인이 바뀌어도 고칠 필요가 없습니다. 값이 맞는지만 확인합니다.
 - [ ] 구글 OAuth 동의 화면이 "테스트" 상태면 등록한 테스트 사용자만 로그인됩니다. 공개 상태인지 확인합니다.
@@ -79,7 +78,7 @@ Settings → Environment Variables에서 **Production만** 체크합니다. Prev
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon 키 |
 | `SUPABASE_SERVICE_ROLE_KEY` | service role 키. **서버 전용** — 이름 앞에 `NEXT_PUBLIC_`을 붙이지 않습니다 |
 | `IP_HASH_SALT` | `openssl rand -hex 32` 결과. 오픈한 뒤에는 바꾸지 않습니다 (작성 제한 기록이 끊김) |
-| `NEXT_PUBLIC_SITE_URL` | `https://<도메인>` (끝에 `/` 없이) |
+| `NEXT_PUBLIC_SITE_URL` | `https://postechtree.com` (끝에 `/` 없이) |
 
 - [ ] 위 5개를 넣었습니다.
 - [ ] `NEXT_PUBLIC_ENABLE_EMAIL_LOGIN`(테스트용)과 `DEMO_REVEAL_FAILURES`(데모용)는 넣지 않았습니다.
@@ -92,19 +91,19 @@ Settings → Environment Variables에서 **Production만** 체크합니다. Prev
 
 ## 7. 전환 확인
 ```bash
-B=https://<도메인>
+B=https://postechtree.com
 for p in / /login /professors; do curl -s -o /dev/null -w "$p %{http_code}\n" "$B$p"; done   # 모두 200
 curl -s "$B/login" | grep -q "데모 모드" && echo "아직 데모" || echo "데모 안내 없음"           # 데모 안내 없음
 ```
 "데모 안내 없음"은 위에서 `/login`이 200일 때만 의미가 있습니다.
 
 사람이 확인할 것 (휴대폰, 인스타·카톡 인앱 브라우저 포함):
-- [ ] 카카오 로그인, 구글 로그인이 각각 되고 `<도메인>`으로 돌아옵니다.
+- [ ] 카카오 로그인, 구글 로그인이 각각 되고 `postechtree.com`으로 돌아옵니다.
 - [ ] 트리를 만들고 색·테마를 저장합니다.
 - [ ] 다른 브라우저(로그인 안 함)에서 그 트리에 편지를 답니다.
 - [ ] 주인 화면에서 12/25 전에는 편지 본문이 열리지 않습니다.
-- [ ] 공유 링크가 `https://<도메인>/t/…`로 복사됩니다.
-- [ ] 만든 트리 주소의 링크 미리보기(`og:url`)가 `<도메인>`입니다: `curl -s "$B/t/<slug>" | grep -o '<meta property="og:url"[^>]*>'`
+- [ ] 공유 링크가 `https://postechtree.com/t/…`로 복사됩니다.
+- [ ] 만든 트리 주소의 링크 미리보기(`og:url`)가 `postechtree.com`입니다: `curl -s "$B/t/<slug>" | grep -o '<meta property="og:url"[^>]*>'`
 - [ ] 홈의 트리·편지 숫자가 맞습니다. 편지를 달았는데 0이면 `0010`을 확인합니다 (최대 60초 캐시).
 - [ ] 관리자 계정으로 `/admin`이 열리고, 교수님 트리 열람 링크가 만들어집니다 (`0005`).
 - [ ] Vercel Logs에 `IP_HASH_SALT 가 설정되지 않음`, `createAdminClient` 오류가 없습니다.
@@ -123,10 +122,10 @@ curl -s "$B/login" | grep -q "데모 모드" && echo "아직 데모" || echo "�
 고치고 다시 배포하는 것이 기본입니다. 이전 배포로 되돌리면 **데모 모드**가 되어 사용자의 트리가 보이지 않으므로, 공지 전에만 씁니다.
 
 ## 9. (선택) 카카오톡 공유 (C11)
-- [ ] Kakao Developers의 앱 설정에 웹 도메인 `https://<도메인>`을 등록합니다. `NEXT_PUBLIC_KAKAO_JS_KEY`는 C11 코드가 들어갈 때 넣습니다.
+- [ ] Kakao Developers의 앱 설정에 웹 도메인 `https://postechtree.com`을 등록합니다. `NEXT_PUBLIC_KAKAO_JS_KEY`는 C11 코드가 들어갈 때 넣습니다.
 
 ## 10. 끝나면
 - [ ] 타임라인에서 S4 완료 체크 → `plan.md` 동기화
-- [ ] `spec.md` 6장의 도메인 항목을 "결정됨"으로 옮기고 주소를 적기
+- [ ] `spec.md` 1.1 도메인 행의 "Vercel 연결 전"을 지우기
 - [ ] `docs/handoff-client.md`·`docs/qa-c2-device.md`의 데모 주소를 Preview 주소 안내로 바꾸기
 - [ ] 팀에 새 주소 공유. S4를 기다리던 작업: **S7** 관리자·교수님 트리, **S18** 부하 테스트, **C11** 카카오톡 공유, **T3** 베타 테스트
