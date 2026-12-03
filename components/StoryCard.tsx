@@ -1,5 +1,5 @@
 import TreeScene, { type SceneOrnament, type SceneSeason } from "@/components/TreeScene";
-import { SITE_NAME, SITE_URL, themeOf } from "@/lib/constants";
+import { artTheme, SITE_NAME, SITE_URL } from "@/lib/constants";
 import { TOTAL_BULBS } from "@/lib/season";
 
 type Props = {
@@ -28,12 +28,12 @@ function titleUnits(title: string) {
 }
 
 /**
- * 인스타 스토리용 이미지 (C7, 360×640 → pixelRatio 3 이면 1080×1920). 배치는 docs/d9/README.md.
+ * 인스타 스토리용 이미지 (C7, 360×640 을 3배로 찍어 1080×1920). 배치는 docs/d9/README.md.
  * 요소마다 세로 자리를 고정해 제목이 두 줄이 되거나 글꼴이 바뀌어도 트리가 밀리지 않는다.
  * 꼭 보일 글은 인스타 화면 UI가 덮지 않는 y 64~544 안에 둔다. ShareButtons 가 저장할 때만 화면 밖에 그린다.
  */
 export default function StoryCard({ title, theme, treeColor, ornaments, count, season }: Props) {
-  const th = themeOf(theme);
+  const th = artTheme(theme); // 트리 화면 배경과 같게 (예전 테마는 artAs)
   const units = titleUnits(title);
   const titleStyle = units <= 11
     ? { fontSize: 30, lineHeight: "36px" }

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import TreeScene, { SLOTS_PER_PAGE, themeBackground, type SceneOrnament, type SceneSeason } from "@/components/TreeScene";
 import LetterModal, { preloadLetterArt, type Letter } from "@/components/LetterModal";
 import ShareButtons from "@/components/ShareButtons";
+import StoryCard from "@/components/StoryCard";
 import Countdown from "@/components/Countdown";
 import Snow from "@/components/Snow";
 import { createClient } from "@/lib/supabase/client";
@@ -69,7 +70,6 @@ export default function TreeView(p: Props) {
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const captureRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [crying, setCrying] = useState(p.egg === "cry");
   useEffect(() => {
@@ -207,7 +207,7 @@ export default function TreeView(p: Props) {
           </>
         )}
 
-        <div ref={captureRef} className="flex w-full flex-col items-center rounded-3xl px-2 pb-2 pt-3" style={themeBackground(p.tree.theme)}>
+        <div className="flex w-full flex-col items-center rounded-3xl px-2 pb-2 pt-3" style={themeBackground(p.tree.theme)}>
           <h1 ref={headingRef} tabIndex={-1} className="font-display text-center text-[26px] leading-tight outline-none">
             {isSpecial && <span className="mr-1" aria-hidden>{p.tree.kind === "professor" ? "👨‍🏫" : "✨"}</span>}
             {p.tree.title}
@@ -297,7 +297,20 @@ export default function TreeView(p: Props) {
               {/* 내 트리 아래 (spec.md 3장, F12): 수정하기 → [이미지 저장 | 공유하기] → 안내 → 작은 메뉴 */}
               {/* /me/style 은 내 일반 트리를 고친다 → 관리자가 만든 교수님·특별 트리에서는 보이지 않게 */}
               {!isSpecial && <Link href="/me/style" className="btn btn-ghost w-full"><span aria-hidden>✏️</span> 내 트리 수정하기</Link>}
-              <ShareButtons url={p.shareUrl} title={p.tree.title} captureRef={captureRef} />
+              <ShareButtons
+                url={p.shareUrl}
+                title={p.tree.title}
+                story={
+                  <StoryCard
+                    title={p.tree.title}
+                    theme={p.tree.theme}
+                    treeColor={p.tree.tree_color}
+                    ornaments={base.slice(page * SLOTS_PER_PAGE, (page + 1) * SLOTS_PER_PAGE)}
+                    count={count}
+                    season={p.season}
+                  />
+                }
+              />
               {!revealed && (
                 <p className="text-center text-sm opacity-90">
                   편지는 <b>12월 25일 0시</b>에 열려요. 친구들에게 트리를 공유해보세요!
