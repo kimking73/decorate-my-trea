@@ -36,11 +36,12 @@ const BAND_H = 205;
 const STAR_X = 153;
 const STAR_Y = 42;
 
-/** 날짜 → 그림 단계 lv1~4 (spec.md 4.2 시점 표) */
+/** 날짜 → 그림 단계 lv1~4 (spec.md 4.2 시점 표). 12/7 배포에 맞춰 첫 화면이 lv1이고 12/25에 lv4가 된다 */
 function stageOf(season: SceneSeason): 1 | 2 | 3 | 4 {
   if (season.revealed) return 4;
-  if (season.bulbsOn === 0) return 1;
-  return season.daysLeft <= 7 ? 3 : 2;
+  if (season.daysLeft <= 7) return 3; // D-7 ~ D-1 (12/18 ~ 12/24), 별이 빛나기 시작하는 날과 같다
+  if (season.daysLeft <= 12) return 2; // D-12 ~ D-8 (12/13 ~ 12/17)
+  return 1; // ~ D-13 (~ 12/12)
 }
 
 /**

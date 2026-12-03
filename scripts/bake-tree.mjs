@@ -6,7 +6,7 @@
 //   눈 입체감 필터(snow-3d)·별 그림자 같은 SVG 필터가 여기서 같이 구워져 화면에서는 필터를 그리지 않는다 (C2).
 // - 파일마다 SVG를 따로 그리므로 원본끼리 id(tier-*, star, snow-3d …)가 겹쳐도 상관없다. 인라인으로 넣지 않는다.
 // - 그림 속 전구 31개(lv*의 레이어 6·7·8)는 굽지 않는다. 전구는 bulbs.json 24개 위치에 코드가 그린다.
-// - 트리 파일의 바닥 눈(1. snow-light·레이어 24)과 별은 트리에서 빼고 따로 굽는다 (12/1 이전에 눈이 보이지 않게, 별은 맨 위 레이어로).
+// - 트리 파일의 바닥 눈(1. snow-light·레이어 24)과 별은 트리에서 빼고 따로 굽는다 (lv1에서 눈이 보이지 않게, 별은 맨 위 레이어로).
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
