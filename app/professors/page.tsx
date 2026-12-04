@@ -5,7 +5,10 @@ import { getProfessors, getUser } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "교수님께 마음 전하기 · 포스텍 트리" };
+export const metadata = {
+  title: "교수님께 마음 전하기 · 포스텍 트리",
+  description: "교수님 트리에 익명 감사 편지를 남겨요. 편지는 12월 25일 0시에 교수님께 전해져요.",
+};
 
 // 교수님께 마음 전하기 (spec.md 3장 "학생 → 교수님", 4.6). 로그인 없이 볼 수 있고 하트만 로그인 필요
 export default async function ProfessorsPage() {
