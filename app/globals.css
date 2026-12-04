@@ -59,10 +59,8 @@ body {
 @keyframes pop-in { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .pop-in { animation: pop-in .45s cubic-bezier(.34,1.56,.64,1) both; }
 
-/* 빛나는 별: 약한 빛은 고정, 강한 빛 복사본(.twinkle-glow)의 opacity 만 움직인다 → 합성 단계에서 처리 (C2) */
 .twinkle { display: block; filter: drop-shadow(0 0 4px #ffe680); }
 @keyframes twinkle { 0%,100% { opacity: 0; } 50% { opacity: 1; } }
-.twinkle-glow { position: absolute; inset: 0; pointer-events: none; filter: drop-shadow(0 0 14px #ffd000); animation: twinkle 2s ease-in-out infinite; }
 /* 트리 그림의 빛나는 별 (star-glow.webp, 빛은 구워 넣음) — opacity 만 움직인다 */
 .star-glow-layer { animation: twinkle 2s ease-in-out infinite; }
 
@@ -121,7 +119,7 @@ body {
   .ornament-sway, .bulb-on, .bulb-chase, .cry, .shake, .ponix-hop, .pop-in, .float-heart { animation: none; }
   .bulb-chase { opacity: 1; }
   .bulb-chase::after { animation: none; opacity: 0; }
-  .twinkle-glow, .star-glow-layer { animation: none; opacity: .5; }
+  .star-glow-layer { animation: none; opacity: .5; }
   .star-burst { animation: star-glow-k .55s ease-out; }
   .sleigh, .float-heart { display: none; }
 }
