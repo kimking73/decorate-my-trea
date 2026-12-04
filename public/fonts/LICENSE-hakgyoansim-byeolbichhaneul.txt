@@ -9,3 +9,4 @@
 이 폴더의 hakgyoansim-byeolbichhaneul-b.woff2 는 원본 "Hakgyoansim Byeolbichhaneul TTF B.ttf"(Version 1.00)에서
 KS X 1001 완성형 한글 2,350자 + 영문·숫자·기호만 남겨 WOFF2로 줄인 파일이다 (scripts/subset-font.py).
 이 파일을 따로 팔지 않는다.
+라이선스 전문(OFL 1.1)은 같은 폴더의 OFL-hakgyoansim-byeolbichhaneul.txt 에 있다 (OFL 2번 조건: 배포하는 사본에 라이선스 전문을 함께 둔다).
