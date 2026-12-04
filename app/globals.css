@@ -25,6 +25,8 @@ body {
   background: #0d1831;
   color: #fff;
   font-family: var(--font-sans);
+  /* Grandiflora One·별빛하늘은 굵기 하나뿐 — 브라우저가 굵게 흉내 내면 글자가 번진다 (spec.md 6장 글꼴) */
+  font-synthesis-weight: none;
   -webkit-tap-highlight-color: transparent;
 }
 

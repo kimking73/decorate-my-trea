@@ -136,7 +136,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                       정보 수정
                     </summary>
                     <div className="mt-2 rounded-xl border border-slate-200 bg-white p-3">
-                      <AdminEditForm tree={t} filter="" />
+                      <AdminEditForm tree={t} />
                     </div>
                   </details>
                 </div>

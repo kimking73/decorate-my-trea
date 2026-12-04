@@ -247,14 +247,9 @@ export async function saveTreeStyle(_: FormState, fd: FormData): Promise<FormSta
 }
 
 // ---------- 관리자: 허락 받은 교수님 트리 열기·닫기 (spec.md 4.6) ----------
-const LIST_FILTERS = ["all", "wait", "open"];
-
 export async function adminSetTreeOpen(fd: FormData) {
   const open = fd.get("open") === "1";
-  // 보던 필터(허락 대기·트리 열림)로 돌아간다 (spec.md 2.3)
-  const filterRaw = String(fd.get("filter") ?? "");
-  const filter = LIST_FILTERS.includes(filterRaw) ? filterRaw : "";
-  const back = (toast: string) => `/admin?tab=list${filter ? `&filter=${filter}` : ""}&toast=${toast}`;
+  const back = (toast: string) => `/admin?tab=list&toast=${toast}`;
   if (demoMode) redirect(back("demo"));
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -305,13 +300,10 @@ export async function adminUpdateSpecialTree(_: EditFormState, fd: FormData): Pr
   }
   const r = (data ?? {}) as { ok?: boolean; error?: string };
   if (r.ok !== true) return fail(UPDATE_ERRORS[r.error ?? ""] ?? UPDATE_FAILED);
-  // 보던 필터로 돌아간다 (adminSetTreeOpen 과 같음, spec.md 2.3)
-  const filterRaw = String(fd.get("filter") ?? "");
-  const filter = LIST_FILTERS.includes(filterRaw) ? filterRaw : "";
   revalidatePath("/admin");
   revalidatePath("/professors");
   revalidatePath("/");
-  redirect(`/admin?tab=list${filter ? `&filter=${filter}` : ""}&toast=updated`);
+  redirect("/admin?tab=list&toast=updated");
 }
 
 // ---------- 관리자: 교수님 비밀 열람 링크 (spec.md 4.6, T9) ----------
