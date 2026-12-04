@@ -12,23 +12,18 @@ const TOASTS: Record<string, string> = {
 const ROW = "flex min-h-12 w-full items-center justify-between px-4 text-left text-[15px]";
 
 /**
- * 내 트리(주인 화면) 맨 아래 관리 카드 (D7, spec.md 3장·5.1): 내 트리 수정하기(일반 트리만) · 관리자 페이지(관리자만) · 로그아웃.
- * TreeView의 ownerMenu로 넘긴다
+ * 내 트리(주인 화면) 맨 아래 관리 카드 (D7, spec.md 3장·5.1): 관리자 페이지(관리자만) · 로그아웃.
+ * 내 트리 수정하기는 위쪽 버튼 셋으로 옮겼다 (TreeView). TreeView의 ownerMenu로 넘긴다
  */
-export default function OwnerMenu({ isAdmin, demo, toast, canEdit }: {
+export default function OwnerMenu({ isAdmin, demo, toast }: {
   shareUrl?: string;
   isAdmin: boolean;
   demo: boolean;
   toast?: string;
-  /** /me/style 은 내 일반 트리를 고친다 → 관리자가 만든 교수님·특별 트리에서는 false */
-  canEdit: boolean;
 }) {
   return (
     <>
     <nav aria-label="내 트리 관리" className="mt-2 w-full divide-y divide-white/15 overflow-hidden rounded-2xl bg-black/20">
-      {canEdit && (
-        <Link href="/me/style" className={ROW}>내 트리 수정하기 <span aria-hidden className="opacity-70">›</span></Link>
-      )}
       {isAdmin && (
         <Link href="/admin" className={ROW}>관리자 페이지 <span aria-hidden className="opacity-70">›</span></Link>
       )}

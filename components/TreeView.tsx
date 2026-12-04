@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import TreeScene, { SLOTS_PER_PAGE, themeBackground, type SceneOrnament, type SceneSeason } from "@/components/TreeScene";
 import LetterModal, { type Letter } from "@/components/LetterModal";
 import ShareButtons from "@/components/ShareButtons";
+import LineIcon from "@/components/LineIcon";
 import Countdown from "@/components/Countdown";
 import Snow from "@/components/Snow";
 import { createClient } from "@/lib/supabase/client";
@@ -287,7 +288,11 @@ export default function TreeView(p: Props) {
             </>
           ) : p.isOwner ? (
             <>
-              {/* 내 트리 아래 (D7 추천안, spec.md 3장): 링크 공유하기 → 스토리 저장 → 공개 안내 한 줄 → 관리 카드(ownerMenu) */}
+              {/* 내 트리 아래 (spec.md 3장): 수정하기 → 링크 공유하기 → 스토리 저장 (같은 모양·아이콘) → 공개 안내 한 줄 → 관리 카드(ownerMenu) */}
+              {/* /me/style 은 내 일반 트리를 고친다 → 관리자가 만든 교수님·특별 트리에서는 보이지 않게 */}
+              {!isSpecial && (
+                <Link href="/me/style" className="btn btn-cream btn-lg btn-snow w-full"><LineIcon name="edit" />내 트리 수정하기</Link>
+              )}
               <ShareButtons url={p.shareUrl} title={p.tree.title} captureRef={captureRef} />
               <p className="text-center text-sm opacity-90">
                 {revealed ? "장식을 눌러 편지를 읽어 보세요 💌" : <>편지는 <span className="text-postech-orange">12월 25일 0시</span>에 열려요</>}

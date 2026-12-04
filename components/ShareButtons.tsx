@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
 import { COPY_FAILED_MESSAGE, copyLink, shareLink } from "@/lib/share";
+import LineIcon from "@/components/LineIcon";
 
 type Target = "copy" | "kakao" | "instagram";
 
@@ -86,10 +87,12 @@ export default function ShareButtons({ url, title, captureRef }: { url: string; 
       {/* D7: 내 트리 링크 공유하기(Red) 위, 스토리용 이미지 저장(크림) 아래 — 둘 다 눈 얹은 버튼 */}
       <div className="flex flex-col gap-3">
         <button ref={shareBtnRef} type="button" className="btn btn-primary btn-lg btn-snow w-full" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}>
-          내 트리 링크 공유하기
+          <LineIcon name="link" />내 트리 링크 공유하기
         </button>
         {captureRef && (
-          <button type="button" className="btn btn-cream btn-lg btn-snow w-full" onClick={saveImage}>스토리용 이미지 저장</button>
+          <button type="button" className="btn btn-cream btn-lg btn-snow w-full" onClick={saveImage}>
+            <LineIcon name="camera" />스토리용 이미지 저장
+          </button>
         )}
       </div>
       <p role="status" className={msg ? "pop-in text-center text-sm" : "sr-only"}>{msg ?? ""}</p>
