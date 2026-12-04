@@ -133,7 +133,7 @@ const CREATE_ERRORS: Record<string, string> = {
 const CREATE_FAILED = "트리를 만들지 못했어요. 잠시 후 다시 시도해 주세요.";
 
 export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promise<FormState> {
-  if (demoMode) return { error: "데모라 저장되지 않아요. 실서버에서는 허락 대기 트리로 만들어져요." };
+  if (demoMode) return { error: "데모라 저장되지 않아요. 실서버에서는 만들자마자 열린 트리가 돼요." };
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "로그인이 필요해요." };
@@ -143,7 +143,8 @@ export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promis
   const slugRaw = String(fd.get("slug") ?? "").trim().toLowerCase();
   const fixedSlug = /^[a-z0-9-]{4,40}$/.test(slugRaw) ? slugRaw : null;
 
-  // 0006 의 RPC 가 is_open = false(허락 대기)로 만들고, 만든 관리자를 트리 주인으로 둔다 (spec.md 3장·4.6).
+  // 0006 의 RPC 가 is_open = false 로 만들고, 만든 관리자를 트리 주인으로 둔다. 허락 받은 교수님만 만들기로 해서
+  // (spec.md 4.6, 2026-12-03) 만든 직후 admin_set_tree_open 으로 바로 연다 — DB 함수는 그대로 둔다.
   // 주소가 겹칠 때만(자동으로 만든 주소) 다른 주소로 다시 시도한다.
   for (let i = 0; i < 3; i++) {
     const { data, error } = await supabase.rpc("admin_create_special_tree", {
@@ -154,12 +155,17 @@ export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promis
       console.error("[actions] admin_create_special_tree", errorInfo(error));
       return { error: CREATE_FAILED };
     }
-    const r = (data ?? {}) as { ok?: boolean; error?: string };
+    const r = (data ?? {}) as { ok?: boolean; error?: string; id?: string };
     if (r.ok) {
+      // 열기만 실패하면 트리는 닫힌 채 남는다 → 목록에서 "다시 열기"로 열도록 알린다 (spec.md 2.3)
+      const { error: openError } = r.id
+        ? await supabase.rpc("admin_set_tree_open", { p_tree_id: r.id, p_open: true })
+        : { error: new Error("no id") };
+      if (openError) console.error("[actions] admin_set_tree_open after create", errorInfo(openError));
       revalidatePath("/admin");
       revalidatePath("/");
       revalidatePath("/professors");
-      redirect("/admin?tab=list&toast=created"); // 목록 탭에서 허락 대기로 보인다 (spec.md 2.3)
+      redirect(`/admin?tab=list&toast=${openError ? "created_closed" : "created"}`);
     }
     if (r.error !== "slug_taken" || fixedSlug) return { error: CREATE_ERRORS[r.error ?? ""] ?? CREATE_FAILED };
   }

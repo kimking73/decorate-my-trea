@@ -86,7 +86,7 @@ export default async function TreePage({ params, searchParams }: Params) {
       egg={egg}
       demo={demoMode}
       reader={reader}
-      ownerMenu={isOwner ? <OwnerMenu shareUrl={shareUrl} isAdmin={!!profile?.is_admin} demo={demoMode} toast={toast} /> : undefined}
+      ownerMenu={isOwner ? <OwnerMenu shareUrl={shareUrl} isAdmin={!!profile?.is_admin} demo={demoMode} toast={toast} canEdit={tree.kind === "user"} /> : undefined}
     />
   );
 }
