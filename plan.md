@@ -576,8 +576,8 @@
   - [x] 👤 Supabase 로그인 방법 점검 (안내서 4번): 카카오(이메일 없는 사용자 허용)·구글 켜짐, Callback URL 형태 확인 (2026-12-04)
   - [x] 👤 Vercel `postech-tree`(민준, 2026-12-04): 도메인 2개 추가(`www`는 307 리디렉션), `NEXT_PUBLIC_SITE_URL` = `https://postechtree.com`(Production), 재배포
   - [x] 👤 가비아 DNS: `@` A 레코드, `www` CNAME (2026-12-04). HTTPS 17:37 열림, `www` → `postechtree.com` 307, `/`·`/login`·`/professors` 200, 데모 안내 없음
-  - [ ] 👤 민준: `postech-tree`의 Git 연결을 포크 `J-Ion/decorate-my-trea`(main `a3e5156`, 11/26, 팀 main보다 23커밋 뒤)에서 팀 저장소 `kimking73/decorate-my-trea` main으로 바꾸기 — 지금 실서버는 C4·F11·F12·D3 색 등이 빠진 예전 코드
-  - [ ] 👤 민준: Supabase 변수 3개의 Preview 체크 빼기 (`spec.md` 1.1: 실서버 프로젝트 환경변수는 Production에만)
+  - [x] 👤 민준: `postech-tree`의 Git 연결을 포크 `J-Ion/decorate-my-trea`(main `a3e5156`, 11/26, 팀 main보다 23커밋 뒤)에서 팀 저장소 `kimking73/decorate-my-trea` main으로 바꾸기 — 지금 실서버는 C4·F11·F12·D3 색 등이 빠진 예전 코드 → 2026-12-05 확인: postechtree.com에 팀 main `dd02892`(#50, 12/04 17:39)까지 반영 (CSS·OG 이미지로 확인). 머지 뒤 자동 배포되는지는 다음 머지 때 확인
+  - [ ] 👤 민준: Supabase 변수 3개의 Preview 체크 빼기 (`spec.md` 1.1: 실서버 프로젝트 환경변수는 Production에만) — 민준 작업 완료 (2026-12-05), 화면으로는 아직 확인 못 함: 다음 PR Preview의 `/login`에 데모 안내가 나오는지 볼 것
   - [ ] 👤 안내서 6~7번: Preview 확인 → 전환 확인
 - [x] **F12 트리 만들 때 색·테마까지, 내 트리 아래 정리·공유 창** — 🖥 프론트엔드 · 2026-12-03. 타임라인에 F12로 추가하고 완료 체크해 주세요. 규칙은 `spec.md` 3장 "내 트리 아래", 2.3 `/create`·`/me/style`, 5.1.
   - 트리 만들기(`/create`)·수정하기(`/me/style`)를 한 화면(`TreeForm`)으로: 이름 → 배경 + 트리 색 4가지 짝 + 미리보기. 예전 조합은 새로 고르지 않으면 그대로 둔다. `TreeStyleForm.tsx` 삭제
