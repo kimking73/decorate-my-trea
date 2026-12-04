@@ -209,8 +209,8 @@ export default function TreeView(p: Props) {
               </p>
               <p className="mt-1 text-xs opacity-80">
                 {revealed ? "🎄 메리 크리스마스! 모든 전구가 켜졌어요"
-                  : p.season.started ? `💡 전구 ${p.season.bulbsOn}/${TOTAL_BULBS}개 켜짐 · 매일 하나씩 켜져요`
-                  : "💡 12월 1일부터 트리에 불이 하나씩 켜져요"}
+                  : p.season.started ? `💡 전구 ${p.season.bulbsOn}/${TOTAL_BULBS}개 켜짐 · 크리스마스까지 매일 켜져요`
+                  : "💡 12월 7일부터 트리에 불이 하나씩 켜져요"}
               </p>
             </>
           )}
@@ -294,9 +294,11 @@ export default function TreeView(p: Props) {
                 <Link href="/me/style" className="btn btn-cream btn-lg btn-snow w-full"><LineIcon name="edit" />내 트리 수정하기</Link>
               )}
               <ShareButtons url={p.shareUrl} title={p.tree.title} captureRef={captureRef} />
-              <p className="text-center text-sm opacity-90">
-                {revealed ? "장식을 눌러 편지를 읽어 보세요 💌" : <>편지는 <span className="text-postech-orange">12월 25일 0시</span>에 열려요</>}
-              </p>
+              {!(revealed && count === 0) && (
+                <p className="text-center text-sm opacity-90">
+                  {revealed ? "장식을 눌러 편지를 읽어 보세요 💌" : <>편지는 <span className="text-postech-orange">12월 25일 0시</span>에 열려요</>}
+                </p>
+              )}
               {p.ownerMenu}
             </>
           ) : (
