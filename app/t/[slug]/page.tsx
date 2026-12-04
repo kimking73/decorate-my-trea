@@ -4,19 +4,11 @@ import OwnerMenu from "@/components/OwnerMenu";
 import TreeView from "@/components/TreeView";
 import { demoMode, getIsRevealed, getLetters, getLettersByReadKey, getOrnaments, getProfile, getRevealAt, getTreeBySlug, getUser } from "@/lib/data";
 import { getSeason, parseForcedDday, TOTAL_BULBS } from "@/lib/season";
-import { SITE_NAME, SITE_URL } from "@/lib/constants";
+import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ slug: string }>; searchParams: Promise<{ added?: string; egg?: string; dday?: string; owner?: string; toast?: string; key?: string }> };
-
-/** 모든 트리가 같이 쓰는 링크 미리보기 이미지 (app/opengraph-image.png, D9 B안). metadataBase 기준 절대 주소가 된다 */
-const OG_IMAGE = {
-  url: "/opengraph-image.png",
-  width: 1200,
-  height: 630,
-  alt: "포스텍 트리 — 친구의 트리에 익명 편지를 달아 주세요. 12월 25일 0시, 모든 편지가 한꺼번에 열려요.",
-};
 
 /** 교수님 비밀 열람 링크의 키 (spec.md 4.6). 맞는지는 DB가 판단하고, 여기서는 모양만 거른다 */
 function readKeyParam(key: unknown) {
