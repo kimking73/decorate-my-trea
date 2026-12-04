@@ -575,7 +575,7 @@
   - [x] 👤 Supabase 로그인 설정 (안내서 4번 일부): Site URL `https://postechtree.com`, Redirect URLs에 `https://postechtree.com/**` 추가 (2026-12-04, `postech-tree.vercel.app/**`·`localhost:3000/**` 유지)
   - [x] 👤 Supabase 로그인 방법 점검 (안내서 4번): 카카오(이메일 없는 사용자 허용)·구글 켜짐, Callback URL 형태 확인 (2026-12-04)
   - [x] 👤 Vercel `postech-tree`(민준, 2026-12-04): 도메인 2개 추가(`www`는 307 리디렉션), `NEXT_PUBLIC_SITE_URL` = `https://postechtree.com`(Production), 재배포
-  - [ ] 👤 가비아 DNS: `@` A 레코드, `www` CNAME (값은 Vercel 화면 기준)
+  - [x] 👤 가비아 DNS: `@` A 레코드, `www` CNAME (2026-12-04). HTTPS 17:37 열림, `www` → `postechtree.com` 307, `/`·`/login`·`/professors` 200, 데모 안내 없음
   - [ ] 👤 민준: `postech-tree`의 Git 연결을 포크 `J-Ion/decorate-my-trea`(main `a3e5156`, 11/26, 팀 main보다 23커밋 뒤)에서 팀 저장소 `kimking73/decorate-my-trea` main으로 바꾸기 — 지금 실서버는 C4·F11·F12·D3 색 등이 빠진 예전 코드
   - [ ] 👤 민준: Supabase 변수 3개의 Preview 체크 빼기 (`spec.md` 1.1: 실서버 프로젝트 환경변수는 Production에만)
   - [ ] 👤 안내서 6~7번: Preview 확인 → 전환 확인
