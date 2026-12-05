@@ -143,8 +143,7 @@ export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promis
   const slugRaw = String(fd.get("slug") ?? "").trim().toLowerCase();
   const fixedSlug = /^[a-z0-9-]{4,40}$/.test(slugRaw) ? slugRaw : null;
 
-  // RPC 가 만든 관리자를 트리 주인으로 둔다. 허락 받은 교수님만 만들기로 해서 (spec.md 4.6, D7) 트리는 바로 열린다:
-  // 0012 를 적용한 DB 는 RPC 가 열린 채로 만들고, 아직인 DB 를 위해 만든 직후 admin_set_tree_open 으로 한 번 더 연다 (같은 값이면 바뀌는 것 없음).
+  // RPC(0012)가 열린 트리로 만들고, 만든 관리자를 트리 주인으로 둔다. 허락 받은 교수님만 만든다 (spec.md 4.6, D7).
   // 주소가 겹칠 때만(자동으로 만든 주소) 다른 주소로 다시 시도한다.
   for (let i = 0; i < 3; i++) {
     const { data, error } = await supabase.rpc("admin_create_special_tree", {
@@ -155,17 +154,12 @@ export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promis
       console.error("[actions] admin_create_special_tree", errorInfo(error));
       return { error: CREATE_FAILED };
     }
-    const r = (data ?? {}) as { ok?: boolean; error?: string; id?: string };
+    const r = (data ?? {}) as { ok?: boolean; error?: string };
     if (r.ok) {
-      // 열기만 실패하면 트리는 닫힌 채 남는다 → 목록에서 "다시 열기"로 열도록 알린다 (spec.md 2.3)
-      const { error: openError } = r.id
-        ? await supabase.rpc("admin_set_tree_open", { p_tree_id: r.id, p_open: true })
-        : { error: new Error("no id") };
-      if (openError) console.error("[actions] admin_set_tree_open after create", errorInfo(openError));
       revalidatePath("/admin");
       revalidatePath("/");
       revalidatePath("/professors");
-      redirect(`/admin?tab=list&toast=${openError ? "created_closed" : "created"}`);
+      redirect("/admin?tab=list&toast=created"); // 목록 탭 맨 위에 보인다 (spec.md 2.3)
     }
     if (r.error !== "slug_taken" || fixedSlug) return { error: CREATE_ERRORS[r.error ?? ""] ?? CREATE_FAILED };
   }

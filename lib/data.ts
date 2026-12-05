@@ -69,7 +69,7 @@ const DEMO_TREES: Tree[] = [
   },
   ...DEMO_PROFESSORS.filter((p) => p.is_open).map((p): Tree => ({
     id: p.id, owner_id: null, slug: p.slug, title: `${p.owner_name}께 드리는 트리`, owner_name: p.owner_name,
-    theme: "chalkboard", department: null, kind: "professor", is_open: true, tree_color: null,
+    theme: "chalkboard", department: p.department, kind: "professor", is_open: true, tree_color: null,
     description: "한 학기 동안 감사했습니다! 교수님께 익명으로 마음을 전해요.",
     created_at: new Date().toISOString(),
   })),
