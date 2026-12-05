@@ -21,7 +21,8 @@ const STORAGE_KEY = "postech-tree:reveal-refresh";
 export type RevealPhase = "idle" | "opening" | "failed";
 
 // path: 진행 중이던 트리 주소(pathname). 다른 화면·다른 트리에서는 이어받지 않는다 (spec.md 4.5)
-type Progress = { at: number; attempt: number; path: string };
+// skew: 서버 시각 - 폰 시각. 오류 화면(error.tsx)도 같은 보정으로 공개 시각을 판단한다
+type Progress = { at: number; attempt: number; path: string; skew?: number };
 
 const here = () => window.location.pathname;
 
@@ -70,11 +71,11 @@ export function useRevealRefresh(revealAt: string, revealed: boolean, maxJitterM
   const fire = useCallback(() => {
     const n = attemptRef.current + 1;
     attemptRef.current = n;
-    writeProgress({ at, attempt: n, path: here() });
+    writeProgress({ at, attempt: n, path: here(), skew });
     setSent(n);
     // 앞 요청이 끝날 때까지 pending이 true라, 다음 재시도는 그 뒤에 잡힌다 (요청이 겹치지 않음)
     startRefresh(() => router.refresh());
-  }, [at, router]);
+  }, [at, router, skew]);
 
   // 첫 요청 예약 (또는 브라우저 새로 고침으로 다시 열린 화면이면 이어받기)
   useEffect(() => {
@@ -168,6 +169,6 @@ const noSubscribe = () => () => {};
 function errorRecoveryPhase(): RevealPhase {
   const p = readProgress();
   // 다른 화면(예: /me/style)의 오류는 공개 재시도와 무관 → 원래 오류 화면
-  if (!p || p.path !== here() || Date.now() > p.at + LATE_WINDOW_MS) return "idle";
+  if (!p || p.path !== here() || Date.now() + (p.skew ?? 0) > p.at + LATE_WINDOW_MS) return "idle";
   return p.attempt >= MAX_ATTEMPTS ? "failed" : "opening";
 }

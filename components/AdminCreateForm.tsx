@@ -10,7 +10,9 @@ export default function AdminCreateForm() {
   const input = "min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-[15px] text-slate-900";
   const label = "text-sm font-bold";
   return (
-    <form action={action} className="flex flex-col gap-2">
+    // 실패할 때마다 보낸 값이 바뀌면 폼을 새로 그린다: <select>는 처음 그릴 때의 defaultValue로만 되돌아가서,
+    // key 없이는 action 뒤 폼 초기화가 테마·학과를 칠판·선택 안 함으로 되돌린다
+    <form key={JSON.stringify(state?.values ?? null)} action={action} className="flex flex-col gap-2">
       <input type="hidden" name="kind" value="professor" />
       {state?.error && (
         <div role="alert" className="rounded-xl border border-red-300 bg-red-50 px-3 py-2.5 text-sm text-red-700">{state.error}</div>

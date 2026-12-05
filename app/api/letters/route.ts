@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
   }
 
   // 검증 → 해시 → submit_letter() 1회 (트리 확인·작성 제한·저장을 DB 한 트랜잭션에서)
-  const { data, error } = await admin.rpc("submit_letter", {
+  const args = {
     p_tree_id: treeId,
     p_ornament_type: ornamentType,
     p_nickname: nickname,
@@ -111,8 +111,14 @@ export async function POST(req: NextRequest) {
     p_is_confession: isConfession,
     p_ip_hash: hash(salt, ip),
     p_client_hash: hash(salt, anonId),
-    p_letter_id: letterId,
-  });
+  };
+  let { data, error } = await admin.rpc("submit_letter", letterId ? { ...args, p_letter_id: letterId } : args);
+  // 0013 이 적용되기 전 DB 에는 p_letter_id 인자가 없다 (PGRST202: 맞는 함수 없음).
+  // 배포가 마이그레이션보다 먼저 나가도 편지 쓰기가 멈추지 않게 예전 방식으로 한 번 더 부른다 (중복 방지만 빠짐)
+  if (error?.code === "PGRST202" && letterId) {
+    console.error("[letters] submit_letter(p_letter_id) 없음 — 운영 DB 에 0013 을 적용하세요");
+    ({ data, error } = await admin.rpc("submit_letter", args));
+  }
 
   if (error) {
     // details 는 남기지 않는다: 제약 위반이면 행 전체(닉네임·편지 본문·ip_hash)가 담긴다
