@@ -33,7 +33,7 @@ function reducedMotion() {
 // 응답 코드별 오류 제목 (spec.md 3장 5). 본문은 서버 문구를 그대로 쓴다 — 응답 형식(5.2)은 그대로
 function errorTitle(status: number, code?: unknown) {
   if (status === 400 && code === "invalid_ornament") return "고를 수 없는 장식이에요"; // 선택지에서 빠진 장식 (예전 화면)
-  if (status === 400) return "쓸 수 없는 말이 들어 있어요"; // 길이는 보내기 전에 검사하므로 나머지 400은 대부분 금칙어
+  if (status === 400) return "쓸 수 없는 말이 들어 있어요"; // 길이는 보내기 전에 검사(submit)하므로 나머지 400은 대부분 금칙어
   if (status === 404) return "트리를 찾을 수 없어요";
   if (status === 429) return "잠시만 쉬었다 써 주세요";
   return "편지를 달지 못했어요";
@@ -70,6 +70,7 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const sent = useRef(false);
+  const letterId = useRef<string | undefined>(undefined); // 다시 보내도 같은 값: 응답만 잃은 편지가 두 장 달리지 않게
   const firstStep = useRef(true);
 
   const egged = findKeywordEgg(content);
@@ -141,14 +142,18 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
 
   async function submit() {
     setError(null);
-    if (!content.trim()) return setError({ title: "편지를 써 주세요", body: "한 글자 이상 써야 트리에 달 수 있어요." });
+    const length = content.trim().length; // 서버(route.ts)와 같은 셈법
+    if (!length) return setError({ title: "편지를 써 주세요", body: "한 글자 이상 써야 트리에 달 수 있어요." });
+    // 한글 입력 중에는 maxLength 를 한 글자 넘길 수 있다
+    if (length > 1000) return setError({ title: "편지가 너무 길어요", body: `${length - 1000}자를 줄여 주세요.` });
+    letterId.current ??= crypto.randomUUID?.();
     setSending(true);
     let res: Response;
     try {
       res = await fetch("/api/letters", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ treeId: tree.id, ornamentType: ornament, nickname, content, isConfession: confession }),
+        body: JSON.stringify({ treeId: tree.id, ornamentType: ornament, nickname, content, isConfession: confession, letterId: letterId.current }),
       });
     } catch {
       setSending(false);
