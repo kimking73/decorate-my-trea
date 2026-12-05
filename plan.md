@@ -583,7 +583,7 @@
   - [x] DB `0014` (정책·함수 쿼리당 한 번, 통계 한 번에, 하트 집계 중단, 신고함 인덱스) · `scripts/test-rls.sql` 케이스
   - [x] OG 이미지 JPEG(730→148KB) · 장식·포닉스 SVG 메타데이터 제거(538→395KB, 픽셀 동일) · 안 쓰는 코드·파일 삭제(`screenshots/` 24MB 포함)
   - [ ] 👤 운영 DB에 `0014` 적용 (`0013` 다음, 앱 배포 전에)
-  - [ ] 👤 배포 뒤 확인: `curl -sI https://postechtree.com/` 의 `x-vercel-id`가 `::icn1-`로 끝나는지 (아니면 Vercel `postech-tree` → Settings → Functions → Region이 `iad1`로 고정돼 있는지 보고 `icn1`로) · `curl -sI https://postechtree.com/tree/tree-green.webp` 에 `max-age=86400`
+  - [ ] 👤 배포 뒤 확인: `curl -sI https://postechtree.com/` 의 `x-vercel-id`가 `::icn1-`로 끝나는지 (아니면 Vercel `postech-tree` → Settings → Functions → Region이 `iad1`로 고정돼 있는지 보고 `icn1`로) · `curl -sI https://postechtree.com/tree/tree-green.webp` 에 `max-age=3600`
   - [ ] 👤 카카오 공유 디버거에서 `https://postechtree.com` 캐시 지우기 (OG 이미지 주소가 `.jpg`로 바뀜)
 
 - [x] **S4 진행 상황 (2026-12-04, PR #53)** — 🛠 서버(민준). 2026-12-05 완료: 타임라인 S4 체크

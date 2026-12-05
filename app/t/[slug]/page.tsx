@@ -78,8 +78,12 @@ export default async function TreePage({ params, searchParams }: Params) {
     ownerReads ? getLetters(tree.id) : null,
     isOwner && user ? getProfile() : null,
   ]);
+  // 편지가 0통이면 get_ornaments 로 한 번 더 확인한다: 화면은 "공개됨"인데 DB(RLS is_revealed())는 아직이면
+  // (getIsRevealed 의 1분 기억·조회 실패 시 시계 판단, 예: 리허설에서 reveal_at 을 되돌린 직후) 편지가 비어 트리까지 텅 빈다
   const ornaments = fetchedOrnaments
-    ?? (ownerLetters ?? []).map(({ id, ornament_type, nickname, created_at }) => ({ id, ornament_type, nickname, created_at }));
+    ?? (ownerLetters?.length
+      ? ownerLetters.map(({ id, ornament_type, nickname, created_at }) => ({ id, ornament_type, nickname, created_at }))
+      : await getOrnaments(tree.id));
   const letters = reader ? (demoMode && !season.revealed ? null : keyLetters) : ownerLetters;
   const shareUrl = `${SITE_URL}/t/${tree.slug}`;
 

@@ -258,16 +258,18 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
 
 /**
  * 포닉스 (POSTECH 공식 캐릭터, D6 · spec.md 4.3). 평소엔 기본 포즈, 레드 트리인 동안 엄지척.
- * 두 그림 모두 512×512·발끝 맞춤이라 바꿔 끼워도 제자리. 엄지척 그림은 처음 누른 뒤부터 그려 둔다
- * (누르지 않는 방문자는 받지 않음, 처음 한 번은 깜빡일 수 있다).
+ * 두 그림 모두 512×512·발끝 맞춤이라 바꿔 끼워도 제자리. 엄지척 그림은 처음 누른 뒤부터 받는다
+ * (누르지 않는 방문자는 받지 않음). 받는 동안은 기본 포즈를 그대로 보여 빈칸이 생기지 않게 한다.
  */
 function Ponix({ tap, hopped }: { tap: boolean; hopped: boolean }) {
+  const [tapReady, setTapReady] = useState(false);
+  const showTap = tap && tapReady;
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- 작은 정적 SVG라 최적화 불필요 */}
-      <img src="/ponix.svg" alt="" width={512} height={512} draggable={false} className={`h-auto w-full ${tap ? "hidden" : "block"}`} />
+      <img src="/ponix.svg" alt="" width={512} height={512} draggable={false} className={`h-auto w-full ${showTap ? "hidden" : "block"}`} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {hopped && <img src="/ponix-tap.svg" alt="" width={512} height={512} draggable={false} className={`h-auto w-full ${tap ? "block" : "hidden"}`} />}
+      {hopped && <img src="/ponix-tap.svg" alt="" width={512} height={512} draggable={false} onLoad={() => setTapReady(true)} className={`h-auto w-full ${showTap ? "block" : "hidden"}`} />}
     </>
   );
 }

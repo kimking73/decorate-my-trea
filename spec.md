@@ -280,9 +280,9 @@
   - 서버의 공개 여부 조회(`getIsRevealed`)는 서버 인스턴스에 1분 기억한다: `true`는 언제나, `false`는 공개 시각까지 1분 넘게 남았을 때만 (0시에는 늘 DB에 물어 바로 열린다. 리허설에서 `reveal_at`을 바꾸면 최대 1분 늦게 반영). 미들웨어의 세션 갱신과 페이지의 `getUser()`는 `getClaims()`를 쓴다 (비대칭 서명 키면 Auth 서버를 부르지 않는다. 화면은 사용자 id만 쓰고, 권한은 DB RLS가 다시 본다).
   - **최적화 (2026-12-05, Performance Benchmarker 측정 기준)**:
     - 서버 함수 지역은 Supabase(서울 ap-northeast-2)와 같은 `icn1` (`vercel.json`). 전에는 미국 `iad1`에서 돌아 DB 왕복마다 태평양을 건넜다 (`/professors` 첫 응답 약 1.1초).
-    - `public/`의 그림(`/tree`·`/ornaments`·`/letter`·`/ui`·`/fonts`·`/ponix*.svg`)은 `Cache-Control: public, max-age=86400, stale-while-revalidate=604800` (`next.config.ts`). 파일 이름에 해시가 없어 그림을 바꾸면 최대 하루 늦게 보일 수 있다. 미들웨어는 `.webp`·`.json`·`.woff2` 등 정적 파일을 건너뛴다.
+    - `public/`의 그림(`/tree`·`/ornaments`·`/letter`·`/ui`·`/fonts`·`/ponix*.svg`)은 `Cache-Control: public, max-age=3600, stale-while-revalidate=86400` (`next.config.ts`). 파일 이름에 해시가 없어 그림을 바꾸면 최대 1시간 늦게 보일 수 있다 (오픈 주에 그림을 바꿀 수 있어 하루가 아니라 1시간). 미들웨어는 `.webp`·`.json`·`.woff2` 등 정적 파일을 건너뛴다.
     - `/professors` 목록은 누가 봐도 같아 서버 인스턴스에 60초 공유 캐시 (관리자가 만들거나 닫으면 최대 1분 뒤 반영).
-    - 트리 페이지: Supabase 브라우저 코드(약 67KB)는 주인이 신고할 때만 불러온다. 공개 후 주인 화면은 편지 목록으로 장식을 만들어 `get_ornaments`를 따로 부르지 않고, 편지·프로필은 동시에 받는다.
+    - 트리 페이지: Supabase 브라우저 코드(약 67KB)는 주인이 신고할 때만 불러온다. 공개 후 주인 화면은 편지 목록으로 장식을 만들어 `get_ornaments`를 따로 부르지 않고(편지가 0통이면 화면과 DB의 공개 판단이 어긋났을 수 있어 `get_ornaments`로 한 번 더 확인), 편지·프로필은 동시에 받는다.
     - DB `0014`: 편지 읽기 정책·`get_ornaments`의 함수 호출을 쿼리당 한 번으로, `get_stats`는 letters를 한 번만 훑는다.
   - **관측(S15, 2026-11-27)**: Vercel Web Analytics로 방문 수만 센다 (쿠키를 쓰지 않는다). 트리 주소의 `?key=`(4.6)는 보내지 않는다 — 라이브러리는 검색어가 붙은 전체 주소를 보내므로 `components/WebAnalytics.tsx`의 `beforeSend`가 검색어·해시를 지우는 것이 유일한 보호 장치다. referrer는 `beforeSend`가 다루지 않으며 키 주소의 `referrer: no-referrer`(4.6)에 맡긴다 — 이를 무시하는 오래된 인앱 웹뷰에서는 referrer에 키가 남을 수 있다. 스크립트는 환경변수가 있는 배포에서만 붙이고 QA 데모 배포에서는 부르지 않는다 (Preview 배포 방문도 같은 프로젝트 통계에 들어가며 대시보드에서 환경별로 나눠 본다).
   - **인덱스(S17, 2026-11-27)**: 0시 장식·열람 링크 조회(`get_ornaments()`·`get_letters_by_read_key()`)는 "트리 하나 + 숨김 아님"이라 `0008`의 `letters_visible_tree_idx (tree_id, created_at) where not hidden`가 받는다. 주인 화면의 RLS 조회는 정책 조건에 `not hidden`이 항상 들어가지 않아 이 인덱스를 못 쓸 수 있다 — 운영 DB `EXPLAIN`으로 확인 (5.3).

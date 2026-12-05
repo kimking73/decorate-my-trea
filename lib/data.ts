@@ -19,8 +19,8 @@ function sharedCache<T>(key: string, ttlMs: number, load: () => Promise<T>): Pro
   return value;
 }
 const STATS_TTL_MS = 60_000;
-const REVEAL_AT_TTL_MS = 60_000;
-const PROFESSORS_TTL_MS = 60_000; // 리허설(S9)에서 reveal_at을 바꾸면 최대 1분 뒤 화면에 반영. 열람 권한은 DB가 즉시 판단
+const REVEAL_AT_TTL_MS = 60_000; // 리허설(S9)에서 reveal_at을 바꾸면 최대 1분 뒤 화면에 반영. 열람 권한은 DB가 즉시 판단
+const PROFESSORS_TTL_MS = 60_000; // 관리자가 교수님 트리를 만들거나 닫으면 최대 1분 뒤 /professors 에 반영
 
 export type Tree = {
   id: string;
@@ -247,7 +247,8 @@ export async function getRevealAt(): Promise<Date> {
  */
 // 트리 화면마다 RPC 를 부르지 않도록 잠깐 기억한다. true 는 1분 (0시 직후 새로 고침이 몰릴 때),
 // false 는 공개 시각까지 1분 넘게 남았을 때만 1분 — 0시에는 늘 DB 에 물어 바로 열린다.
-// 리허설(S9)에서 reveal_at 을 바꾸면 최대 1분 늦게 반영 (본문 권한은 DB 가 즉시 판단)
+// 리허설(S9)에서 reveal_at 을 바꾸면 최대 1분 늦게 반영. 단 앞당길 때는 false 기억이 캐시된 reveal_at(1분)과
+// 비교하므로 최대 약 2분까지 늦을 수 있다 (본문 권한은 DB 가 즉시 판단)
 let revealedSeen: { value: boolean; at: number } | null = null;
 export async function getIsRevealed(): Promise<boolean | null> {
   if (!isConfigured) return null;
