@@ -22,6 +22,7 @@ type TabId = (typeof TABS)[number]["id"];
 // 액션이 /admin?toast=… 로 보내면 화면 아래 알림 (spec.md 5.1)
 const TOASTS: Record<string, string> = {
   created: "교수님 트리를 만들었어요. 바로 열렸어요",
+  created_closed: "트리는 만들었지만 열지 못했어요. 목록에서 다시 열기를 눌러 주세요",
   updated: "교수님 트리 정보를 고쳤어요",
   opened: "트리를 다시 열었어요",
   closed: "트리를 닫았어요",

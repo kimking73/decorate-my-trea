@@ -132,6 +132,19 @@ const CREATE_ERRORS: Record<string, string> = {
 };
 const CREATE_FAILED = "트리를 만들지 못했어요. 잠시 후 다시 시도해 주세요.";
 
+// 방금 만든 특별 트리가 열려 있는지 확인하고, 닫혀 있으면 연다. 읽기에 실패하면 열기를 한 번 시도해 결과로 판단한다
+async function ensureTreeOpen(supabase: Awaited<ReturnType<typeof createClient>>, treeId: string): Promise<boolean> {
+  const { data, error } = await supabase.from("trees").select("is_open").eq("id", treeId).maybeSingle();
+  if (error) console.error("[actions] read is_open after create", errorInfo(error));
+  if (data?.is_open === true) return true;
+  const { error: openError } = await supabase.rpc("admin_set_tree_open", { p_tree_id: treeId, p_open: true });
+  if (openError) {
+    console.error("[actions] admin_set_tree_open after create", errorInfo(openError));
+    return false;
+  }
+  return true;
+}
+
 export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promise<FormState> {
   if (demoMode) return { error: "데모라 저장되지 않아요. 실서버에서는 만들자마자 열린 트리가 돼요." };
   const supabase = await createClient();
@@ -154,12 +167,15 @@ export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promis
       console.error("[actions] admin_create_special_tree", errorInfo(error));
       return { error: CREATE_FAILED };
     }
-    const r = (data ?? {}) as { ok?: boolean; error?: string };
+    const r = (data ?? {}) as { ok?: boolean; error?: string; id?: string };
     if (r.ok) {
+      // 0012 의 RPC 는 열린 트리로 만들지만, 0012 가 빠졌거나 예전 마이그레이션(0006·0009)을 다시 돌린 DB 에서는
+      // 닫힌 채 생긴다. 실제 상태를 읽어 닫혀 있으면 한 번 열고, 그래도 닫혀 있을 때만 "열지 못했어요"로 알린다 (spec.md 2.3, 4.6)
+      const opened = r.id ? await ensureTreeOpen(supabase, r.id) : false;
       revalidatePath("/admin");
       revalidatePath("/");
       revalidatePath("/professors");
-      redirect("/admin?tab=list&toast=created"); // 목록 탭 맨 위에 보인다 (spec.md 2.3)
+      redirect(`/admin?tab=list&toast=${opened ? "created" : "created_closed"}`); // 목록 탭 맨 위에 보인다
     }
     if (r.error !== "slug_taken" || fixedSlug) return { error: CREATE_ERRORS[r.error ?? ""] ?? CREATE_FAILED };
   }
