@@ -577,7 +577,7 @@
   - [x] 👤 Vercel `postech-tree`(민준, 2026-12-04): 도메인 2개 추가(`www`는 307 리디렉션), `NEXT_PUBLIC_SITE_URL` = `https://postechtree.com`(Production), 재배포
   - [x] 👤 가비아 DNS: `@` A 레코드, `www` CNAME (2026-12-04). HTTPS 17:37 열림, `www` → `postechtree.com` 307, `/`·`/login`·`/professors` 200, 데모 안내 없음
   - [x] 👤 민준: `postech-tree`의 Git 연결을 포크 `J-Ion/decorate-my-trea`(main `a3e5156`, 11/26, 팀 main보다 23커밋 뒤)에서 팀 저장소 `kimking73/decorate-my-trea` main으로 바꾸기 — 지금 실서버는 C4·F11·F12·D3 색 등이 빠진 예전 코드 → 2026-12-05 확인: postechtree.com에 팀 main `dd02892`(#50, 12/04 17:39)까지 반영 (CSS·OG 이미지로 확인). 머지 뒤 자동 배포되는지는 다음 머지 때 확인
-  - [ ] 👤 민준: Supabase 변수 3개의 Preview 체크 빼기 (`spec.md` 1.1: 실서버 프로젝트 환경변수는 Production에만) — 민준 작업 완료 (2026-12-05), 화면으로는 아직 확인 못 함: 다음 PR Preview의 `/login`에 데모 안내가 나오는지 볼 것
+  - [x] 👤 민준: Supabase 변수 3개의 Preview 체크 빼기 (`spec.md` 1.1: 실서버 프로젝트 환경변수는 Production에만) — 민준이 작업했다고 알림 (2026-12-05). 결과 확인은 아래 PR Preview 항목에서
   - [x] 👤 전환 확인 (안내서 7번, 2026-12-05): 휴대폰에서 카카오 로그인 → 트리 만들기 → 공유 링크 `https://postechtree.com/t/…` → 로그인 안 한 브라우저에서 편지 달기 → 주인 화면에서 장식 보이고 본문은 안 열림, 모두 정상
   - [ ] 👤 PR Preview 확인 (안내서 6번): PR Preview가 생기고 `/login`에 데모 안내가 나오는지
 - [x] **F12 트리 만들 때 색·테마까지, 내 트리 아래 정리·공유 창** — 🖥 프론트엔드 · 2026-12-03. 타임라인에 F12로 추가하고 완료 체크해 주세요. 규칙은 `spec.md` 3장 "내 트리 아래", 2.3 `/create`·`/me/style`, 5.1.
