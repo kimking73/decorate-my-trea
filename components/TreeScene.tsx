@@ -91,19 +91,14 @@ type Props = {
 export default function TreeScene({ theme, ornaments, season, onOrnamentClick, starMode = "normal", crying, lockedIcons, treeColor, still, onPonixRed }: Props) {
   const [ponixRed, setPonixRed] = useState(false);
   const [ponixHop, setPonixHop] = useState(0);
-  const [starClicks, setStarClicks] = useState(0);
   const [starBurst, setStarBurst] = useState(0);
   const [chase, setChase] = useState(false);
   const [sleigh, setSleigh] = useState(false);
-  // visual: false 면 화면에는 띄우지 않고 스크린 리더(role="status")에만 읽힌다 (spec.md 4.2 접근성 "알림")
-  const [toast, setToast] = useState<{ msg: string; visual: boolean } | null>(null);
-  const starTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 화면에는 띄우지 않고 스크린 리더(role="status")에만 읽히는 안내 (spec.md 4.2 접근성 "알림")
+  const [announce, setAnnounce] = useState("");
   const chaseTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   // 화면을 떠나면 남은 타이머를 정리한다 (언마운트 뒤 setState 방지)
   useEffect(() => () => {
-    if (starTimer.current) clearTimeout(starTimer.current);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
     chaseTimers.current.forEach(clearTimeout);
   }, []);
 
@@ -114,37 +109,29 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
   const starGlow = season.revealed || season.daysLeft <= 7 || chase;
 
 
-  function flash(msg: string, visual = true) {
-    setToast({ msg, visual });
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 2500);
-  }
-
-  // 별: 누를 때마다 반짝, 7연타 → 전구 전부 켜지며 체이스 + 산타 썰매 (화면 알림 없음, spec.md 4.3)
+  // 별: 한 번 누르면 반짝 + 전구 전부 켜지며 체이스 + 산타 썰매 (화면 알림 없음, spec.md 4.3).
+  // 썰매가 지나가는 동안 다시 누르면 반짝만 한다 (썰매·체이스를 겹치거나 다시 시작하지 않음)
   function onStar() {
     setStarBurst((n) => n + 1);
-    const n = starClicks + 1;
-    setStarClicks(n);
-    if (starTimer.current) clearTimeout(starTimer.current);
-    starTimer.current = setTimeout(() => setStarClicks(0), 1500);
-    if (n >= 7) {
-      setStarClicks(0);
-      setChase(true);
-      setSleigh(true);
-      flash("산타 썰매가 지나가며 전구를 모두 켰어요", false);
-      chaseTimers.current.forEach(clearTimeout);
-      chaseTimers.current = [setTimeout(() => setChase(false), 4500), setTimeout(() => setSleigh(false), 4600)];
-    }
+    if (sleigh) return;
+    setChase(true);
+    setSleigh(true);
+    setAnnounce("산타 썰매가 지나가며 전구를 모두 켰어요");
+    chaseTimers.current.forEach(clearTimeout);
+    chaseTimers.current = [
+      setTimeout(() => setChase(false), 4500),
+      setTimeout(() => { setSleigh(false); setAnnounce(""); }, 4600), // 비워 둬야 다음에 같은 문구를 다시 읽는다
+    ];
   }
 
-  // 포닉스: 탭하면 트리 화면 배경이 빨간 그라데이션으로 (트리는 그대로). 배경은 onPonixRed 를 넘긴 화면이 칠한다
+  // 포닉스: 탭하면 트리 화면 배경이 빨간 그라데이션으로 (트리는 그대로, 알림 없음 — 상태는 aria-pressed 로).
+  // 배경은 onPonixRed 를 넘긴 화면이 칠한다
   function onPonix() {
     setPonixHop((n) => n + 1);
     if (!onPonixRed) return;
     const next = !ponixRed;
     setPonixRed(next);
     onPonixRed(next);
-    flash(next ? "🔥 포닉스 파워! 배경이 빨갛게 물들었어요" : "🎄 원래 배경으로 돌아왔어요");
   }
 
   return (
@@ -201,7 +188,7 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
       <button
         type="button"
         onClick={onStar}
-        aria-label="트리 꼭대기 별 (누르면 반짝, 일곱 번 연달아 누르면 산타가 와요)"
+        aria-label="트리 꼭대기 별 (누르면 산타가 와요)"
         className="absolute min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 rounded-full"
         style={{ left: `${(STAR_X / 300) * 100}%`, top: `${(STAR_Y / 370) * 100}%`, width: "16%", aspectRatio: "1" }}
       />
@@ -249,17 +236,12 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
       {/* 산타 썰매 (sleigh.webp, 960×320 투명). 화면 폭 띠(overflow hidden) 안에서만 움직여 가로 스크롤이 생기지 않는다. 동작 줄이기면 띠째 숨김 */}
       {sleigh && (
         <div aria-hidden className="sleigh-lane pointer-events-none fixed inset-x-0 top-[18%] z-50 overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element -- 7연타 때만 받는 정적 그림 */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- 별을 눌렀을 때만 받는 정적 그림 */}
           <img src="/tree/sleigh.webp" alt="" width={960} height={320} draggable={false} className="sleigh block h-auto w-[min(72vw,320px)]" />
         </div>
       )}
-      {toast?.visual && (
-        <div aria-hidden className="pop-in pointer-events-none absolute inset-x-0 top-1/3 z-40 mx-auto w-max max-w-[90%] rounded-full bg-black/70 px-4 py-2 text-sm text-white">
-          {toast.msg}
-        </div>
-      )}
       {/* 스크린 리더용: 항상 붙어 있는 알림 영역이어야 새 문구를 읽는다 */}
-      <p className="sr-only" role="status">{toast?.msg ?? ""}</p>
+      <p className="sr-only" role="status">{announce}</p>
     </div>
   );
 }

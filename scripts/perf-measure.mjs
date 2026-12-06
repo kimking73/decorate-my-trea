@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // C2 성능 측정: 헤드리스 Chromium, 모바일 폭(375px), CPU 스로틀. 데모 모드 서버(`npm run build && npm start`)가 떠 있어야 한다.
 // 사용법: node scripts/perf-measure.mjs [--base http://localhost:3000] [--cpu 4] [--secs 6] [--out result.json] [--reduced] [--egg star|ponix]
-// --egg: 측정 직전에 이스터에그를 켠다 (star: 꼭대기 별 7연타 → 체이스·썰매, ponix: 포닉스 탭 → 빨간 배경). 평상시가 아니라 그 연출 동안을 잰다
+// --egg: 측정 직전에 이스터에그를 켠다 (star: 꼭대기 별 탭 → 체이스·썰매, ponix: 포닉스 탭 → 빨간 배경). 평상시가 아니라 그 연출 동안을 잰다
 // 헤드리스는 GPU 없이 소프트웨어 래스터라 절대값은 실기기와 다르다. 같은 환경에서 전/후 비교용으로만 쓴다.
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -39,7 +39,7 @@ for (const path of PAGES) {
   const events = [];
   cdp.on("Tracing.dataCollected", (d) => events.push(...d.value));
   const done = new Promise((r) => cdp.once("Tracing.tracingComplete", r));
-  if (EGG === "star") { const b = page.getByRole("button", { name: /꼭대기 별/ }); for (let i = 0; i < 7; i++) await b.click(); }
+  if (EGG === "star") await page.getByRole("button", { name: /꼭대기 별/ }).click();
   else if (EGG === "ponix") await page.getByRole("button", { name: /^포닉스($| \()/ }).click();
   await cdp.send("Tracing.start", { categories: "devtools.timeline,disabled-by-default-devtools.timeline,cc,benchmark", transferMode: "ReportEvents" });
 
