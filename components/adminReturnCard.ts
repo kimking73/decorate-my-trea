@@ -4,10 +4,11 @@
 const RETURN_KEY = "admin-return-card";
 const RETURN_TTL_MS = 30_000;
 
-export type ReturnCard = { id: string; q: string };
+/** edited: 정보 수정 폼으로 제출했는지 — 저장해 돌아오면 그 카드의 수정 폼을 접는다 */
+export type ReturnCard = { id: string; q: string; edited: boolean };
 
-export function rememberCard(id: string, q: string) {
-  try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ id, q, at: Date.now() })); } catch {}
+export function rememberCard(id: string, q: string, edited: boolean) {
+  try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ id, q, edited, at: Date.now() })); } catch {}
 }
 
 /** 이동하지 않고 끝난 제출(예: 정보 수정 저장 실패)은 기억을 지운다 — 나중에 엉뚱하게 그 카드로 가지 않게 */
@@ -20,8 +21,8 @@ export function takeRememberedCard(): ReturnCard | null {
     const raw = sessionStorage.getItem(RETURN_KEY);
     sessionStorage.removeItem(RETURN_KEY);
     if (!raw) return null;
-    const { id, q, at } = JSON.parse(raw) as { id?: unknown; q?: unknown; at?: unknown };
+    const { id, q, edited, at } = JSON.parse(raw) as { id?: unknown; q?: unknown; edited?: unknown; at?: unknown };
     if (typeof id !== "string" || typeof at !== "number" || Date.now() - at >= RETURN_TTL_MS) return null;
-    return { id, q: typeof q === "string" ? q : "" };
+    return { id, q: typeof q === "string" ? q : "", edited: edited === true };
   } catch { return null; }
 }

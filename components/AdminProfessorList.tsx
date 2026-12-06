@@ -25,12 +25,21 @@ export default function AdminProfessorList({ professors }: { professors: AdminPr
   const [highlight, setHighlight] = useState<string | null>(null);
   const [returnTo, setReturnTo] = useState<string | null>(null);
 
+  // professors 가 바뀔 때마다(= 서버 액션이 끝나 새 데이터를 받았을 때) 확인한다. 돌아오는 주소가 지금과 같으면
+  // (같은 버튼을 연달아 누름: ?tab=list&toast=link_issued 두 번) 목록이 다시 마운트되지 않아 마운트 때만 보면 놓친다
   useEffect(() => {
     const r = takeRememberedCard();
     if (!r) return;
     setQuery(r.q);
     setReturnTo(r.id);
-  }, []);
+    // 저장에 성공해 돌아왔으니 그 카드의 수정 폼은 접는다 (실패하면 AdminEditForm 이 기억을 지워 여기 오지 않는다)
+    if (r.edited) setEditing((prev) => {
+      if (!prev.has(r.id)) return prev;
+      const next = new Set(prev);
+      next.delete(r.id);
+      return next;
+    });
+  }, [professors]);
   // 검색어를 되살린 뒤 그려진 카드로 간다. 이름을 고쳐 검색에 안 걸리면 검색어를 비우고 다시 찾는다
   useEffect(() => {
     if (!returnTo) return;
@@ -92,7 +101,7 @@ export default function AdminProfessorList({ professors }: { professors: AdminPr
       {shown.map((t) => (
         <div
           key={t.id} id={`prof-${t.id}`} tabIndex={-1}
-          onSubmit={() => rememberCard(t.id, query)} // 카드 안 폼(닫기·열기·링크·정보 수정)이 실제로 제출될 때만 (확인 창에서 취소하면 제출되지 않는다)
+          onSubmit={(e) => rememberCard(t.id, query, (e.target as HTMLElement).closest(`#edit-${t.id}`) !== null)} // 카드 안 폼(닫기·열기·링크·정보 수정)이 실제로 제출될 때만 (확인 창에서 취소하면 제출되지 않는다)
           className={`card flex scroll-mt-4 flex-col gap-3 px-4 py-3.5 ${highlight === t.id ? "outline-solid outline-4 outline-offset-2 outline-postech-orange" : ""}`}
         >
           <div className="flex items-center gap-3">
