@@ -572,7 +572,8 @@
   - [x] 별: 7연타 → 한 번 탭(지나가는 동안엔 반짝만), 이모지 `🦌🦌🛷🎅` → 그림 `public/tree/sleigh.webp`, "호호호" 화면 알림 삭제(스크린 리더 안내만), 가로 스크롤 없게 띠 안에서 이동
   - [x] 포닉스: 트리는 그대로, 트리 화면 배경을 빨간 그라데이션으로 (`TreeView`가 칠함, `TreeScene.onPonixRed`), 알림 없이 화면만, `aria-label` 수정, `tree-red.webp` 안 씀
   - [x] `scripts/perf-measure.mjs --egg star|ponix` (연출 중 측정)
-  - [ ] 🎨 썰매 그림: Adobe Firefly로 그려 960×320 투명 WebP `public/tree/sleigh.webp`로 교체
+  - [x] 🎨 썰매 그림: Adobe Firefly로 그림 → 흰 배경을 지우고 960×320 투명 WebP `public/tree/sleigh.webp`(48KB)로 넣음
+  - [ ] 🎨 Firefly 생성 이미지의 상업적 사용 조건 확인 (더 깔끔하게 하려면 Adobe "배경 제거"로 투명 PNG를 다시 받아 교체)
   - [ ] 📱 실기기: 아이폰 Safari·카톡·인스타 인앱 브라우저에서 별 탭(썰매가 끊기지 않는지, 가로 스크롤 없는지)·포닉스 배경 전환
   - [ ] 👥 `public/tree/tree-red.webp`와 `scripts/bake-tree.mjs`의 굽기 줄을 지울지 정하기
 
