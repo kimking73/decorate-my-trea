@@ -1,0 +1,190 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import AdminEditForm from "@/components/AdminEditForm";
+import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
+import ReadLinkBox from "@/components/ReadLinkBox";
+import { adminIssueReadLink, adminSetTreeOpen } from "@/app/actions";
+import { DEPARTMENTS } from "@/lib/constants";
+import type { AdminTreeRow } from "@/lib/data";
+
+const deptName = (id: string | null) => DEPARTMENTS.find((d) => d.id === id)?.name ?? "";
+
+// 버튼을 누르면 서버 액션이 /admin?tab=list&toast=… 로 보내 화면이 맨 위로 간다.
+// 누른 카드를 기억했다가 돌아오면 그 카드로 스크롤·포커스하고 잠깐 강조한다 (spec.md 3장 "교수님 트리 (관리자)").
+// 저장이 막힌 브라우저에서는 그냥 맨 위에 머문다. 강조는 outline — .card 의 box-shadow 가 ring 유틸리티를 덮는다
+const RETURN_KEY = "admin-return-card";
+const RETURN_TTL_MS = 30_000;
+
+function rememberCard(id: string) {
+  try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ id, at: Date.now() })); } catch {}
+}
+function takeRememberedCard(): string | null {
+  try {
+    const raw = sessionStorage.getItem(RETURN_KEY);
+    sessionStorage.removeItem(RETURN_KEY);
+    if (!raw) return null;
+    const { id, at } = JSON.parse(raw) as { id?: unknown; at?: unknown };
+    return typeof id === "string" && typeof at === "number" && Date.now() - at < RETURN_TTL_MS ? id : null;
+  } catch { return null; }
+}
+
+export type AdminProfessor = AdminTreeRow & { readUrl: string | null };
+
+/** /admin "교수님 목록" (spec.md 3장, 4.6, 5.1): 검색·요약, 카드마다 트리 보기·정보 수정·열람 링크, 맨 아래 트리 닫기/다시 열기 */
+export default function AdminProfessorList({ professors }: { professors: AdminProfessor[] }) {
+  const [query, setQuery] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [highlight, setHighlight] = useState<string | null>(null);
+
+  useEffect(() => {
+    const id = takeRememberedCard();
+    const el = id ? document.getElementById(`prof-${id}`) : null;
+    if (!id || !el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+    el.focus({ preventScroll: true });
+    setHighlight(id);
+  }, []);
+  useEffect(() => {
+    if (!highlight) return;
+    const t = setTimeout(() => setHighlight(null), 2500);
+    return () => clearTimeout(t);
+  }, [highlight]);
+
+  const q = query.trim();
+  const searching = q.length > 0;
+  const shown = searching
+    ? professors.filter((t) => t.owner_name.includes(q) || t.title.includes(q) || deptName(t.department).includes(q))
+    : professors;
+  const closed = professors.filter((t) => !t.is_open).length;
+  const noLink = professors.filter((t) => !t.read_key).length;
+
+  return (
+    <>
+      {professors.length > 0 && (
+        <>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="admin-prof-q" className="text-sm">교수님 찾기</label>
+            <div className="flex min-h-12 items-center gap-2 rounded-xl bg-cream px-3 text-ink">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6b7a" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+              <input
+                id="admin-prof-q" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+                placeholder="예: 김OO, 컴퓨터공학과" className="min-w-0 flex-1 bg-transparent text-base"
+              />
+            </div>
+          </div>
+          <p className="text-sm opacity-85">
+            교수님 {professors.length}명 · 닫힘 {closed} · 링크 없음 {noLink}
+          </p>
+          {/* 검색 결과 수가 바뀌면 화면 낭독기로 알린다 */}
+          <p className="sr-only" role="status">{searching ? `${shown.length}명 찾았어요` : ""}</p>
+        </>
+      )}
+
+      {professors.length === 0 && (
+        <p className="rounded-xl border border-dashed border-white/40 p-4 text-center text-sm opacity-80">아직 교수님 트리가 없어요</p>
+      )}
+      {searching && shown.length === 0 && (
+        <p className="rounded-xl border border-dashed border-white/40 p-4 text-center text-sm leading-6 opacity-85">찾는 교수님이 없어요. 이름이나 학과를 다시 확인해 주세요.</p>
+      )}
+
+      {shown.map((t) => (
+        <div
+          key={t.id} id={`prof-${t.id}`} tabIndex={-1}
+          onSubmit={() => rememberCard(t.id)} // 카드 안 폼(닫기·열기·링크·정보 수정)이 실제로 제출될 때만 (확인 창에서 취소하면 제출되지 않는다)
+          className={`card flex scroll-mt-4 flex-col gap-3 px-4 py-3.5 ${highlight === t.id ? "outline-solid outline-4 outline-offset-2 outline-postech-orange" : ""}`}
+        >
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-bold">{t.owner_name}</p>
+              <p className="truncate text-xs text-ink-muted">
+                {[deptName(t.department), `편지 ${t.letter_count}통`].filter(Boolean).join(" · ")}
+              </p>
+            </div>
+            {/* 닫힌 트리(철회, 또는 결정 전 허락 대기)만 표시한다 (spec.md 4.6) */}
+            {!t.is_open && <span className="shrink-0 rounded-full bg-slate-200 px-2.5 py-1 text-xs text-ink">닫힘</span>}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            {/* 닫힌 트리는 주인(만든 관리자)·관리자만 주소로 볼 수 있다 (spec.md 4.6) */}
+            <Link href={`/t/${t.slug}`} className="flex min-h-11 items-center justify-center rounded-xl border border-slate-300 text-sm font-bold">트리 보기</Link>
+            {/* 정보 수정: 0007 admin_update_special_tree (spec.md 3장) — 주소는 바꿀 수 없다 */}
+            <button
+              type="button" aria-expanded={editing === t.id} aria-controls={`edit-${t.id}`}
+              onClick={() => setEditing((e) => (e === t.id ? null : t.id))}
+              className="flex min-h-11 items-center justify-center rounded-xl border border-slate-300 text-sm font-bold"
+            >
+              {editing === t.id ? "수정 닫기" : "정보 수정"}
+            </button>
+          </div>
+          {editing === t.id && (
+            <div id={`edit-${t.id}`} className="rounded-xl border border-slate-200 bg-white p-3">
+              <AdminEditForm tree={t} />
+            </div>
+          )}
+
+          {/* 교수님 비밀 열람 링크 (spec.md 4.6, T9): 로그인 없이 12/25 0시부터 편지를 읽는 링크 */}
+          <div className="flex flex-col gap-2 border-t border-slate-200 pt-3">
+            <p className="text-xs font-bold text-slate-600">교수님 열람 링크</p>
+            {t.readUrl ? (
+              <>
+                <ReadLinkBox url={t.readUrl} name={t.owner_name} />
+                <form action={adminIssueReadLink}>
+                  <input type="hidden" name="tree_id" value={t.id} />
+                  <ConfirmSubmitButton
+                    confirm={`${t.owner_name} 열람 링크를 다시 만들까요? 이전 링크는 더 이상 쓸 수 없어요.`}
+                    pendingLabel="만드는 중…" className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 text-sm font-bold"
+                  >
+                    링크 다시 만들기
+                  </ConfirmSubmitButton>
+                </form>
+                <p className="text-xs leading-5 text-slate-500">링크를 가진 사람은 로그인 없이 12월 25일 0시부터 편지를 읽을 수 있어요. 교수님께만 보내 주세요. 다시 만들면 이전 링크는 못 써요.</p>
+              </>
+            ) : (
+              <>
+                <form action={adminIssueReadLink}>
+                  <input type="hidden" name="tree_id" value={t.id} />
+                  <ConfirmSubmitButton
+                    confirm={`${t.owner_name} 열람 링크를 만들까요? 링크를 가진 사람은 크리스마스에 편지를 읽을 수 있어요.`}
+                    pendingLabel="만드는 중…" className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 text-sm font-bold"
+                  >
+                    열람 링크 만들기
+                  </ConfirmSubmitButton>
+                </form>
+                <p className="text-xs leading-5 text-slate-500">교수님은 이 링크로 로그인 없이 12월 25일 0시부터 편지를 읽어요.</p>
+              </>
+            )}
+          </div>
+
+          {/* 허락 철회 = 트리 닫기, 실수로 닫았으면 다시 열기 (spec.md 4.6, admin_set_tree_open).
+              자주 누르는 "트리 보기" 옆이 아니라 카드 맨 아래에 따로, 위험한 버튼은 빨간 글자로 (docs/review-admin-professor.md B3) */}
+          <form action={adminSetTreeOpen} className="flex flex-col gap-1 border-t border-slate-200 pt-3">
+            <input type="hidden" name="tree_id" value={t.id} />
+            <input type="hidden" name="open" value={t.is_open ? "0" : "1"} />
+            {t.is_open ? (
+              <ConfirmSubmitButton
+                confirm={`${t.owner_name} 트리를 닫을까요? 학생에게는 없는 트리가 되고 편지도 쓸 수 없어요. 달린 편지는 남고, 다시 열 수 있어요.`}
+                pendingLabel="닫는 중…"
+                className="flex min-h-11 w-full items-center justify-center rounded-xl text-sm text-red-700 underline underline-offset-4"
+              >
+                트리 닫기 (교수님이 철회하셨을 때)
+              </ConfirmSubmitButton>
+            ) : (
+              <>
+                <p className="text-xs leading-5 text-slate-600">닫힌 트리예요. 학생에게 보이지 않고 편지도 받지 않아요.</p>
+                <ConfirmSubmitButton
+                  confirm={`${t.owner_name} 트리를 다시 열까요? 학생들이 다시 편지를 쓸 수 있어요.`}
+                  pendingLabel="여는 중…"
+                  className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 text-sm font-bold"
+                >
+                  다시 열기
+                </ConfirmSubmitButton>
+              </>
+            )}
+          </form>
+        </div>
+      ))}
+    </>
+  );
+}

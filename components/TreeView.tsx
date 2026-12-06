@@ -12,6 +12,7 @@ import Countdown from "@/components/Countdown";
 import Snow from "@/components/Snow";
 import { TOTAL_BULBS } from "@/lib/season";
 import { useRevealRefresh } from "@/components/useRevealRefresh";
+import { withNim } from "@/lib/names";
 
 type Props = {
   tree: { id: string; slug: string; title: string; owner_name: string; theme: string; tree_color?: string | null; kind: string; description: string | null; is_open?: boolean };
@@ -335,7 +336,7 @@ export default function TreeView(p: Props) {
             <>
               {canWrite ? (
                 <Link href={`/t/${p.tree.slug}/write`} className="btn btn-primary w-full text-lg">
-                  🎁 {p.tree.owner_name}님 트리 꾸며주기
+                  🎁 {withNim(p.tree.owner_name)} 트리 꾸며주기
                 </Link>
               ) : (
                 <p className="text-center text-sm opacity-90">🕰 아직 허락을 기다리는 트리예요. 트리가 열리면 편지를 남길 수 있어요.</p>
