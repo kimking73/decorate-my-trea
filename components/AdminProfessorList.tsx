@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import AdminEditForm from "@/components/AdminEditForm";
+import { rememberCard, takeRememberedCard } from "@/components/adminReturnCard";
 import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
 import ReadLinkBox from "@/components/ReadLinkBox";
 import { adminIssueReadLink, adminSetTreeOpen } from "@/app/actions";
@@ -10,42 +11,41 @@ import type { AdminTreeRow } from "@/lib/data";
 
 const deptName = (id: string | null) => DEPARTMENTS.find((d) => d.id === id)?.name ?? "";
 
-// 버튼을 누르면 서버 액션이 /admin?tab=list&toast=… 로 보내 화면이 맨 위로 간다.
-// 누른 카드를 기억했다가 돌아오면 그 카드로 스크롤·포커스하고 잠깐 강조한다 (spec.md 3장 "교수님 트리 (관리자)").
-// 저장이 막힌 브라우저에서는 그냥 맨 위에 머문다. 강조는 outline — .card 의 box-shadow 가 ring 유틸리티를 덮는다
-const RETURN_KEY = "admin-return-card";
-const RETURN_TTL_MS = 30_000;
-
-function rememberCard(id: string) {
-  try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ id, at: Date.now() })); } catch {}
-}
-function takeRememberedCard(): string | null {
-  try {
-    const raw = sessionStorage.getItem(RETURN_KEY);
-    sessionStorage.removeItem(RETURN_KEY);
-    if (!raw) return null;
-    const { id, at } = JSON.parse(raw) as { id?: unknown; at?: unknown };
-    return typeof id === "string" && typeof at === "number" && Date.now() - at < RETURN_TTL_MS ? id : null;
-  } catch { return null; }
-}
+// 버튼을 누르면 서버 액션이 /admin?tab=list&toast=… 로 보내 화면이 맨 위로 가고 검색어도 비워진다.
+// 누른 카드와 검색어를 기억했다가(adminReturnCard.ts) 돌아오면 검색어를 되살리고 그 카드로 스크롤·포커스해 잠깐 강조한다
+// (spec.md 3장 "교수님 트리 (관리자)"). 강조는 outline — .card 의 box-shadow 가 ring 유틸리티를 덮는다
 
 export type AdminProfessor = AdminTreeRow & { readUrl: string | null };
 
 /** /admin "교수님 목록" (spec.md 3장, 4.6, 5.1): 검색·요약, 카드마다 트리 보기·정보 수정·열람 링크, 맨 아래 트리 닫기/다시 열기 */
 export default function AdminProfessorList({ professors }: { professors: AdminProfessor[] }) {
   const [query, setQuery] = useState("");
-  const [editing, setEditing] = useState<string | null>(null);
+  // 정보 수정은 카드마다 따로 펼친다. 접어도 폼을 지우지 않아 입력한 값·오류가 남는다
+  const [editing, setEditing] = useState<ReadonlySet<string>>(() => new Set());
   const [highlight, setHighlight] = useState<string | null>(null);
+  const [returnTo, setReturnTo] = useState<string | null>(null);
 
   useEffect(() => {
-    const id = takeRememberedCard();
-    const el = id ? document.getElementById(`prof-${id}`) : null;
-    if (!id || !el) return;
+    const r = takeRememberedCard();
+    if (!r) return;
+    setQuery(r.q);
+    setReturnTo(r.id);
+  }, []);
+  // 검색어를 되살린 뒤 그려진 카드로 간다. 이름을 고쳐 검색에 안 걸리면 검색어를 비우고 다시 찾는다
+  useEffect(() => {
+    if (!returnTo) return;
+    const el = document.getElementById(`prof-${returnTo}`);
+    if (!el) {
+      if (query) setQuery("");
+      else setReturnTo(null);
+      return;
+    }
+    setReturnTo(null);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
     el.focus({ preventScroll: true });
-    setHighlight(id);
-  }, []);
+    setHighlight(returnTo);
+  }, [returnTo, query]);
   useEffect(() => {
     if (!highlight) return;
     const t = setTimeout(() => setHighlight(null), 2500);
@@ -92,7 +92,7 @@ export default function AdminProfessorList({ professors }: { professors: AdminPr
       {shown.map((t) => (
         <div
           key={t.id} id={`prof-${t.id}`} tabIndex={-1}
-          onSubmit={() => rememberCard(t.id)} // 카드 안 폼(닫기·열기·링크·정보 수정)이 실제로 제출될 때만 (확인 창에서 취소하면 제출되지 않는다)
+          onSubmit={() => rememberCard(t.id, query)} // 카드 안 폼(닫기·열기·링크·정보 수정)이 실제로 제출될 때만 (확인 창에서 취소하면 제출되지 않는다)
           className={`card flex scroll-mt-4 flex-col gap-3 px-4 py-3.5 ${highlight === t.id ? "outline-solid outline-4 outline-offset-2 outline-postech-orange" : ""}`}
         >
           <div className="flex items-center gap-3">
@@ -111,18 +111,20 @@ export default function AdminProfessorList({ professors }: { professors: AdminPr
             <Link href={`/t/${t.slug}`} className="flex min-h-11 items-center justify-center rounded-xl border border-slate-300 text-sm font-bold">트리 보기</Link>
             {/* 정보 수정: 0007 admin_update_special_tree (spec.md 3장) — 주소는 바꿀 수 없다 */}
             <button
-              type="button" aria-expanded={editing === t.id} aria-controls={`edit-${t.id}`}
-              onClick={() => setEditing((e) => (e === t.id ? null : t.id))}
+              type="button" aria-expanded={editing.has(t.id)} aria-controls={`edit-${t.id}`}
+              onClick={() => setEditing((prev) => {
+                const next = new Set(prev);
+                if (!next.delete(t.id)) next.add(t.id);
+                return next;
+              })}
               className="flex min-h-11 items-center justify-center rounded-xl border border-slate-300 text-sm font-bold"
             >
-              {editing === t.id ? "수정 닫기" : "정보 수정"}
+              {editing.has(t.id) ? "수정 닫기" : "정보 수정"}
             </button>
           </div>
-          {editing === t.id && (
-            <div id={`edit-${t.id}`} className="rounded-xl border border-slate-200 bg-white p-3">
-              <AdminEditForm tree={t} />
-            </div>
-          )}
+          <div id={`edit-${t.id}`} hidden={!editing.has(t.id)} className="rounded-xl border border-slate-200 bg-white p-3">
+            <AdminEditForm tree={t} />
+          </div>
 
           {/* 교수님 비밀 열람 링크 (spec.md 4.6, T9): 로그인 없이 12/25 0시부터 편지를 읽는 링크 */}
           <div className="flex flex-col gap-2 border-t border-slate-200 pt-3">

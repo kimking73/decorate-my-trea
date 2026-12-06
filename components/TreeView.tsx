@@ -336,7 +336,7 @@ export default function TreeView(p: Props) {
             <>
               {canWrite ? (
                 <Link href={`/t/${p.tree.slug}/write`} className="btn btn-primary w-full text-lg">
-                  🎁 {withNim(p.tree.owner_name)} 트리 꾸며주기
+                  🎁 {withNim(p.tree.owner_name, p.tree.kind)} 트리 꾸며주기
                 </Link>
               ) : (
                 <p className="text-center text-sm opacity-90">🔒 닫힌 트리예요. 관리자 화면에서 다시 열면 학생들이 편지를 남길 수 있어요.</p>
