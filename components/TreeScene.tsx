@@ -84,16 +84,19 @@ type Props = {
   treeColor?: string | null;
   /** 스토리 이미지용 정지 화면 (C7 StoryCard): 움직임·버튼 없이 그림만 */
   still?: boolean;
+  /** 포닉스 이스터에그: 빨간 배경을 켤지·끌지 (spec.md 4.3). 넘긴 화면(트리 화면)만 배경을 바꾸고, 없으면 포닉스는 뛰기만 한다 */
+  onPonixRed?: (on: boolean) => void;
 };
 
-export default function TreeScene({ theme, ornaments, season, onOrnamentClick, starMode = "normal", crying, lockedIcons, treeColor, still }: Props) {
+export default function TreeScene({ theme, ornaments, season, onOrnamentClick, starMode = "normal", crying, lockedIcons, treeColor, still, onPonixRed }: Props) {
   const [ponixRed, setPonixRed] = useState(false);
   const [ponixHop, setPonixHop] = useState(0);
   const [starClicks, setStarClicks] = useState(0);
   const [starBurst, setStarBurst] = useState(0);
   const [chase, setChase] = useState(false);
   const [sleigh, setSleigh] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  // visual: false 면 화면에는 띄우지 않고 스크린 리더(role="status")에만 읽힌다 (spec.md 4.2 접근성 "알림")
+  const [toast, setToast] = useState<{ msg: string; visual: boolean } | null>(null);
   const starTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chaseTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -111,13 +114,13 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
   const starGlow = season.revealed || season.daysLeft <= 7 || chase;
 
 
-  function flash(msg: string) {
-    setToast(msg);
+  function flash(msg: string, visual = true) {
+    setToast({ msg, visual });
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(null), 2500);
   }
 
-  // 별: 누를 때마다 반짝, 7연타 → 전구 전부 켜지며 체이스 + 산타 썰매
+  // 별: 누를 때마다 반짝, 7연타 → 전구 전부 켜지며 체이스 + 산타 썰매 (화면 알림 없음, spec.md 4.3)
   function onStar() {
     setStarBurst((n) => n + 1);
     const n = starClicks + 1;
@@ -128,19 +131,20 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
       setStarClicks(0);
       setChase(true);
       setSleigh(true);
-      flash("🎅 호호호! 산타가 불을 켜고 지나갔어요");
+      flash("산타 썰매가 지나가며 전구를 모두 켰어요", false);
       chaseTimers.current.forEach(clearTimeout);
       chaseTimers.current = [setTimeout(() => setChase(false), 4500), setTimeout(() => setSleigh(false), 4600)];
     }
   }
 
-  // 포닉스: 탭하면 포스텍 레드 트리로 변신
+  // 포닉스: 탭하면 트리 화면 배경이 빨간 그라데이션으로 (트리는 그대로). 배경은 onPonixRed 를 넘긴 화면이 칠한다
   function onPonix() {
     setPonixHop((n) => n + 1);
-    setPonixRed((r) => {
-      flash(r ? "🎄 원래 트리로 돌아왔어요" : "🔥 포닉스 파워! 포스텍 레드 트리 변신!");
-      return !r;
-    });
+    if (!onPonixRed) return;
+    const next = !ponixRed;
+    setPonixRed(next);
+    onPonixRed(next);
+    flash(next ? "🔥 포닉스 파워! 배경이 빨갛게 물들었어요" : "🎄 원래 배경으로 돌아왔어요");
   }
 
   return (
@@ -148,8 +152,6 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
       {/* 트리 그림 레이어 (spec.md 4.2 "트리 그림 파일"의 겹치는 순서). 필터는 모두 구워 넣은 WebP 라 화면에서 그리지 않는다 (C2) */}
       {stage >= 2 && <Layer src="snow-ground-back.webp" />}
       <Layer src={`tree-${art.tree}.webp`} />
-      {/* 포닉스 이스터에그: 포스텍 레드 트리를 위에 겹쳐 opacity 로 바꾼다. 한 번 누른 뒤에만 불러온다 */}
-      {ponixHop > 0 && <Layer src="tree-red.webp" className="transition-opacity duration-500" style={{ opacity: ponixRed ? 1 : 0 }} />}
       {stage >= 2 && <Layer src="snow-ground.webp" />}
       {stage >= 2 && <Layer src={`snow-${stage - 1}.webp`} />}
       <Layer src="garland.svg" />
@@ -233,31 +235,37 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
       </div>
 
 
-      {/* 포닉스 (탭하면 레드 트리) */}
+      {/* 포닉스 (탭하면 트리 화면 배경이 빨갛게, 미리보기에서는 뛰기만) */}
       {!still && <button
         type="button"
         onClick={onPonix}
-        aria-label={ponixRed ? "포닉스 (누르면 원래 트리로)" : "포닉스 (누르면 포스텍 레드 트리로 변신)"}
-        aria-pressed={ponixRed}
+        aria-label={!onPonixRed ? "포닉스" : ponixRed ? "포닉스 (누르면 원래 배경으로)" : "포닉스 (누르면 배경이 빨간색으로)"}
+        aria-pressed={onPonixRed ? ponixRed : undefined}
         className="absolute bottom-[1%] left-[2%] min-h-11 w-[16%] min-w-11"
       >
         <span key={ponixHop} className={`block ${ponixHop ? "ponix-hop" : ""}`}><Ponix tap={ponixRed} hopped={ponixHop > 0} /></span>
       </button>}
 
-      {sleigh && <div aria-hidden className="sleigh pointer-events-none fixed left-0 top-[18%] z-50 text-5xl">🦌🦌🛷🎅</div>}
-      {toast && (
+      {/* 산타 썰매 (sleigh.webp, 960×320 투명). 화면 폭 띠(overflow hidden) 안에서만 움직여 가로 스크롤이 생기지 않는다. 동작 줄이기면 띠째 숨김 */}
+      {sleigh && (
+        <div aria-hidden className="sleigh-lane pointer-events-none fixed inset-x-0 top-[18%] z-50 overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element -- 7연타 때만 받는 정적 그림 */}
+          <img src="/tree/sleigh.webp" alt="" width={960} height={320} draggable={false} className="sleigh block h-auto w-[min(72vw,320px)]" />
+        </div>
+      )}
+      {toast?.visual && (
         <div aria-hidden className="pop-in pointer-events-none absolute inset-x-0 top-1/3 z-40 mx-auto w-max max-w-[90%] rounded-full bg-black/70 px-4 py-2 text-sm text-white">
-          {toast}
+          {toast.msg}
         </div>
       )}
       {/* 스크린 리더용: 항상 붙어 있는 알림 영역이어야 새 문구를 읽는다 */}
-      <p className="sr-only" role="status">{toast ?? ""}</p>
+      <p className="sr-only" role="status">{toast?.msg ?? ""}</p>
     </div>
   );
 }
 
 /**
- * 포닉스 (POSTECH 공식 캐릭터, D6 · spec.md 4.3). 평소엔 기본 포즈, 레드 트리인 동안 엄지척.
+ * 포닉스 (POSTECH 공식 캐릭터, D6 · spec.md 4.3). 평소엔 기본 포즈, 빨간 배경인 동안 엄지척.
  * 두 그림 모두 512×512·발끝 맞춤이라 바꿔 끼워도 제자리. 엄지척 그림은 처음 누른 뒤부터 받는다
  * (누르지 않는 방문자는 받지 않음). 받는 동안은 기본 포즈를 그대로 보여 빈칸이 생기지 않게 한다.
  */
