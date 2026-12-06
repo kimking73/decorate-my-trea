@@ -1218,9 +1218,19 @@ reset role;
 \echo '=== 0014 테스트 통과'
 
 -- =========================================================
-\echo '--- 0015: 학생 트리 목록은 긁을 수 없고, 주소 하나로만 연다'
-\i supabase/migrations/0015_private_tree_list.sql
-\i supabase/migrations/0015_private_tree_list.sql
+\echo '--- 0015: 주소로 트리 열기 RPC — 정책을 바꾸기 전에도 예전 앱(테이블 직접 조회)과 함께 동작'
+\i supabase/migrations/0015_tree_by_slug_rpc.sql
+\i supabase/migrations/0015_tree_by_slug_rpc.sql
+reset role; set request.jwt.sub = ''; set role anon;
+do $$ begin
+  if not exists (select 1 from public.trees where slug = 'user-old') then raise exception 'old app: anon SHOULD still read user tree before 0016'; end if;
+  if not exists (select 1 from public.get_tree_by_slug('user-old')) then raise exception 'anon SHOULD open a user tree by slug'; end if;
+  raise notice 'ok: 0015 만 적용 — 예전 앱·새 앱 둘 다 학생 트리를 연다';
+end $$;
+reset role;
+\echo '--- 0016: 학생 트리 목록은 긁을 수 없고, 주소 하나로만 연다'
+\i supabase/migrations/0016_private_tree_list.sql
+\i supabase/migrations/0016_private_tree_list.sql
 reset role; set request.jwt.sub = ''; set role anon;
 do $$ begin
   if exists (select 1 from public.trees where kind = 'user') then raise exception 'LEAK: anon lists user trees'; end if;
@@ -1254,4 +1264,4 @@ do $$ begin
   raise notice 'ok: 관리자는 모든 트리를 봄';
 end $$;
 reset role;
-\echo '=== 0015 테스트 통과'
+\echo '=== 0015 · 0016 테스트 통과'

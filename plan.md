@@ -567,16 +567,17 @@
 
 ## 타임라인에 아직 없는 작업
 
+> 타임라인을 고칠 수 없는 사람·세션이 찾은 작업을 여기에 적고, 타임라인 편집 권한이 있는 사람이 번호를 붙여 옮깁니다. 옮긴 뒤에는 여기서 지웁니다.
+
 - [ ] **배포 전 점검 (2026-12-07, 브랜치 `task/prelaunch-audit`)** — 🛠 서버 (민준 리뷰 필요: `lib/data.ts`·`app/actions.ts`·`app/api/letters/route.ts`·DB). 번호를 붙여 타임라인으로 옮겨 주세요. 규칙은 `spec.md` 5.2·5.3
-  - [x] DB `0015`: 학생 트리 목록 조회 막기 + `get_tree_by_slug()` · `scripts/test-rls.sql` 케이스
+  - [x] DB `0015`: 주소로 트리 열기 `get_tree_by_slug()` · `0016`: 학생 트리 목록 조회 막기 (리뷰 반영: 끊기는 시간이 없게 둘로 나눔) · `scripts/test-rls.sql` 케이스
   - [x] 보안 점검 후속: `get_ornaments` 닉네임 숨김(`0015`) · `/auth/signout` 같은 출처만
   - [ ] 👤 Vercel Firewall: `/api/letters`에 IP당 rate limit 규칙 · 공격 때 Attack Challenge Mode
   - [ ] 👤 Supabase Auth: 쓰지 않으면 Email provider 가입 끄기 · 카카오 JS 키 도메인이 `postechtree.com`만인지 · Vercel 프로젝트 접근은 팀원만 (로그에 열람 키가 남음)
   - [x] `/api/letters` 다른 출처·JSON 아닌 요청 `403` · 이름·닉네임 글자 단위 자르기 · 금칙어 `죽어`·`꺼져` 뺌 · 실서버 빌드에 Supabase 변수 없으면 실패 · `X-Frame-Options: DENY`
-  - [ ] 👤 운영 DB에 `0015` 적용 → **바로** 앱 배포 (적용만 되고 앱이 예전이면 남의 학생 트리가 404)
-  - [ ] 👤 Supabase → Auth → JWT Signing Keys가 비대칭(ECC/RSA)인지 확인 — 대칭이면 0시에 로그인 사용자 요청마다 Auth 서버 호출
+  - [ ] 👤 배포 순서: 운영 DB에 `0015` 적용 → PR 머지·배포 확인 → `0016` 적용 (`0016`을 앱보다 먼저 적용하면 남의 학생 트리가 404. 앱을 되돌릴 땐 `0016` 머리의 되돌리기 SQL 먼저)
+  - [x] 👤 Supabase → Auth → JWT Signing Keys가 비대칭(ECC/RSA)인지 확인 — 2026-12-07 ECC 확인
   - [ ] 👤 운영 DB에 `0013`·`0014` 적용 여부 (Vercel 로그에 `PGRST202`가 보이면 `0013` 빠짐) · Vercel Production에 `IP_HASH_SALT` 설정 여부
-> 타임라인을 고칠 수 없는 사람·세션이 찾은 작업을 여기에 적고, 타임라인 편집 권한이 있는 사람이 번호를 붙여 옮깁니다. 옮긴 뒤에는 여기서 지웁니다.
 
 - [ ] **관리자 교수님 트리 화면 디자인 점검 후속 (2026-12-06, 보고서 [`docs/review-admin-professor.md`](./docs/review-admin-professor.md))** — 🖥 프론트엔드 · 📱 클라이언트 · 🛠 서버 · 🎨 디자인. 점검(코드 변경 없음)은 끝남. 어떤 항목을 고칠지 클라이언트·디자인 담당이 정한 뒤 번호를 붙여 타임라인으로 옮겨 주세요
   - [x] 점검·보고서·스크린샷 (`docs/review-admin-professor/`)
