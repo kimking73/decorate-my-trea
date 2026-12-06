@@ -569,6 +569,9 @@
 
 - [ ] **배포 전 점검 (2026-12-07, 브랜치 `task/prelaunch-audit`)** — 🛠 서버 (민준 리뷰 필요: `lib/data.ts`·`app/actions.ts`·`app/api/letters/route.ts`·DB). 번호를 붙여 타임라인으로 옮겨 주세요. 규칙은 `spec.md` 5.2·5.3
   - [x] DB `0015`: 학생 트리 목록 조회 막기 + `get_tree_by_slug()` · `scripts/test-rls.sql` 케이스
+  - [x] 보안 점검 후속: `get_ornaments` 닉네임 숨김(`0015`) · `/auth/signout` 같은 출처만
+  - [ ] 👤 Vercel Firewall: `/api/letters`에 IP당 rate limit 규칙 · 공격 때 Attack Challenge Mode
+  - [ ] 👤 Supabase Auth: 쓰지 않으면 Email provider 가입 끄기 · 카카오 JS 키 도메인이 `postechtree.com`만인지 · Vercel 프로젝트 접근은 팀원만 (로그에 열람 키가 남음)
   - [x] `/api/letters` 다른 출처·JSON 아닌 요청 `403` · 이름·닉네임 글자 단위 자르기 · 금칙어 `죽어`·`꺼져` 뺌 · 실서버 빌드에 Supabase 변수 없으면 실패 · `X-Frame-Options: DENY`
   - [ ] 👤 운영 DB에 `0015` 적용 → **바로** 앱 배포 (적용만 되고 앱이 예전이면 남의 학생 트리가 404)
   - [ ] 👤 Supabase → Auth → JWT Signing Keys가 비대칭(ECC/RSA)인지 확인 — 대칭이면 0시에 로그인 사용자 요청마다 Auth 서버 호출

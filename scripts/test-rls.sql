@@ -1231,6 +1231,13 @@ do $$ begin
   if exists (select 1 from public.get_tree_by_slug('prof-new')) then raise exception 'LEAK: anon opened a closed tree by slug'; end if;
   raise notice 'ok: anon 은 학생 트리 목록 못 봄 · 주소로는 열림 · 닫힌 트리는 안 열림';
 end $$;
+do $$ begin
+  if not exists (select 1 from public.get_ornaments('10000000-0000-0000-0000-000000000001')) then raise exception 'ornaments SHOULD still list'; end if;
+  if exists (select 1 from public.get_ornaments('10000000-0000-0000-0000-000000000001') where nickname <> '') then
+    raise exception 'LEAK: get_ornaments returns nicknames';
+  end if;
+  raise notice 'ok: 장식 목록에 닉네임 없음';
+end $$;
 do $$ begin perform read_key from public.get_tree_by_slug('prof-lee'); raise exception 'LEAK: read_key';
 exception when undefined_column then raise notice 'ok: get_tree_by_slug 에 read_key 없음'; end $$;
 reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000b';

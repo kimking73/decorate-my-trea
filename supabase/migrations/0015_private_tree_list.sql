@@ -1,5 +1,5 @@
 -- =========================================================
--- 0015 — 학생 트리 목록 숨기기 (2026-12-07, spec.md 4.1 · 5.3)
+-- 0015 — 학생 트리 목록 숨기기 · 장식 닉네임 숨기기 (2026-12-07, spec.md 4.2 · 5.3)
 --   anon 키로 `GET /rest/v1/trees?select=slug,owner_name` 한 번이면 모든 학생의 이름·트리 주소가 나왔다.
 --   학생 트리는 주소(slug)를 아는 사람만 열 수 있게: 테이블 직접 조회는 내 트리·관리자·열린 교수님/특별 트리만,
 --   주소로 트리 하나를 여는 것은 get_tree_by_slug() 로.
@@ -32,3 +32,15 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.get_tree_by_slug(text) from public, anon, authenticated, service_role;
 grant execute on function public.get_tree_by_slug(text) to anon, authenticated, service_role;
+
+-- 장식 목록(get_ornaments)은 누구나 부를 수 있어 공개 전에도 보낸 사람 닉네임이 보였다 (고백 편지에 실명을 쓰면 드러남).
+-- 화면은 트리 위에 닉네임을 그리지 않고, 편지 창의 "From. 닉네임"은 편지 목록(본문과 함께, 공개 뒤)에서 온다.
+-- 그래서 닉네임은 늘 빈 문자열로 돌려준다. 반환 모양은 그대로라 예전 앱도 동작한다.
+create or replace function public.get_ornaments(p_tree_id uuid)
+returns table (id uuid, ornament_type text, nickname text, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select l.id, l.ornament_type, ''::text, l.created_at
+  from public.letters l
+  where l.tree_id = p_tree_id and not l.hidden and (select public.can_view_tree(p_tree_id))
+  order by l.created_at asc;
+$$;
