@@ -1,12 +1,12 @@
 import Link from "next/link";
+import SiteLogo from "@/components/SiteLogo";
 import { redirect } from "next/navigation";
 import AdminCreateForm from "@/components/AdminCreateForm";
-import AdminEditForm from "@/components/AdminEditForm";
+import AdminProfessorList from "@/components/AdminProfessorList";
 import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
-import ReadLinkBox from "@/components/ReadLinkBox";
 import Toast from "@/components/Toast";
-import { adminIssueReadLink, adminResolve, adminSetTreeOpen } from "@/app/actions";
-import { DEPARTMENTS, SITE_URL } from "@/lib/constants";
+import { adminResolve } from "@/app/actions";
+import { SITE_URL } from "@/lib/constants";
 import { getAdminSpecialTrees, getProfile, getReportedLetters, getUser, loginPath } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
@@ -18,18 +18,12 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
-const FILTERS = [
-  { id: "all", label: "전체" },
-  { id: "wait", label: "허락 대기" },
-  { id: "open", label: "트리 열림" },
-] as const;
-type FilterId = (typeof FILTERS)[number]["id"];
-
 // 액션이 /admin?toast=… 로 보내면 화면 아래 알림 (spec.md 5.1)
 const TOASTS: Record<string, string> = {
-  created: "교수님 트리를 허락 대기로 만들었어요",
+  created: "교수님 트리를 만들었어요. 바로 열렸어요",
+  created_closed: "트리는 만들었지만 열지 못했어요. 목록에서 다시 열기를 눌러 주세요",
   updated: "교수님 트리 정보를 고쳤어요",
-  opened: "트리를 열었어요",
+  opened: "트리를 다시 열었어요",
   closed: "트리를 닫았어요",
   link_issued: "열람 링크를 만들었어요. 복사해서 교수님께 보내 주세요",
   restored: "편지를 되살렸어요",
@@ -38,7 +32,7 @@ const TOASTS: Record<string, string> = {
   demo: "데모라 저장되지 않아요",
 };
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string; filter?: string; toast?: string }> }) {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string; toast?: string }> }) {
   const user = await getUser();
   if (!user) redirect(loginPath("/admin"));
   const profile = await getProfile();
@@ -55,25 +49,27 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     );
   }
 
-  const { tab: rawTab, filter: rawFilter, toast } = await searchParams;
+  const { tab: rawTab, toast } = await searchParams;
   const tab: TabId = TABS.some((t) => t.id === rawTab) ? (rawTab as TabId) : "make";
-  const filter: FilterId = FILTERS.some((f) => f.id === rawFilter) ? (rawFilter as FilterId) : "all";
 
   // 신고 건수는 탭 이름에 보여 늘 조회한다
   const [reports, trees] = await Promise.all([
     getReportedLetters(),
     tab === "list" ? getAdminSpecialTrees() : Promise.resolve([]),
   ]);
-  const professors = trees
-    .filter((t) => t.kind === "professor" && (filter === "all" || (filter === "open") === t.is_open))
-    .sort((a, b) => b.like_count - a.like_count);
+  // 최근 만든 순 (D7, spec.md 4.6): admin_list_special_trees 는 만든 순서대로 주므로 뒤집는다.
+  // 허락 대기 흐름이 없어져 관심 수·상태 거르기는 보이지 않는다
+  const professors = trees.filter((t) => t.kind === "professor").reverse()
+    // 열람 링크 주소는 서버에서 만든다 (SITE_URL 이 서버 전용 환경변수 VERCEL_URL 을 쓸 수 있음)
+    .map((t) => ({ ...t, readUrl: t.read_key ? `${SITE_URL}/t/${t.slug}?key=${t.read_key}` : null }));
 
   return (
     <main className="mx-auto min-h-dvh max-w-md">
-      <header className="flex h-14 items-center justify-between px-2">
+      <header className="flex h-14 items-center justify-between px-4">
+        <SiteLogo />
         <Link href="/me" className="flex min-h-11 items-center px-2 text-sm opacity-85">← 내 트리</Link>
-        <span className="pr-2 text-[15px] font-bold">관리자</span>
       </header>
+      <h1 className="font-display px-4 pb-2 text-2xl">관리자</h1>
 
       <nav aria-label="관리자 메뉴" className="grid grid-cols-[1.5fr_1fr_1fr] border-b border-white/20 px-2">
         {TABS.map((t) => (
@@ -91,7 +87,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <div className="px-4 py-5">
         {tab === "make" && (
           <section aria-label="교수님 트리 만들기">
-            <p className="mb-3 text-sm opacity-80">홈의 &lsquo;교수님께 마음 전하기&rsquo;에 보일 트리를 만들어요.</p>
+            <p className="mb-3 text-sm leading-6 opacity-85">허락을 받은 교수님만 트리를 만들어요. 만든 트리는 바로 열려 학생들이 편지를 쓸 수 있어요.</p>
             <div className="card p-4"><AdminCreateForm /></div>
           </section>
         )}
@@ -100,100 +96,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <section aria-label="교수님 목록" className="flex flex-col gap-2.5">
             <div className="flex items-baseline justify-between">
               <h2 className="font-display text-xl">교수님 목록</h2>
-              <span className="text-xs opacity-75">관심 많은 순</span>
+              <span className="text-xs opacity-75">최근 만든 순</span>
             </div>
-            <nav aria-label="상태로 거르기" className="flex gap-2">
-              {FILTERS.map((f) => (
-                <Link
-                  key={f.id} href={`/admin?tab=list&filter=${f.id}`} aria-current={f.id === filter ? "page" : undefined}
-                  className={`flex min-h-10 items-center rounded-full px-3.5 text-sm ${f.id === filter ? "bg-white font-bold text-slate-900" : "border border-white/40"}`}
-                >
-                  {f.label}
-                </Link>
-              ))}
-            </nav>
-            {professors.length === 0 && (
-              <p className="rounded-xl border border-dashed border-white/40 p-4 text-center text-sm opacity-80">
-                {filter === "all" ? "아직 교수님 트리가 없어요" : "해당하는 교수님이 없어요"}
-              </p>
-            )}
-            {professors.map((t) => (
-              <div key={t.id} className="card flex flex-col gap-3 px-4 py-3.5">
-                <div className="flex items-center gap-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-bold">{t.owner_name}</p>
-                    <p className="truncate text-xs text-slate-500">
-                      {[DEPARTMENTS.find((d) => d.id === t.department)?.name, `편지 ${t.is_open ? `${t.letter_count}통` : "-"}`].filter(Boolean).join(" · ")}
-                    </p>
-                  </div>
-                  <span className="flex shrink-0 items-center gap-1 text-sm font-bold" aria-label={`관심 ${t.like_count}`}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
-                    {t.like_count}
-                  </span>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${t.is_open ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>
-                    {t.is_open ? "트리 열림" : "허락 대기"}
-                  </span>
-                </div>
-                <div className="grid gap-2">
-                  {t.is_open ? (
-                    <Link href={`/t/${t.slug}`} className="flex min-h-11 items-center justify-center rounded-xl border border-slate-300 text-sm font-bold">트리 보기</Link>
-                  ) : (
-                    <form action={adminSetTreeOpen}>
-                      <input type="hidden" name="tree_id" value={t.id} />
-                      <input type="hidden" name="open" value="1" />
-                      <input type="hidden" name="filter" value={filter} />
-                      <ConfirmSubmitButton
-                        confirm={`${t.owner_name}께 허락을 받았나요? 트리를 열면 누구나 편지를 쓸 수 있어요.`}
-                        pendingLabel="여는 중…" className="btn btn-primary w-full whitespace-nowrap !px-2 !py-2 text-[13px]"
-                      >
-                        허락 받음 · 트리 열기
-                      </ConfirmSubmitButton>
-                    </form>
-                  )}
-                  {/* 정보 수정: 0007 admin_update_special_tree (spec.md 3장) — 주소는 바꿀 수 없다 */}
-                  <details>
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center rounded-xl border border-slate-300 text-sm font-bold [&::-webkit-details-marker]:hidden">
-                      정보 수정
-                    </summary>
-                    <div className="mt-2 rounded-xl border border-slate-200 bg-white p-3">
-                      <AdminEditForm tree={t} filter={filter} />
-                    </div>
-                  </details>
-                </div>
-                {/* 교수님 비밀 열람 링크 (spec.md 4.6, T9): 로그인 없이 12/25 0시부터 편지를 읽는 링크 */}
-                <div className="flex flex-col gap-2 border-t border-slate-200 pt-3">
-                  <p className="text-xs font-bold text-slate-600">교수님 열람 링크</p>
-                  {t.read_key ? (
-                    <>
-                      <ReadLinkBox url={`${SITE_URL}/t/${t.slug}?key=${t.read_key}`} name={t.owner_name} />
-                      <form action={adminIssueReadLink}>
-                        <input type="hidden" name="tree_id" value={t.id} />
-                        <ConfirmSubmitButton
-                          confirm={`${t.owner_name} 열람 링크를 다시 만들까요? 이전 링크는 더 이상 쓸 수 없어요.`}
-                          pendingLabel="만드는 중…" className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 text-sm font-bold"
-                        >
-                          링크 다시 만들기
-                        </ConfirmSubmitButton>
-                      </form>
-                      <p className="text-xs leading-5 text-slate-500">링크를 가진 사람은 로그인 없이 12월 25일 0시부터 편지를 읽을 수 있어요. 교수님께만 보내 주세요. 다시 만들면 이전 링크는 못 써요.</p>
-                    </>
-                  ) : (
-                    <>
-                      <form action={adminIssueReadLink}>
-                        <input type="hidden" name="tree_id" value={t.id} />
-                        <ConfirmSubmitButton
-                          confirm={`${t.owner_name} 열람 링크를 만들까요? 링크를 가진 사람은 크리스마스에 편지를 읽을 수 있어요.`}
-                          pendingLabel="만드는 중…" className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 text-sm font-bold"
-                        >
-                          열람 링크 만들기
-                        </ConfirmSubmitButton>
-                      </form>
-                      <p className="text-xs leading-5 text-slate-500">교수님은 이 링크로 로그인 없이 12월 25일 0시부터 편지를 읽어요.</p>
-                    </>
-                  )}
-                </div>
-              </div>
-            ))}
+            <p className="text-sm leading-6 opacity-85">허락을 받은 교수님만 트리를 만들어요. 만든 트리는 바로 열려 학생들이 편지를 쓸 수 있어요.</p>
+            <AdminProfessorList professors={professors} />
           </section>
         )}
 

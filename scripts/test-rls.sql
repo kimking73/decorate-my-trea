@@ -980,3 +980,239 @@ begin
 end $$;
 reset role;
 \echo '=== 0010 테스트 통과'
+
+\echo '--- 0011: 테마·트리 색 id (D3, spec.md 4.7) — 새 id 저장, 예전 id 유지, 모르는 id 거부'
+reset role;
+-- 0011 이전에 저장된 모르는 값은 기본값으로 되돌린다 (제약을 걸 수 있게)
+alter table public.trees drop constraint if exists trees_theme_known;
+alter table public.trees drop constraint if exists trees_tree_color_known;
+update public.trees set theme = 'constructor', tree_color = 'toString' where id = '10000000-0000-0000-0000-000000000008';
+-- 예전 id 를 쓰던 트리 (retired 지만 그대로 남아야 한다)
+update public.trees set theme = 'night', tree_color = 'navy' where id = '10000000-0000-0000-0000-000000000004';
+\i supabase/migrations/0011_theme_tree_color_ids.sql
+\i supabase/migrations/0011_theme_tree_color_ids.sql
+do $$ begin
+  if (select theme from public.trees where id = '10000000-0000-0000-0000-000000000008') <> 'classic'
+     or (select tree_color from public.trees where id = '10000000-0000-0000-0000-000000000008') is not null then
+    raise exception 'unknown theme/tree_color should be reset before constraint';
+  end if;
+  if (select theme from public.trees where id = '10000000-0000-0000-0000-000000000004') <> 'night'
+     or (select tree_color from public.trees where id = '10000000-0000-0000-0000-000000000004') <> 'navy' then
+    raise exception 'retired theme/tree_color SHOULD STAY';
+  end if;
+  raise notice 'ok: 모르는 값은 기본값으로, 예전(retired) 값은 그대로';
+end $$;
+
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000b';
+do $$
+declare t text; c text;
+begin
+  foreach t in array array['classic', 'forest', 'magenta', 'charcoal'] loop
+    foreach c in array array['green', 'beige', 'cream', 'gray'] loop
+      update public.trees set theme = t, tree_color = c where id = '10000000-0000-0000-0000-000000000004';
+    end loop;
+  end loop;
+  if (select theme || '/' || tree_color from public.trees where id = '10000000-0000-0000-0000-000000000004') <> 'charcoal/gray' then
+    raise exception 'owner should save new theme/tree_color';
+  end if;
+  raise notice 'ok: 주인은 새 테마 4개·트리 색 4개를 저장';
+end $$;
+do $$ begin
+  update public.trees set theme = 'aurora' where id = '10000000-0000-0000-0000-000000000004';
+  raise exception 'SHOULD REJECT unknown theme';
+exception when check_violation then raise notice 'ok: 모르는 theme 거부'; end $$;
+do $$ begin
+  update public.trees set tree_color = 'purple' where id = '10000000-0000-0000-0000-000000000004';
+  raise exception 'SHOULD REJECT unknown tree_color';
+exception when check_violation then raise notice 'ok: 모르는 tree_color 거부'; end $$;
+do $$ begin
+  update public.trees set theme = 'chalkboard' where id = '10000000-0000-0000-0000-000000000004';
+  raise exception 'SHOULD REJECT chalkboard on user tree';
+exception when check_violation then raise notice 'ok: 일반 트리 칠판은 계속 거부 (0006)'; end $$;
+reset role;
+\echo '=== 0011 테스트 통과'
+
+\echo '--- 0012: 교수님 트리는 만들면 바로 열림 · 하트 중단 · 열기/닫기 (S7·D7, spec.md 4.6)'
+reset role;
+insert into public.professor_likes (tree_id, user_id) values
+ ('10000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000b') on conflict do nothing;
+create temp table before_0012 as
+  select (select count(*) from public.professor_likes) as likes,
+         (select string_agg(slug || is_open::text, ',' order by slug) from public.trees) as opens;
+\i supabase/migrations/0012_professor_open_on_create.sql
+\i supabase/migrations/0012_professor_open_on_create.sql
+do $$ begin
+  if (select likes from before_0012) <> (select count(*) from public.professor_likes) or (select likes from before_0012) = 0 then
+    raise exception 'professor_likes SHOULD STAY';
+  end if;
+  if (select opens from before_0012) <> (select string_agg(slug || is_open::text, ',' order by slug) from public.trees) then
+    raise exception 'is_open of existing trees SHOULD STAY';
+  end if;
+  raise notice 'ok: 하트 값과 기존 트리의 is_open 은 그대로';
+end $$;
+
+set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ declare v jsonb; begin
+  v := public.admin_create_special_tree('제목', '이름', 'prof-s7-evil');
+  if v ->> 'error' is distinct from 'not_allowed' then raise exception 'non-admin SHOULD NOT create: %', v; end if;
+  raise notice 'ok: 일반 사용자는 만들 수 없음';
+end $$;
+do $$ begin
+  perform public.toggle_professor_like('10000000-0000-0000-0000-000000000003');
+  raise exception 'SHOULD NOT CALL toggle_professor_like';
+exception when insufficient_privilege then raise notice 'ok: 로그인 사용자도 하트 실행 불가'; end $$;
+do $$ begin
+  perform public.admin_set_tree_open('10000000-0000-0000-0000-000000000003', false);
+  raise exception 'non-admin SHOULD NOT close';
+exception when raise_exception then
+  if sqlerrm <> 'not allowed' then raise; end if;
+  raise notice 'ok: 일반 사용자는 닫을 수 없음';
+end $$;
+
+reset role; set role anon; set request.jwt.sub = '';
+do $$ begin
+  perform public.admin_create_special_tree('제목', '이름', 'prof-s7-anon');
+  raise exception 'anon SHOULD NOT create';
+exception when insufficient_privilege then raise notice 'ok: anon 은 만들기 실행 불가'; end $$;
+do $$ begin
+  if exists (select 1 from public.list_professors() where not is_open or slug is null) then raise exception 'LEAK: closed tree in list'; end if;
+  if exists (select 1 from public.list_professors() where id = '10000000-0000-0000-0000-000000000002') then raise exception 'LEAK: closed prof-kim'; end if;
+  if not exists (select 1 from public.list_professors() where slug = 'prof-lee') then raise exception 'open tree should be listed'; end if;
+  raise notice 'ok: 목록은 열린 트리만';
+end $$;
+
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ declare v jsonb; first_slug text; begin
+  v := public.admin_create_special_tree('S7 트리', 'S7 교수님', 'prof-s7', 'professor', 'chalkboard', 'hss');
+  if (v ->> 'ok')::boolean is not true then raise exception 'admin should create: %', v; end if;
+  if not (select is_open from public.trees where slug = 'prof-s7') then raise exception 'SHOULD CREATE OPEN'; end if;
+  if not exists (select 1 from public.list_professors() where slug = 'prof-s7') then raise exception 'new tree should be listed'; end if;
+  -- 만든 순서로 준다 (0010 그대로) — /admin 이 뒤집어 최근 만든 순으로 보인다
+  select slug into first_slug from public.admin_list_special_trees() offset (select count(*) - 1 from public.admin_list_special_trees());
+  if first_slug is distinct from 'prof-s7' then raise exception 'admin list should end with newest: %', first_slug; end if;
+  raise notice 'ok: 관리자가 만들면 바로 열리고 목록 맨 끝(화면에서는 맨 위)';
+end $$;
+
+reset role; set role service_role;
+do $$ declare v jsonb; begin
+  v := public.submit_letter((select id from public.trees where slug = 'prof-s7'), 'thanks', '학생', '감사합니다', false, 'ip-s7', 'client-s7');
+  if (v ->> 'ok')::boolean is not true then raise exception 'open tree should accept: %', v; end if;
+end $$;
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+select public.admin_set_tree_open((select id from public.trees where slug = 'prof-s7'), false);
+do $$ begin
+  if exists (select 1 from public.list_professors() where slug = 'prof-s7') then raise exception 'closed tree SHOULD leave list'; end if;
+  if not exists (select 1 from public.admin_list_special_trees() where slug = 'prof-s7' and not is_open) then raise exception 'admin should still see closed tree'; end if;
+end $$;
+reset role; set role service_role;
+do $$ declare v jsonb; begin
+  v := public.submit_letter((select id from public.trees where slug = 'prof-s7'), 'thanks', '학생', '닫힌 뒤', false, 'ip-s7b', 'client-s7b');
+  if v ->> 'error' is distinct from 'tree_not_found' then raise exception 'closed tree SHOULD reject: %', v; end if;
+  raise notice 'ok: 닫으면 목록에서 빠지고 편지 거부';
+end $$;
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+select public.admin_set_tree_open((select id from public.trees where slug = 'prof-s7'), true);
+do $$ begin
+  if public.get_ornament_count((select id from public.trees where slug = 'prof-s7')) <> 1 then raise exception 'letter SHOULD STAY after reopen'; end if;
+  raise notice 'ok: 다시 열면 편지가 그대로';
+end $$;
+reset role;
+\echo '=== 0012 테스트 통과'
+
+\echo '--- 0013: 숨긴 편지는 상한에서 빼기 · 같은 편지 다시 보내기 · 공개 전 신고 금지 · 관리자 테마 목록'
+\i supabase/migrations/0013_audit_fixes.sql
+\i supabase/migrations/0013_audit_fixes.sql
+insert into public.trees (id, owner_id, slug, title, owner_name, kind, is_open) values
+ ('10000000-0000-0000-0000-000000000013', '00000000-0000-0000-0000-00000000000a', 'audit-0013-tree', '꽉 찬 트리', '주인', 'special', true);
+-- 신고로 숨긴 스팸 1000개
+insert into public.letters (tree_id, ornament_type, nickname, content, hidden, reported)
+select '10000000-0000-0000-0000-000000000013', 'ball', '스팸', '스팸 ' || i, true, true from generate_series(1, 1000) i;
+set role service_role;
+do $$ declare v jsonb; v2 jsonb; begin
+  v := public.submit_letter('10000000-0000-0000-0000-000000000013', 'ball', '친구', '숨긴 편지는 안 셈', false, 'ip-13', 'client-13');
+  if (v ->> 'ok')::boolean is not true then raise exception 'hidden letters SHOULD NOT count toward tree_full: %', v; end if;
+  raise notice 'ok: 숨긴 편지 1000개가 있어도 새 편지를 받음';
+
+  v := public.submit_letter('10000000-0000-0000-0000-000000000013', 'ball', '친구', '한 번만', false, 'ip-13b', 'client-13b', '30000000-0000-0000-0000-000000000013');
+  v2 := public.submit_letter('10000000-0000-0000-0000-000000000013', 'ball', '친구', '한 번만', false, 'ip-13c', 'client-13c', '30000000-0000-0000-0000-000000000013');
+  if (v2 ->> 'ok')::boolean is not true or v2 ->> 'id' <> v ->> 'id' then raise exception 'retry SHOULD return same id: % %', v, v2; end if;
+  if (select count(*) from public.letters where content = '한 번만') <> 1 then raise exception 'retry SHOULD NOT duplicate'; end if;
+  v := public.submit_letter('10000000-0000-0000-0000-000000000001', 'ball', '친구', '다른 트리', false, 'ip-13d', 'client-13d', '30000000-0000-0000-0000-000000000013');
+  if v ->> 'error' is distinct from 'invalid_letter_id' then raise exception 'other tree id SHOULD be rejected: %', v; end if;
+  raise notice 'ok: 같은 편지를 다시 보내도 한 장';
+end $$;
+reset role;
+insert into public.letters (tree_id, ornament_type, nickname, content)
+select '10000000-0000-0000-0000-000000000013', 'ball', '친구', '보이는 ' || i from generate_series(1, 998) i;
+set role service_role;
+do $$ declare v jsonb; begin
+  v := public.submit_letter('10000000-0000-0000-0000-000000000013', 'ball', '친구', '1001번째', false, 'ip-13e', 'client-13e');
+  if v ->> 'error' is distinct from 'tree_full' then raise exception 'visible 1000 SHOULD be full: %', v; end if;
+  raise notice 'ok: 보이는 편지 1000개면 tree_full';
+end $$;
+reset role;
+update public.app_config set reveal_at = now() + interval '1 day';
+set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  perform public.report_letter((select id from public.letters where content = '한 번만'));
+  raise exception 'SHOULD NOT report before reveal';
+exception when raise_exception then
+  if sqlerrm <> 'not revealed' then raise; end if;
+  raise notice 'ok: 공개 전에는 신고 불가';
+end $$;
+reset role;
+do $$ begin
+  if (select hidden from public.letters where content = '한 번만') then raise exception 'letter SHOULD stay visible'; end if;
+end $$;
+update public.app_config set reveal_at = now() - interval '1 minute';
+set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+select public.report_letter((select id from public.letters where content = '한 번만'));
+do $$ declare v jsonb; begin
+  v := public.admin_create_special_tree('숲 테마', '교수님', 'prof-forest', 'professor', 'forest');
+  if (v ->> 'ok')::boolean is not true then raise exception 'forest theme SHOULD be accepted: %', v; end if;
+  v := public.admin_update_special_tree((v ->> 'id')::uuid, '숲 테마', '교수님', 'charcoal');
+  if (v ->> 'ok')::boolean is not true then raise exception 'charcoal theme SHOULD be accepted: %', v; end if;
+  v := public.admin_create_special_tree('없는 테마', '교수님', 'prof-nope', 'professor', 'neon');
+  if v ->> 'error' is distinct from 'invalid_theme' then raise exception 'unknown theme SHOULD be rejected: %', v; end if;
+  raise notice 'ok: 공개 뒤 신고 가능 · 관리자 테마 목록이 앱과 같음';
+end $$;
+reset role;
+\echo '=== 0013 테스트 통과'
+
+\echo '--- 0014: 최적화 (정책·함수 모양과 결과는 그대로)'
+reset role;
+create temp table before_0014 as select * from public.get_stats();
+grant select on before_0014 to anon, authenticated;
+\i supabase/migrations/0014_perf.sql
+\i supabase/migrations/0014_perf.sql
+do $$ begin
+  if (select row(s.*)::text from public.get_stats() s) <> (select row(b.*)::text from before_0014 b) then
+    raise exception 'get_stats SHOULD be unchanged: % vs %', (select row(s.*)::text from public.get_stats() s), (select row(b.*)::text from before_0014 b);
+  end if;
+  raise notice 'ok: get_stats 결과 같음';
+end $$;
+-- 공개 전: 주인도 본문 0개 (정책을 다시 만든 뒤에도)
+update public.app_config set reveal_at = now() + interval '1 day';
+set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  if exists (select 1 from public.letters where tree_id = '10000000-0000-0000-0000-000000000001') then raise exception 'LEAK after 0014: owner reads before reveal'; end if;
+  raise notice 'ok: 0014 뒤에도 공개 전 본문 0개';
+end $$;
+reset role; update public.app_config set reveal_at = now() - interval '1 minute';
+set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  if not exists (select 1 from public.letters where tree_id = '10000000-0000-0000-0000-000000000001') then raise exception 'owner SHOULD read after reveal'; end if;
+  if exists (select 1 from public.letters l join public.trees t on t.id = l.tree_id where t.owner_id <> '00000000-0000-0000-0000-00000000000a' and not l.reported) then
+    raise exception 'LEAK after 0014: other trees letters';
+  end if;
+  raise notice 'ok: 0014 뒤 공개 후 내 트리 본문만';
+end $$;
+reset role; set role anon; set request.jwt.sub = '';
+do $$ declare r record; begin
+  select * into r from public.list_professors() limit 1;
+  if r.like_count <> 0 or r.liked_by_me then raise exception 'likes SHOULD be 0/false: %', r; end if;
+  if exists (select 1 from public.get_ornaments('10000000-0000-0000-0000-000000000002')) then raise exception 'LEAK after 0014: closed tree ornaments'; end if;
+  raise notice 'ok: 교수님 목록 모양 그대로 · 닫힌 트리 장식 안 보임';
+end $$;
+reset role;
+\echo '=== 0014 테스트 통과'

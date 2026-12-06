@@ -1,7 +1,6 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import type { User } from "@supabase/supabase-js";
 import { createClient, createPublicClient, isConfigured } from "@/lib/supabase/server";
 import { REVEAL_AT } from "@/lib/constants";
 
@@ -21,6 +20,7 @@ function sharedCache<T>(key: string, ttlMs: number, load: () => Promise<T>): Pro
 }
 const STATS_TTL_MS = 60_000;
 const REVEAL_AT_TTL_MS = 60_000; // 리허설(S9)에서 reveal_at을 바꾸면 최대 1분 뒤 화면에 반영. 열람 권한은 DB가 즉시 판단
+const PROFESSORS_TTL_MS = 60_000; // 관리자가 교수님 트리를 만들거나 닫으면 최대 1분 뒤 /professors 에 반영
 
 export type Tree = {
   id: string;
@@ -48,22 +48,31 @@ export type Stats = { tree_count: number; letter_count: number; confession_count
 
 // select('*') 는 컬럼 단위 권한 때문에 실패하므로 명시적으로 나열
 // 0003 이 is_open·tree_color 를 더했다 (spec.md 4.6·4.7 · 5.3)
-export const TREE_COLUMNS =
+const TREE_COLUMNS =
   "id, owner_id, slug, title, owner_name, theme, department, kind, description, is_open, tree_color, created_at";
 
 // ---------- 데모 모드 (Supabase 미설정 시 화면 미리보기용) ----------
+// 교수님 목록. 열린 교수님은 아래 DEMO_TREES 에 트리가 있고, 닫힌 교수님(관리자 목록의 "다시 열기" 확인용)은 "없는 트리"
+type DemoProfessor = { id: string; slug: string; owner_name: string; department: string; is_open: boolean; letter_count: number };
+const DEMO_PROFESSORS: DemoProfessor[] = [
+  { id: "demo-prof", slug: "prof-demo", owner_name: "OO 교수님", department: "cse", is_open: true, letter_count: 5 },
+  { id: "demo-prof-2", slug: "prof-demo-2", owner_name: "이OO 교수님", department: "phys", is_open: true, letter_count: 5 },
+  { id: "demo-prof-3", slug: "prof-demo-3", owner_name: "박OO 교수님", department: "chem", is_open: true, letter_count: 5 },
+  { id: "demo-prof-4", slug: "prof-demo-4", owner_name: "최OO 교수님", department: "math", is_open: true, letter_count: 5 },
+  { id: "demo-prof-5", slug: "prof-demo-5", owner_name: "정OO 교수님", department: "me", is_open: false, letter_count: 0 },
+];
 const DEMO_TREES: Tree[] = [
   {
     id: "demo", owner_id: null, slug: "demo", title: "포스테키안님의 트리", owner_name: "포스테키안",
     theme: "classic", department: "cse", kind: "user", description: null, is_open: true, tree_color: null,
     created_at: new Date().toISOString(),
   },
-  {
-    id: "demo-prof", owner_id: null, slug: "prof-demo", title: "OO 교수님께 드리는 트리", owner_name: "OO 교수님",
-    theme: "chalkboard", department: null, kind: "professor", is_open: true, tree_color: null,
+  ...DEMO_PROFESSORS.filter((p) => p.is_open).map((p): Tree => ({
+    id: p.id, owner_id: null, slug: p.slug, title: `${p.owner_name}께 드리는 트리`, owner_name: p.owner_name,
+    theme: "chalkboard", department: p.department, kind: "professor", is_open: true, tree_color: null,
     description: "한 학기 동안 감사했습니다! 교수님께 익명으로 마음을 전해요.",
     created_at: new Date().toISOString(),
-  },
+  })),
 ];
 const DEMO_TYPES = ["ball-red", "emblem", "sock", "cookie", "coffee", "aplus", "gift", "flask", "snowman", "grad", "bell", "dept-cse"];
 const DEMO_ORNAMENTS: OrnamentRow[] = DEMO_TYPES.map((t, i) => ({
@@ -87,10 +96,10 @@ export const demoMode = !isConfigured;
 // 와이어프레임 전체 화면을 데모 주소에서 보여 주기 위한 가짜 로그인. 이 브라우저 쿠키에만 저장한다.
 // Supabase가 설정된 서버(isConfigured)에서는 읽지도 쓰지도 않는다.
 export const DEMO_SESSION_COOKIE = "demo_session";
-export const DEMO_USER_ID = "demo-user";
-export type DemoSession = { tree?: { name: string; color: string | null; theme: string }; likes: string[] };
+const DEMO_USER_ID = "demo-user";
+export type DemoSession = { tree?: { name: string; color: string | null; theme: string } };
 // 데모 로그인하면 와이어프레임 /me처럼 트리가 있는 상태로 시작한다 (트리 없음 화면은 로그아웃 후 /create 전에는 못 봄 — 4.2)
-export const DEFAULT_DEMO_SESSION: DemoSession = { tree: { name: "포닉스", color: null, theme: "classic" }, likes: [] };
+export const DEFAULT_DEMO_SESSION: DemoSession = { tree: { name: "포닉스", color: null, theme: "classic" } };
 /** 로그인이 필요한 화면에서 로그인 안 했을 때 갈 곳. 데모는 바로 데모 로그인 (spec.md 4.2) */
 export function loginPath(next: string) {
   return `${isConfigured ? "/login" : "/auth/demo"}?next=${encodeURIComponent(next)}`;
@@ -107,7 +116,6 @@ export async function readDemoSession(): Promise<DemoSession | null> {
       tree: t && typeof t.name === "string"
         ? { name: t.name.slice(0, 20), color: typeof t.color === "string" ? t.color : null, theme: typeof t.theme === "string" ? t.theme : "classic" }
         : undefined,
-      likes: Array.isArray(v?.likes) ? v.likes.filter((x: unknown): x is string => typeof x === "string").slice(0, 20) : [],
     };
   } catch {
     return null;
@@ -123,30 +131,16 @@ function demoMyTree(s: DemoSession): Tree | null {
   };
 }
 
-// 교수님 목록 (데모). prof-demo만 트리가 열려 있고 나머지는 허락 대기라 /t/<slug>는 "없는 트리"
-type DemoProfessor = {
-  id: string; slug: string; owner_name: string; department: string;
-  is_open: boolean; like_count: number; letter_count: number;
-};
-const DEMO_PROFESSORS: DemoProfessor[] = [
-  { id: "demo-prof", slug: "prof-demo", owner_name: "OO 교수님", department: "cse", is_open: true, like_count: 128, letter_count: 5 },
-  { id: "demo-prof-2", slug: "prof-demo-2", owner_name: "이OO 교수님", department: "phys", is_open: false, like_count: 97, letter_count: 0 },
-  { id: "demo-prof-3", slug: "prof-demo-3", owner_name: "박OO 교수님", department: "chem", is_open: false, like_count: 64, letter_count: 0 },
-  { id: "demo-prof-4", slug: "prof-demo-4", owner_name: "최OO 교수님", department: "math", is_open: false, like_count: 41, letter_count: 0 },
-  { id: "demo-prof-5", slug: "prof-demo-5", owner_name: "정OO 교수님", department: "me", is_open: false, like_count: 23, letter_count: 0 },
-];
-export function demoProfessorBaseCount(id: string): number | null {
-  return DEMO_PROFESSORS.find((p) => p.id === id)?.like_count ?? null;
-}
-
 // ---------- 조회 ----------
 // getUser·getTreeBySlug는 React cache()로 한 요청 안에서 한 번만 조회한다
 // (generateMetadata와 페이지 본문, getProfile이 같은 결과를 함께 씀). 요청이 끝나면 버려진다.
-export const getUser = cache(async (): Promise<User | null> => {
-  if (!isConfigured) return (await readDemoSession()) ? ({ id: DEMO_USER_ID } as User) : null;
+// 화면은 사용자 id 만 쓴다. getClaims 는 JWT 서명을 확인하고(비대칭 키면 Auth 서버를 부르지 않음), 권한은 DB RLS 가 다시 본다
+export const getUser = cache(async (): Promise<{ id: string } | null> => {
+  if (!isConfigured) return (await readDemoSession()) ? { id: DEMO_USER_ID } : null;
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  return data.user;
+  const { data } = await supabase.auth.getClaims();
+  const id = data?.claims?.sub;
+  return typeof id === "string" && id ? { id } : null;
 });
 
 export const getProfile = cache(async () => {
@@ -170,8 +164,8 @@ export const getTreeBySlug = cache(async (slug: string): Promise<Tree | null> =>
   if (error) throw error; // 조회 실패를 "없는 트리"(404)로 보이게 하지 않는다 (spec.md 2.3)
   const tree = data as Tree | null;
   if (!tree) return null;
-  // 허락 대기 트리(is_open = false)는 없는 트리로 처리한다 (spec.md 4.6): 링크로 들어와도 열리지 않고,
-  // 편지를 쓸 수도 없다. 예외는 관리자와 트리 주인 — 열기 전에 자기 트리를 확인할 수 있어야 한다.
+  // 닫힌 트리(is_open = false)는 없는 트리로 처리한다 (spec.md 4.6): 링크로 들어와도 열리지 않고,
+  // 편지를 쓸 수도 없다. 예외는 관리자와 트리 주인.
   if (!tree.is_open) {
     const user = await getUser();
     if (!user) return null;
@@ -203,15 +197,6 @@ export async function getOrnaments(treeId: string): Promise<OrnamentRow[]> {
   const { data, error } = await supabase.rpc("get_ornaments", { p_tree_id: treeId });
   if (error) throw error; // 장식이 0개인 트리와 조회 실패를 구분한다 (spec.md 2.3)
   return (data ?? []) as OrnamentRow[];
-}
-
-/** 장식(편지) 개수만. 홈 "받은 편지 N개"처럼 목록이 필요 없는 화면용 (0010 get_ornament_count) */
-export async function getOrnamentCount(treeId: string): Promise<number> {
-  if (!isConfigured) return demoOrnaments(treeId).length;
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("get_ornament_count", { p_tree_id: treeId });
-  if (error) throw error;
-  return Number(data ?? 0);
 }
 
 export async function getStats(): Promise<Stats> {
@@ -260,14 +245,25 @@ export async function getRevealAt(): Promise<Date> {
  * DB 기준 공개 여부 (is_revealed()). 화면의 "공개됨"을 서버 시계·캐시된 reveal_at 대신 RLS와 같은 기준으로 맞춘다.
  * 데모 모드나 조회 실패면 null → 호출한 쪽이 시계로 판단한다 (본문 권한은 어차피 DB가 강제).
  */
+// 트리 화면마다 RPC 를 부르지 않도록 잠깐 기억한다. true 는 1분 (0시 직후 새로 고침이 몰릴 때),
+// false 는 공개 시각까지 1분 넘게 남았을 때만 1분 — 0시에는 늘 DB 에 물어 바로 열린다.
+// 리허설(S9)에서 reveal_at 을 바꾸면 최대 1분 늦게 반영. 단 앞당길 때는 false 기억이 캐시된 reveal_at(1분)과
+// 비교하므로 최대 약 2분까지 늦을 수 있다 (본문 권한은 DB 가 즉시 판단)
+let revealedSeen: { value: boolean; at: number } | null = null;
 export async function getIsRevealed(): Promise<boolean | null> {
   if (!isConfigured) return null;
+  const now = Date.now();
+  if (revealedSeen && now - revealedSeen.at < REVEAL_AT_TTL_MS) {
+    if (revealedSeen.value || now + REVEAL_AT_TTL_MS < (await getRevealAt()).getTime()) return revealedSeen.value;
+  }
   const { data, error } = await createPublicClient().rpc("is_revealed");
   if (error) {
     console.error("[data] is_revealed", errorInfo(error));
     return null;
   }
-  return typeof data === "boolean" ? data : null;
+  if (typeof data !== "boolean") return null;
+  revealedSeen = { value: data, at: now };
+  return data;
 }
 
 /** 로그용: 오류 원인만 남긴다 (편지 본문·IP 같은 값은 넣지 않는다. details 는 제약 위반 때 행 전체가 담겨서 뺀다) */
@@ -295,6 +291,7 @@ export async function getLetters(treeId: string): Promise<LetterRow[]> {
     .from("letters")
     .select("id, ornament_type, nickname, content, is_confession, created_at")
     .eq("tree_id", treeId)
+    .eq("hidden", false) // 관리자는 RLS 로 신고된(숨긴) 편지도 읽을 수 있다 — 관리자가 주인인 교수님 트리에 섞이지 않게
     .order("created_at", { ascending: true });
   // 실패를 빈 배열로 삼키면 0시에 "편지 오픈"인데 장식을 눌러도 아무것도 열리지 않는다.
   // throw 해서 app/error.tsx 의 공개 재시도(C12)로 넘긴다 (spec.md 2.3)
@@ -334,33 +331,29 @@ export async function getLettersByReadKey(slug: string, key: string): Promise<Le
 
 // ---------- 교수님 목록·관리자 (spec.md 2.3, 4.6) ----------
 // 오류 계약(spec.md 2.3): 없으면 빈 배열, 조회 실패는 throw → app/error.tsx
-export type ProfessorRow = {
-  // slug 는 트리가 열렸을 때만 있다 — 허락 대기 트리는 주소를 알려 주지 않는다 (spec.md 4.6, 0006)
-  id: string; slug: string | null; owner_name: string; department: string | null;
-  is_open: boolean; like_count: number; liked_by_me: boolean;
-};
+export type ProfessorRow = { id: string; slug: string; owner_name: string; department: string | null };
 
-/** 관심순 교수님 목록. liked_by_me는 로그인했을 때만 의미가 있다 (누가 눌렀는지는 돌려주지 않음) */
+/** 열린 교수님 트리 목록, 이름 가나다순 (spec.md 4.6) */
 export async function getProfessors(): Promise<ProfessorRow[]> {
-  if (!isConfigured) {
-    const likes = (await readDemoSession())?.likes ?? [];
-    return DEMO_PROFESSORS
-      .map((p) => ({
-        // 실서버(list_professors)와 같게: 허락 대기면 slug 없음
-        id: p.id, slug: p.is_open ? p.slug : null, owner_name: p.owner_name, department: p.department, is_open: p.is_open,
-        like_count: p.like_count + (likes.includes(p.id) ? 1 : 0), liked_by_me: likes.includes(p.id),
-      }))
-      .sort((a, b) => b.like_count - a.like_count || a.owner_name.localeCompare(b.owner_name, "ko"));
+  let rows: (ProfessorRow & { is_open: boolean })[] = DEMO_PROFESSORS;
+  if (isConfigured) {
+    // 누가 봐도 같은 목록이라 최대 60초 공유 캐시 (관리자가 만들거나 닫으면 최대 1분 뒤 반영)
+    rows = await sharedCache("professors", PROFESSORS_TTL_MS, async () => {
+      const { data, error } = await createPublicClient().rpc("list_professors");
+      if (error) throw error;
+      return (data ?? []) as (ProfessorRow & { is_open: boolean })[];
+    });
   }
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("list_professors");
-  if (error) throw error;
-  return ((data ?? []) as ProfessorRow[]).map((p) => ({ ...p, like_count: Number(p.like_count), liked_by_me: !!p.liked_by_me }));
+  // 0012 전의 DB 는 닫힌 트리도 돌려주므로 여기서도 거른다
+  return rows
+    .filter((p) => p.is_open)
+    .map(({ id, slug, owner_name, department }) => ({ id, slug, owner_name, department }))
+    .sort((a, b) => a.owner_name.localeCompare(b.owner_name, "ko"));
 }
 
 export type AdminTreeRow = {
   id: string; slug: string; title: string; owner_name: string; kind: string;
-  letter_count: number; department: string | null; is_open: boolean; like_count: number;
+  letter_count: number; department: string | null; is_open: boolean;
   /** 교수님 열람 키 (없으면 null). 관리자 화면에서 링크를 만들 때만 쓴다 (spec.md 4.6) */
   read_key: string | null;
   /** 정보 수정 폼이 미리 채우는 값 (0007 의 admin_list_special_trees 가 돌려준다) */
@@ -371,9 +364,8 @@ export type AdminTreeRow = {
 /** /admin 교수님 목록 탭 (관리자만, DB admin_list_special_trees가 is_admin() 확인) */
 export async function getAdminSpecialTrees(): Promise<AdminTreeRow[]> {
   if (!isConfigured) {
-    const likes = (await readDemoSession())?.likes ?? [];
     return DEMO_PROFESSORS.map((p) => ({
-      ...p, title: `${p.owner_name}께 드리는 트리`, kind: "professor", like_count: p.like_count + (likes.includes(p.id) ? 1 : 0),
+      ...p, title: `${p.owner_name}께 드리는 트리`, kind: "professor",
       read_key: p.slug === "prof-demo" ? DEMO_READ_KEY : null,
       theme: "chalkboard", description: null,
     }));
@@ -381,7 +373,7 @@ export async function getAdminSpecialTrees(): Promise<AdminTreeRow[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_list_special_trees");
   if (error) throw error;
-  return ((data ?? []) as AdminTreeRow[]).map((t) => ({ ...t, letter_count: Number(t.letter_count), like_count: Number(t.like_count ?? 0), read_key: t.read_key ?? null }));
+  return ((data ?? []) as AdminTreeRow[]).map((t) => ({ ...t, letter_count: Number(t.letter_count), read_key: t.read_key ?? null }));
 }
 
 export type ReportedLetter = { id: string; content: string; created_at: string; tree_title: string | null };

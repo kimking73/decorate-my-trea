@@ -1,13 +1,16 @@
 "use client";
 import Link from "next/link";
+import SiteLogo from "@/components/SiteLogo";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import confetti from "canvas-confetti";
+import OrnamentIcon from "@/components/OrnamentIcon";
 import Snow from "@/components/Snow";
 import TreeScene, { SLOTS_PER_PAGE, themeBackground, type SceneOrnament, type SceneSeason } from "@/components/TreeScene";
 import {
-  DEPARTMENTS, ORNAMENTS, PROFESSOR_ORNAMENTS, deptOrnament, findKeywordEgg, type Ornament,
+  DEPARTMENTS, ORNAMENTS, deptOrnament, findKeywordEgg, findOrnament, type Ornament,
 } from "@/lib/constants";
+import { withNim } from "@/lib/names";
 
 type Tree = {
   id: string; slug: string; title: string; owner_name: string; theme: string; kind: string;
@@ -29,9 +32,19 @@ function reducedMotion() {
 }
 
 // 응답 코드별 오류 제목 (spec.md 3장 5). 본문은 서버 문구를 그대로 쓴다 — 응답 형식(5.2)은 그대로
+// crypto.randomUUID 가 없는 예전 인앱 브라우저(iOS 15.4 미만 등)에서도 중복 방지가 동작하게 v4 UUID 를 직접 만든다
+function newLetterId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
 function errorTitle(status: number, code?: unknown) {
   if (status === 400 && code === "invalid_ornament") return "고를 수 없는 장식이에요"; // 선택지에서 빠진 장식 (예전 화면)
-  if (status === 400) return "쓸 수 없는 말이 들어 있어요"; // 길이는 보내기 전에 검사하므로 나머지 400은 대부분 금칙어
+  if (status === 400) return "쓸 수 없는 말이 들어 있어요"; // 길이는 보내기 전에 검사(submit)하므로 나머지 400은 대부분 금칙어
   if (status === 404) return "트리를 찾을 수 없어요";
   if (status === 429) return "잠시만 쉬었다 써 주세요";
   return "편지를 달지 못했어요";
@@ -43,13 +56,12 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
 
   const tabs = useMemo(() => {
     const t: { id: string; name: string; items: Ornament[] }[] = [];
-    const prof = PROFESSOR_ORNAMENTS.filter((o) => !o.retired);
-    if (isProfessor && prof.length > 0) t.push({ id: "prof", name: "👨‍🏫 교수님 전용", items: prof });
-    t.push({ id: "basic", name: "기본", items: ORNAMENTS.filter((o) => o.group === "basic" && !o.retired) });
-    t.push({ id: "postech", name: "🦁 POSTECH", items: ORNAMENTS.filter((o) => o.group === "postech" && !o.retired) });
+    // findOrnament로 그림 경로(img)를 채운다 (C4)
+    t.push({ id: "basic", name: "기본", items: ORNAMENTS.filter((o) => o.group === "basic" && !o.retired).map((o) => findOrnament(o.id)) });
+    t.push({ id: "postech", name: "🦁 POSTECH", items: ORNAMENTS.filter((o) => o.group === "postech" && !o.retired).map((o) => findOrnament(o.id)) });
     t.push({ id: "dept", name: "학과", items: DEPARTMENTS.filter((d) => !d.retired).map((d) => deptOrnament(d.id)!) });
     return t;
-  }, [isProfessor]);
+  }, []);
   const allItems = useMemo(() => tabs.flatMap((t) => t.items), [tabs]);
 
   const [step, setStep] = useState<1 | 2>(1);
@@ -67,6 +79,9 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const sent = useRef(false);
+  // 다시 보내도 같은 값: 응답만 잃은 편지가 두 장 달리지 않게. 내용을 고쳐 보내면 새 id —
+  // 같은 id면 서버가 먼저 저장된 편지를 성공으로 돌려주어 고친 내용이 조용히 버려진다
+  const letterId = useRef<{ id: string; key: string } | undefined>(undefined);
   const firstStep = useRef(true);
 
   const egged = findKeywordEgg(content);
@@ -138,14 +153,19 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
 
   async function submit() {
     setError(null);
-    if (!content.trim()) return setError({ title: "편지를 써 주세요", body: "한 글자 이상 써야 트리에 달 수 있어요." });
+    const length = content.trim().length; // 서버(route.ts)와 같은 셈법
+    if (!length) return setError({ title: "편지를 써 주세요", body: "한 글자 이상 써야 트리에 달 수 있어요." });
+    // 한글 입력 중에는 maxLength 를 한 글자 넘길 수 있다
+    if (length > 1000) return setError({ title: "편지가 너무 길어요", body: `${length - 1000}자를 줄여 주세요.` });
+    const key = JSON.stringify([ornament, nickname, content, confession]);
+    if (letterId.current?.key !== key) letterId.current = { id: newLetterId(), key };
     setSending(true);
     let res: Response;
     try {
       res = await fetch("/api/letters", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ treeId: tree.id, ornamentType: ornament, nickname, content, isConfession: confession }),
+        body: JSON.stringify({ treeId: tree.id, ornamentType: ornament, nickname, content, isConfession: confession, letterId: letterId.current.id }),
       });
     } catch {
       setSending(false);
@@ -166,7 +186,9 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
     // 숨은 키워드 이스터에그
     const e = findKeywordEgg(content);
     const still = reducedMotion();
-    let delay = 600;
+    // 안내 문구가 없으면 바로 트리로 간다: 폭죽은 body 위 캔버스라 이동 중·이동 뒤에도 이어진다.
+    // 예전에는 0.6초를 기다린 뒤에야 트리 화면을 요청해 그만큼 늦게 넘어갔다 (spec.md 4.2 "누름 반응")
+    let delay = 0;
     if (e) {
       setEgg(e.message);
       delay = 2200;
@@ -180,7 +202,9 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
       confetti({ particleCount: 60, spread: 60, origin: { y: 0.8 }, colors: ["#c8102e", "#1f7a45", "#ffd36b"] });
     }
     const q = e && (e.effect === "aplus" || e.effect === "cry") ? `&egg=${e.effect}` : "";
-    setTimeout(() => router.push(`/t/${tree.slug}?added=1${q}`), delay);
+    const next = `/t/${tree.slug}?added=1${q}`;
+    if (delay) setTimeout(() => router.push(next), delay);
+    else router.push(next);
   }
 
   // 장식 종류 탭: ←/→/Home/End 로 옮기고 Tab 순서에는 고른 탭 하나만 (spec.md 4.2 접근성)
@@ -212,17 +236,18 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
       <Snow density={30} />
       <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-[max(20px,env(safe-area-inset-bottom))]">
         <header className="flex h-14 items-center justify-between border-b border-current/20">
+          <SiteLogo />
           {step === 1 ? (
-            <Link href={`/t/${tree.slug}`} className="-ml-2 flex min-h-11 items-center px-2 text-sm">← 트리로</Link>
+            <Link href={`/t/${tree.slug}`} className="-mr-2 flex min-h-11 items-center px-2 text-sm">← 트리로</Link>
           ) : (
-            <button type="button" onClick={goPick} className="-ml-2 flex min-h-11 items-center px-2 text-sm">← 장식 다시 고르기</button>
+            <button type="button" onClick={goPick} className="-mr-2 flex min-h-11 items-center px-2 text-sm">← 장식 다시 고르기</button>
           )}
-          <span className="text-[13px] opacity-80">{step === 1 ? "1 / 2 장식 고르기" : "2 / 2 편지 쓰기"}</span>
         </header>
+        <p className="mt-2 text-[14px] opacity-80">{step === 1 ? "1 / 2 장식 고르기" : "2 / 2 편지 쓰기"}</p>
 
         {step === 1 && (
           <>
-            <h1 ref={headingRef} tabIndex={-1} className="font-display mt-4 text-2xl outline-none">{tree.owner_name}님의 트리 꾸며주기</h1>
+            <h1 ref={headingRef} tabIndex={-1} className="font-display mt-4 text-2xl outline-none">{withNim(tree.owner_name, tree.kind)}의 트리 꾸며주기</h1>
             <p className="mt-1 text-sm opacity-85">로그인 없이, 익명으로 달 수 있어요.</p>
 
             <div
@@ -240,7 +265,7 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
                   />
                 </div>
               </div>
-              <span aria-hidden className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-800 shadow">{selected.emoji} {selected.label} 달 자리</span>
+              <span aria-hidden className="flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-800 shadow"><OrnamentIcon orn={selected} className="h-4 w-4" emojiClassName="text-[10px]" /> {selected.label} 달 자리</span>
             </div>
 
             <section className="card mt-3 p-4">
@@ -257,8 +282,8 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
                 {current.items.map((o) => (
                   <button key={o.id} type="button" aria-pressed={ornament === o.id} onClick={() => setOrnament(o.id)}
                     className={`flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-2xl p-2 ${ornament === o.id ? "ring-3 ring-[#c8102e]" : ""}`}>
-                    <span aria-hidden className="grid h-12 w-12 place-items-center rounded-full border-2 border-white text-2xl shadow" style={{ background: o.bg }}>{o.emoji}</span>
-                    <span className="text-center text-[11px] leading-tight">{o.label}</span>
+                    <OrnamentIcon orn={o} className="h-12 w-12" emojiClassName="text-2xl" />
+                    <span className="text-center text-[12px] leading-tight">{o.label}</span>
                   </button>
                 ))}
               </div>
@@ -276,15 +301,13 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
             {error && (
               <div ref={errorRef} role="alert" className="mt-4 flex flex-col gap-0.5 rounded-xl border-[1.5px] border-[#b42318] bg-[#fff5f4] px-3.5 py-3">
                 <span className="text-sm font-bold text-[#b42318]">{error.title}</span>
-                <span className="text-[13px] leading-normal text-slate-700">{error.body}</span>
+                <span className="text-[14px] leading-normal text-slate-700">{error.body}</span>
               </div>
             )}
 
             <section className={`card mt-4 flex flex-col gap-4 p-4 ${egged?.effect === "cry" ? "shake" : ""}`}>
               <div className="flex items-center gap-3 rounded-xl border-[1.5px] border-slate-200 px-3 py-2.5">
-                <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-white text-2xl shadow" style={{ background: selected.bg }}>
-                  {egged?.effect === "cry" ? "😭" : selected.emoji}
-                </span>
+                <OrnamentIcon orn={selected} emoji={egged?.effect === "cry" ? "😭" : undefined} className="h-11 w-11 shrink-0" emojiClassName="text-2xl" />
                 <span className="flex flex-col">
                   <span className="text-xs text-slate-500">고른 장식</span>
                   <span className="font-bold">{selected.label}</span>
@@ -298,7 +321,7 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
                   placeholder={DEFAULT_NICK} enterKeyHint="next" aria-describedby="write-nick-help"
                   className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base focus:border-[#c8102e]"
                 />
-                <span id="write-nick-help" className="text-xs text-slate-500">비워 두면 &lsquo;{DEFAULT_NICK}&rsquo;로 달려요. 장식 아래에 보이는 이름이에요.</span>
+                <span id="write-nick-help" className="text-xs text-slate-500">비워 두면 &lsquo;{DEFAULT_NICK}&rsquo;로 달려요. 다른 사람도 볼 수 있으니 실명은 쓰지 마세요.</span>
               </div>
 
               <div className="flex flex-col gap-1.5">

@@ -2,7 +2,7 @@
 
 - 디자인 캔버스: [D5 편지지·봉투](https://claude.ai/artifact/BUuQNhTky14a1ajZ3C6ifZ) (편지지 기본 · 고백 편지 변형 · 봉투 닫힘 · 봉투 열림). 팀이 열려면 캔버스 주인이 Share에서 공유해야 한다.
 - 레퍼런스: 줄무늬 테두리 + 크림 종이 + 소인 + 우표 + 솔가지 + 금별이 있는 크리스마스 편지지. 확정 트리(D3)처럼 그라데이션에 은은한 grain을 얹었다.
-- 다시 만들기: `python3 scripts/gen-letter.py public/letter` (캔버스와 같은 값으로 SVG 4장을 만든다)
+- 다시 만들기: `python3 scripts/gen-letter.py public/letter` (캔버스와 같은 값으로 SVG 4장을 만든다). 그다음 `node scripts/bake-letter.mjs`로 화면이 쓰는 WebP 4장을 다시 굽는다 (C8, 움직이는 동안 SVG grain 필터가 무거워서)
 
 ![미리보기](./preview.png)
 
@@ -47,5 +47,5 @@ POSTECH 3색: Red `#AC145A`(PANTONE 215 C) · Orange `#F6A700`(130 C) · Gray `#
 - 닫힘: 보내는 사람 `From. 닉네임` 가운데 x 180, 글자 아래선 y 212, 15px, `#3A3633`
 - 열림: 편지 위 `From. 닉네임` x 76, 글자 아래선 y 222, 17px
 
-## 연출 (C5에서 정할 것)
-닫힌 봉투 → 뚜껑 열림(열린 봉투) → 편지지 모달 순서를 생각하고 그렸다. 지금 `LetterModal`은 450ms 뒤 편지로 바뀐다. 움직임은 C2 규칙대로 transform·opacity만 쓴다.
+## 연출
+닫힌 봉투 → 뚜껑 열림(열린 봉투) → 편지지 모달 순서를 생각하고 그렸다. C5에서 `LetterModal`이 닫힌 봉투(0ms) → 열린 봉투(450ms) → 편지지(900ms)로 바꿔 보여 준다 (각 장면은 `pop-in`). 글씨체 Grandiflora One은 아직 불러오지 않았다. 다듬는 건 C8. 움직임은 C2 규칙대로 transform·opacity만 쓴다.

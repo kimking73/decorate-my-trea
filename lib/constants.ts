@@ -5,6 +5,17 @@ const revealAtEnv = new Date(process.env.NEXT_PUBLIC_REVEAL_AT || DEFAULT_REVEAL
 export const REVEAL_AT = Number.isNaN(revealAtEnv.getTime()) ? new Date(DEFAULT_REVEAL_AT) : revealAtEnv;
 
 export const SITE_NAME = "포스텍 트리";
+/**
+ * 링크 미리보기 이미지 (app/opengraph-image.jpg, D9 A안 — spec.md 5.1 "링크 미리보기").
+ * 페이지가 openGraph·twitter 를 따로 정하면 루트 이미지가 빠지므로 그런 페이지는 이것을 images 에 다시 넣는다.
+ * alt 는 app/opengraph-image.alt.txt 와 같게 둔다.
+ */
+export const OG_IMAGE = {
+  url: "/opengraph-image.jpg",
+  width: 1200,
+  height: 630,
+  alt: "포스텍 트리 — 친구의 트리에 익명 편지를 달아 주세요. 편지는 12월 25일 0시에 열려요.",
+};
 // 공유 링크·OG 기준 주소. 환경변수가 없으면 Vercel 배포 주소를 쓴다 (QA용 데모 배포에서 공유 링크가 localhost가 되지 않도록, spec.md 1.1).
 const vercelHost =
   process.env.NEXT_PUBLIC_VERCEL_ENV === "production"
@@ -22,6 +33,8 @@ export type Ornament = {
   group: "basic" | "postech" | "dept" | "secret";
   /** 선택지에서 뺀 장식. id는 DB에 남아 있으므로 지우지 않고, 이미 단 장식은 그대로 보인다 (spec.md 2.2-4) */
   retired?: true;
+  /** 장식 그림 경로 `/ornaments/<id>.svg` (C4). `findOrnament`가 채운다. 없으면 `emoji`로 그린다 (spec.md 2.2-4) */
+  img?: string;
 };
 
 export const ORNAMENTS: Ornament[] = [
@@ -84,12 +97,18 @@ export const DEPARTMENTS: { id: string; name: string; emoji: string; retired?: t
 export function deptOrnament(deptId: string | null | undefined): Ornament | null {
   const d = DEPARTMENTS.find((x) => x.id === deptId);
   if (!d) return null;
-  return { id: `dept-${d.id}`, emoji: d.emoji, label: d.name, bg: "#eaf7ee", group: "dept" };
+  return withImg({ id: `dept-${d.id}`, emoji: d.emoji, label: d.name, bg: "#eaf7ee", group: "dept", ...(d.retired ? { retired: true } : {}) });
 }
 
+/** 선택지에 있는 장식은 모두 `public/ornaments/<id>.svg`가 있다 (D4). 뺀(retired) 장식은 SVG가 없어 이모지로 그린다 (spec.md 2.2-4) */
+function withImg(o: Ornament): Ornament {
+  return o.retired ? o : { ...o, img: `/ornaments/${o.id}.svg` };
+}
+
+/** 장식 id → 장식 (그림 경로 `img` 포함). 모르는 id는 빨간 방울 */
 export function findOrnament(id: string): Ornament {
-  if (id.startsWith("dept-")) return deptOrnament(id.slice(5)) ?? ORNAMENTS[0];
-  return [...ORNAMENTS, ...PROFESSOR_ORNAMENTS].find((o) => o.id === id) ?? ORNAMENTS[0];
+  if (id.startsWith("dept-")) return deptOrnament(id.slice(5)) ?? withImg(ORNAMENTS[0]);
+  return withImg([...ORNAMENTS, ...PROFESSOR_ORNAMENTS].find((o) => o.id === id) ?? ORNAMENTS[0]);
 }
 
 /** 새 편지에 쓸 수 있는 장식인지 (선택지에서 뺀 장식은 새로 달 수 없다. 표시는 findOrnament가 계속 한다) */
@@ -98,43 +117,82 @@ export function isValidOrnament(id: string): boolean {
   return [...ORNAMENTS, ...PROFESSOR_ORNAMENTS].some((o) => o.id === id && !o.retired);
 }
 
-export type ThemeId = "classic" | "snow" | "pink" | "night" | "postech" | "chalkboard";
+// 배경 테마 (trees.theme, spec.md 4.7). id 는 DB 에 저장되므로 지우지 않고 추가만 한다.
+// 고를 수 있는 것은 D3 다시 그린 그림의 배경 4개(docs/d3/re/bg-*.svg). 예전 id 는 retired 로 남기고
+// artAs 가 C5 에서 그릴 그림(고를 수 있는 id)을 가리킨다.
+export type ThemeId =
+  | "classic" | "forest" | "magenta" | "charcoal" | "chalkboard"
+  | "snow" | "pink" | "night" | "postech";
 
-export const THEMES: Record<ThemeId, { name: string; bg: string; tree: [string, string, string]; text: string }> = {
-  classic: { name: "클래식", bg: "linear-gradient(#0f2a44, #1c4566)", tree: ["#1f7a45", "#23904f", "#2aa35a"], text: "#fff" },
-  snow: { name: "눈꽃", bg: "linear-gradient(#a9c7e6, #e8f2fb)", tree: ["#4f8f7a", "#5ea38b", "#6fb89c"], text: "#16324f" },
-  pink: { name: "핑크", bg: "linear-gradient(#ffb7c9, #ffe3ea)", tree: ["#e2738f", "#ec8aa3", "#f5a1b6"], text: "#5b1d2c" },
-  night: { name: "오로라", bg: "linear-gradient(#0a0f2c, #253a6b 60%, #3d7a7a)", tree: ["#164e46", "#1b6358", "#227a6c"], text: "#fff" },
-  postech: { name: "포스텍 레드", bg: "linear-gradient(#5a0f1f, #a01d32)", tree: ["#c8102e", "#d93a52", "#e9667a"], text: "#fff" },
-  chalkboard: { name: "칠판 (교수님)", bg: "linear-gradient(#20372b, #2f4d3c)", tree: ["#e9efe9", "#f3f6f3", "#ffffff"], text: "#f3f6f3" },
+type Theme = { name: string; bg: string; text: string; retired?: true; artAs?: ThemeId };
+
+export const THEMES: Record<ThemeId, Theme> = {
+  // bg-navy · 기본 트리 초록 (tree-green)
+  classic: { name: "남색", bg: "linear-gradient(#0d1831, #18294a)", text: "#fff" },
+  // bg-green · 기본 트리 베이지 (tree-beige)
+  forest: { name: "초록", bg: "linear-gradient(#2d594f, #234b3f)", text: "#fff" },
+  // bg-magenta · 기본 트리 크림 (tree-cream)
+  magenta: { name: "마젠타", bg: "linear-gradient(#6f1a42, #971d54)", text: "#fff" },
+  // bg-charcoal · 기본 트리 회색 (tree-gray)
+  charcoal: { name: "차콜", bg: "#252522", text: "#fff" },
+  chalkboard: { name: "칠판 (교수님)", bg: "linear-gradient(#20372b, #2f4d3c)", text: "#f3f6f3" },
+  // 예전 값 (2026-12-02 retired) — 이미 저장한 트리는 C5 전까지 이 색 그대로
+  snow: { name: "눈꽃", bg: "linear-gradient(#a9c7e6, #e8f2fb)", text: "#16324f", retired: true, artAs: "classic" },
+  pink: { name: "핑크", bg: "linear-gradient(#ffb7c9, #ffe3ea)", text: "#5b1d2c", retired: true, artAs: "magenta" },
+  night: { name: "오로라", bg: "linear-gradient(#0a0f2c, #253a6b 60%, #3d7a7a)", text: "#fff", retired: true, artAs: "classic" },
+  postech: { name: "포스텍 레드", bg: "linear-gradient(#5a0f1f, #a01d32)", text: "#fff", retired: true, artAs: "magenta" },
 };
 
-/** 저장된 theme 값 → 테마. 모르는 id(prototype 키 "constructor" 포함)는 classic (isTreeColor 와 같은 이유로 hasOwnProperty) */
-export function themeOf(id: string | null | undefined) {
-  return id && Object.prototype.hasOwnProperty.call(THEMES, id) ? THEMES[id as ThemeId] : THEMES.classic;
+/** 아는 테마 id 인지. 모르는 id(prototype 키 "constructor" 포함)는 false (isTreeColor 와 같은 이유로 hasOwnProperty) */
+export function isThemeId(id: string | null | undefined): id is ThemeId {
+  return !!id && Object.prototype.hasOwnProperty.call(THEMES, id);
 }
 
-// 일반 트리가 고를 수 있는 배경 테마 (칠판은 교수님 전용, spec.md 4.7)
-export const USER_THEME_IDS: ThemeId[] = ["classic", "snow", "pink", "night", "postech"];
+// 일반 트리가 고를 수 있는 배경 테마 (칠판은 교수님 전용, retired 는 선택지에서 뺌 — spec.md 4.7)
+export const USER_THEME_IDS: ThemeId[] = ["classic", "forest", "magenta", "charcoal"];
 
-// 트리 색 (trees.tree_color, spec.md 4.7). 와이어프레임 임시 값 — D11에서 색만 바꾸고 id는 추가만 한다 (DB에 저장됨)
-export type TreeColorId = "green" | "red" | "snow" | "gold" | "pink" | "navy";
-export const TREE_COLORS: Record<TreeColorId, { name: string; tree: [string, string, string] }> = {
-  green: { name: "초록", tree: ["#1f7a45", "#23904f", "#2aa35a"] },
-  red: { name: "포스텍 레드", tree: ["#a50d26", "#c8102e", "#d93a52"] },
-  snow: { name: "눈꽃", tree: ["#c9d8e2", "#dfe8ee", "#eef3f6"] },
-  gold: { name: "금색", tree: ["#a8861c", "#c9a227", "#dcb94a"] },
-  pink: { name: "분홍", tree: ["#c4607f", "#d97b9a", "#e898b2"] },
-  navy: { name: "남색", tree: ["#1f2f52", "#2b3f6b", "#3b5285"] },
+// 트리 색 (trees.tree_color, spec.md 4.7). 고를 수 있는 것은 D3 다시 그린 그림의 트리 4색(docs/d3/re/tree-*.svg).
+// 색 3단(어두운 → 밝은)은 그림 층 픽셀의 밝기 20%·50%·80% 지점. id 는 추가만 한다 (DB 에 저장됨).
+export type TreeColorId = "green" | "beige" | "cream" | "gray" | "red" | "snow" | "gold" | "pink" | "navy";
+type TreeColor = { name: string; tree: [string, string, string]; retired?: true; artAs?: TreeColorId };
+export const TREE_COLORS: Record<TreeColorId, TreeColor> = {
+  green: { name: "초록", tree: ["#3b655a", "#456d61", "#4f7569"] },
+  beige: { name: "베이지", tree: ["#8d8580", "#958d88", "#9d9690"] },
+  cream: { name: "크림", tree: ["#a29b91", "#aba499", "#b3aca1"] },
+  gray: { name: "회색", tree: ["#5f5958", "#676260", "#716a68"] },
+  // 예전 값 (2026-12-02 retired) — 이미 저장한 트리는 C5 전까지 이 색 그대로
+  red: { name: "포스텍 레드", tree: ["#a50d26", "#c8102e", "#d93a52"], retired: true, artAs: "green" },
+  snow: { name: "눈꽃", tree: ["#c9d8e2", "#dfe8ee", "#eef3f6"], retired: true, artAs: "cream" },
+  gold: { name: "금색", tree: ["#a8861c", "#c9a227", "#dcb94a"], retired: true, artAs: "beige" },
+  pink: { name: "분홍", tree: ["#c4607f", "#d97b9a", "#e898b2"], retired: true, artAs: "cream" },
+  navy: { name: "남색", tree: ["#1f2f52", "#2b3f6b", "#3b5285"], retired: true, artAs: "gray" },
 };
+
 export function isTreeColor(id: string | null | undefined): id is TreeColorId {
   // `in`은 "constructor"·"toString" 같은 Object.prototype 키도 true라 자기 키만 받는다.
   // Object.hasOwn은 iOS 15.4 미만 Safari에 없어서 hasOwnProperty.call을 쓴다 (TreeScene에서 브라우저가 실행)
   return !!id && Object.prototype.hasOwnProperty.call(TREE_COLORS, id);
 }
 
+/** 저장된 테마 → 고를 수 있는 테마 (retired 면 artAs). /me/style 처음 선택값용 */
+function selectableTheme(id: string | null | undefined): ThemeId {
+  if (!isThemeId(id)) return "classic";
+  const t = THEMES[id].artAs ?? id;
+  return USER_THEME_IDS.includes(t) ? t : "classic";
+}
+
+/** 디자인에서 확정한 배경 + 트리 색 4가지 짝 (spec.md 4.7). /me/style 은 이 짝만 고르고 저장한다 */
+const THEME_TREE_COLOR: Partial<Record<ThemeId, TreeColorId>> = {
+  classic: "green", forest: "beige", magenta: "cream", charcoal: "gray",
+};
+
+/** 테마의 짝 트리 색 (고를 수 없는 테마면 artAs 의 짝) */
+export function pairedTreeColor(theme: string | null | undefined): TreeColorId {
+  return THEME_TREE_COLOR[selectableTheme(theme)] ?? "green";
+}
+
 // 숨은 키워드 이스터에그
-export const KEYWORD_EGGS: { words: string[]; effect: "confetti" | "cry" | "aplus" | "heart"; message: string }[] = [
+const KEYWORD_EGGS: { words: string[]; effect: "confetti" | "cry" | "aplus" | "heart"; message: string }[] = [
   { words: ["종강"], effect: "confetti", message: "🎉 종강 축하해요! 폭죽 발사!" },
   { words: ["과제", "레포트", "랩실"], effect: "cry", message: "😭 장식도 과제 생각에 울고 있어요..." },
   { words: ["학점", "a+", "에이쁠"], effect: "aplus", message: "🅰️ A+ 기운을 담아 보냈어요!" },

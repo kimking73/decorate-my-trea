@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { DEPARTMENTS, isTreeColor, THEMES, USER_THEME_IDS, type ThemeId } from "@/lib/constants";
+import { DEPARTMENTS, isThemeId, pairedTreeColor, USER_THEME_IDS, type ThemeId } from "@/lib/constants";
 import {
-  DEFAULT_DEMO_SESSION, DEMO_SESSION_COOKIE, demoMode, demoProfessorBaseCount, errorInfo, loginPath, readDemoSession, type DemoSession,
+  DEFAULT_DEMO_SESSION, DEMO_SESSION_COOKIE, demoMode, errorInfo, loginPath, readDemoSession, type DemoSession,
 } from "@/lib/data";
 import { safeNext } from "@/lib/safe-next";
 
@@ -19,8 +19,8 @@ function randomSlug(len = 8) {
 function readSpecialTreeForm(fd: FormData) {
   const title = String(fd.get("title") ?? "").trim().slice(0, 30);
   const owner_name = String(fd.get("owner_name") ?? "").trim().slice(0, 20);
-  const themeRaw = String(fd.get("theme") ?? "chalkboard") as ThemeId;
-  const theme = Object.prototype.hasOwnProperty.call(THEMES, themeRaw) ? themeRaw : "chalkboard"; // `in`은 prototype 키도 통과
+  const themeRaw = String(fd.get("theme") ?? "chalkboard");
+  const theme: ThemeId = isThemeId(themeRaw) ? themeRaw : "chalkboard";
   const description = String(fd.get("description") ?? "").trim().slice(0, 200) || null;
   const deptRaw = String(fd.get("department") ?? "");
   const department = DEPARTMENTS.some((d) => d.id === deptRaw) ? deptRaw : null;
@@ -49,14 +49,22 @@ export async function demoSignOut() {
   redirect("/");
 }
 
+// 트리 만들기·수정하기 공용: 이름·트리 색·배경 테마를 한 번에 (spec.md 2.3, F12)
 export async function saveMyTree(_: FormState, fd: FormData): Promise<FormState> {
+  const color = String(fd.get("tree_color") ?? "");
+  const theme = String(fd.get("theme") ?? "") as ThemeId;
+  // 수정할 때 짝을 새로 고르지 않으면 둘 다 비어 있다 → 저장된 색·테마는 그대로 두고 이름만 바꾼다 (spec.md 4.7)
+  const keepStyle = !color && !theme;
+  // 배경 + 트리 색은 4가지 짝만 저장한다 (spec.md 4.7)
+  if (!keepStyle && (!USER_THEME_IDS.includes(theme) || color !== pairedTreeColor(theme))) return { error: "트리 색과 배경을 골라 주세요." };
   if (demoMode) {
     const s = await readDemoSession();
     if (!s) redirect("/login?next=/create");
     const name = String(fd.get("owner_name") ?? "").trim().slice(0, 20);
     if (!name) return { error: "이름을 입력해주세요." };
-    await writeDemoSession({ ...s, tree: { name, color: s.tree?.color ?? null, theme: s.tree?.theme ?? "classic" } });
-    redirect(s.tree ? "/me?toast=renamed" : "/t/demo");
+    if (keepStyle && !s.tree) return { error: "트리 색과 배경을 골라 주세요." };
+    await writeDemoSession({ ...s, tree: keepStyle && s.tree ? { ...s.tree, name } : { name, color, theme } });
+    redirect(s.tree ? "/t/demo?toast=saved" : "/t/demo");
   }
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -76,21 +84,27 @@ export async function saveMyTree(_: FormState, fd: FormData): Promise<FormState>
   }
 
   if (existing) {
-    const { error } = await supabase.from("trees").update({ title, owner_name }).eq("id", existing.id);
+    const { error } = await supabase.from("trees").update({ title, owner_name, ...(keepStyle ? {} : { tree_color: color, theme }) }).eq("id", existing.id);
     if (error) {
-      console.error("[actions] saveMyTree rename", errorInfo(error));
+      console.error("[actions] saveMyTree update", errorInfo(error));
       return { error: "저장에 실패했어요." };
     }
     revalidatePath(`/t/${existing.slug}`);
-    redirect("/me?toast=renamed"); // 이름 바꾸기는 내 페이지로 (spec.md 2.3)
+    redirect(`/t/${existing.slug}?toast=saved`); // 수정하기는 내 트리로 (spec.md 2.3). /me 를 거치지 않는다
   }
+  if (keepStyle) return { error: "트리 색과 배경을 골라 주세요." };
 
   for (let i = 0; i < 3; i++) {
     const slug = randomSlug();
     const { error } = await supabase.from("trees").insert({
-      owner_id: user.id, slug, kind: "user", title, owner_name, theme: "classic",
+      owner_id: user.id, slug, kind: "user", title, owner_name, theme,
     });
-    if (!error) redirect(`/t/${slug}`);
+    if (!error) {
+      // tree_color 는 insert 권한이 없어(0004) 만든 뒤 update 로 넣는다. 실패해도 트리는 기본 색으로 쓸 수 있다
+      const { error: colorError } = await supabase.from("trees").update({ tree_color: color }).eq("owner_id", user.id).eq("slug", slug);
+      if (colorError) console.error("[actions] saveMyTree color", errorInfo(colorError));
+      redirect(`/t/${slug}`);
+    }
     if (error.code !== "23505") {
       console.error("[actions] saveMyTree insert", errorInfo(error));
       return { error: "트리를 만들지 못했어요." };
@@ -118,18 +132,36 @@ const CREATE_ERRORS: Record<string, string> = {
 };
 const CREATE_FAILED = "트리를 만들지 못했어요. 잠시 후 다시 시도해 주세요.";
 
-export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promise<FormState> {
-  if (demoMode) return { error: "데모라 저장되지 않아요. 실서버에서는 허락 대기 트리로 만들어져요." };
+// 방금 만든 특별 트리가 열려 있는지 확인하고, 닫혀 있으면 연다. 읽기에 실패하면 열기를 한 번 시도해 결과로 판단한다
+async function ensureTreeOpen(supabase: Awaited<ReturnType<typeof createClient>>, treeId: string): Promise<boolean> {
+  const { data, error } = await supabase.from("trees").select("is_open").eq("id", treeId).maybeSingle();
+  if (error) console.error("[actions] read is_open after create", errorInfo(error));
+  if (data?.is_open === true) return true;
+  const { error: openError } = await supabase.rpc("admin_set_tree_open", { p_tree_id: treeId, p_open: true });
+  if (openError) {
+    console.error("[actions] admin_set_tree_open after create", errorInfo(openError));
+    return false;
+  }
+  return true;
+}
+
+export async function adminCreateSpecialTree(_: EditFormState, fd: FormData): Promise<EditFormState> {
+  // 실패하면 보낸 값을 돌려줘 폼을 다시 채운다 (adminUpdateSpecialTree 와 같음)
+  const values = Object.fromEntries(
+    ["title", "owner_name", "description", "theme", "department"].map((k) => [k, String(fd.get(k) ?? "")]),
+  );
+  const fail = (error: string) => ({ error, values });
+  if (demoMode) return fail("데모라 저장되지 않아요. 실서버에서는 만들자마자 열린 트리가 돼요.");
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "로그인이 필요해요." };
+  if (!user) return fail("로그인이 필요해요.");
   const v = readSpecialTreeForm(fd);
   const kind = fd.get("kind") === "special" ? "special" : "professor";
-  if (!v.title || !v.owner_name) return { error: "제목과 이름을 입력해주세요." };
+  if (!v.title || !v.owner_name) return fail("제목과 이름을 입력해주세요.");
   const slugRaw = String(fd.get("slug") ?? "").trim().toLowerCase();
   const fixedSlug = /^[a-z0-9-]{4,40}$/.test(slugRaw) ? slugRaw : null;
 
-  // 0006 의 RPC 가 is_open = false(허락 대기)로 만들고, 만든 관리자를 트리 주인으로 둔다 (spec.md 3장·4.6).
+  // RPC(0012)가 열린 트리로 만들고, 만든 관리자를 트리 주인으로 둔다. 허락 받은 교수님만 만든다 (spec.md 4.6, D7).
   // 주소가 겹칠 때만(자동으로 만든 주소) 다른 주소로 다시 시도한다.
   for (let i = 0; i < 3; i++) {
     const { data, error } = await supabase.rpc("admin_create_special_tree", {
@@ -138,18 +170,21 @@ export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promis
     });
     if (error) {
       console.error("[actions] admin_create_special_tree", errorInfo(error));
-      return { error: CREATE_FAILED };
+      return fail(CREATE_FAILED);
     }
-    const r = (data ?? {}) as { ok?: boolean; error?: string };
+    const r = (data ?? {}) as { ok?: boolean; error?: string; id?: string };
     if (r.ok) {
+      // 0012 의 RPC 는 열린 트리로 만들지만, 0012 가 빠졌거나 예전 마이그레이션(0006·0009)을 다시 돌린 DB 에서는
+      // 닫힌 채 생긴다. 실제 상태를 읽어 닫혀 있으면 한 번 열고, 그래도 닫혀 있을 때만 "열지 못했어요"로 알린다 (spec.md 2.3, 4.6)
+      const opened = r.id ? await ensureTreeOpen(supabase, r.id) : false;
       revalidatePath("/admin");
       revalidatePath("/");
       revalidatePath("/professors");
-      redirect("/admin?tab=list&toast=created"); // 목록 탭에서 허락 대기로 보인다 (spec.md 2.3)
+      redirect(`/admin?tab=list&toast=${opened ? "created" : "created_closed"}`); // 목록 탭 맨 위에 보인다
     }
-    if (r.error !== "slug_taken" || fixedSlug) return { error: CREATE_ERRORS[r.error ?? ""] ?? CREATE_FAILED };
+    if (r.error !== "slug_taken" || fixedSlug) return fail(CREATE_ERRORS[r.error ?? ""] ?? CREATE_FAILED);
   }
-  return { error: "잠시 후 다시 시도해주세요." };
+  return fail("잠시 후 다시 시도해주세요.");
 }
 
 export async function adminResolve(fd: FormData) {
@@ -168,72 +203,10 @@ export async function adminResolve(fd: FormData) {
   redirect(back(error ? "failed" : restore ? "restored" : "deleted"));
 }
 
-// ---------- 교수님 하트 (spec.md 4.6) ----------
-type LikeError = { error: string; code?: "login_required" };
-const LIKE_LOGIN_REQUIRED: LikeError = { error: "로그인하면 하트를 보낼 수 있어요.", code: "login_required" };
-
-export async function toggleProfessorLike(treeId: string): Promise<{ liked: boolean; count: number } | LikeError> {
-  if (demoMode) {
-    const s = await readDemoSession();
-    const base = demoProfessorBaseCount(treeId);
-    if (!s) return LIKE_LOGIN_REQUIRED;
-    if (base === null) return { error: "교수님을 찾을 수 없어요." };
-    const liked = !s.likes.includes(treeId);
-    await writeDemoSession({ ...s, likes: liked ? [...s.likes, treeId] : s.likes.filter((x) => x !== treeId) });
-    return { liked, count: base + (liked ? 1 : 0) };
-  }
-  const supabase = await createClient();
-  // 로그인 확인을 따로 하지 않고 RPC 한 번으로 끝낸다 (하트가 몰릴 때 Auth 왕복을 줄임).
-  // 세션이 없거나 끝난 요청은 anon으로 가서 실행 권한이 없으므로(0003: authenticated만) 42501,
-  // 만료된 토큰이 그대로 가면 PostgREST가 PGRST301/PGRST303 → 둘 다 로그인 필요
-  const { data, error } = await supabase.rpc("toggle_professor_like", { p_tree_id: treeId });
-  if (error && ["42501", "PGRST301", "PGRST303"].includes(error.code)) return LIKE_LOGIN_REQUIRED;
-  if (error) {
-    console.error("[actions] toggle_professor_like", errorInfo(error));
-    return { error: "잠시 후 다시 눌러 주세요." };
-  }
-  const r = (data ?? {}) as { error?: string; liked?: boolean; like_count?: number };
-  if (r.error === "login_required") return LIKE_LOGIN_REQUIRED;
-  if (r.error) return { error: "교수님을 찾을 수 없어요." };
-  revalidatePath("/professors");
-  return { liked: !!r.liked, count: Number(r.like_count ?? 0) };
-}
-
-// ---------- 내 트리 꾸미기 (spec.md 4.7) ----------
-export async function saveTreeStyle(_: FormState, fd: FormData): Promise<FormState> {
-  const color = String(fd.get("tree_color") ?? "");
-  const theme = String(fd.get("theme") ?? "") as ThemeId;
-  if (!isTreeColor(color) || !USER_THEME_IDS.includes(theme)) return { error: "트리 색과 배경을 골라 주세요." };
-  if (demoMode) {
-    const s = await readDemoSession();
-    if (!s) redirect("/login?next=/me/style");
-    if (!s.tree) return { error: "먼저 트리를 만들어 주세요." };
-    await writeDemoSession({ ...s, tree: { ...s.tree, color, theme } });
-    redirect("/me?toast=styled");
-  }
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/me/style");
-  const { data, error } = await supabase
-    .from("trees").update({ tree_color: color, theme }).eq("owner_id", user.id).eq("kind", "user").select("slug").maybeSingle();
-  if (error) {
-    console.error("[actions] saveTreeStyle", errorInfo(error));
-    return { error: "저장하지 못했어요. 잠시 후 다시 시도해 주세요." };
-  }
-  if (!data) return { error: "먼저 트리를 만들어 주세요." };
-  revalidatePath(`/t/${data.slug}`);
-  redirect("/me?toast=styled");
-}
-
-// ---------- 관리자: 허락 받은 교수님 트리 열기·닫기 (spec.md 4.6) ----------
-const LIST_FILTERS = ["all", "wait", "open"];
-
+// ---------- 관리자: 교수님 트리 닫기(허락 철회)·다시 열기 (spec.md 4.6) ----------
 export async function adminSetTreeOpen(fd: FormData) {
   const open = fd.get("open") === "1";
-  // 보던 필터(허락 대기·트리 열림)로 돌아간다 (spec.md 2.3)
-  const filterRaw = String(fd.get("filter") ?? "");
-  const filter = LIST_FILTERS.includes(filterRaw) ? filterRaw : "";
-  const back = (toast: string) => `/admin?tab=list${filter ? `&filter=${filter}` : ""}&toast=${toast}`;
+  const back = (toast: string) => `/admin?tab=list&toast=${toast}`;
   if (demoMode) redirect(back("demo"));
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -284,13 +257,10 @@ export async function adminUpdateSpecialTree(_: EditFormState, fd: FormData): Pr
   }
   const r = (data ?? {}) as { ok?: boolean; error?: string };
   if (r.ok !== true) return fail(UPDATE_ERRORS[r.error ?? ""] ?? UPDATE_FAILED);
-  // 보던 필터로 돌아간다 (adminSetTreeOpen 과 같음, spec.md 2.3)
-  const filterRaw = String(fd.get("filter") ?? "");
-  const filter = LIST_FILTERS.includes(filterRaw) ? filterRaw : "";
   revalidatePath("/admin");
   revalidatePath("/professors");
   revalidatePath("/");
-  redirect(`/admin?tab=list${filter ? `&filter=${filter}` : ""}&toast=updated`);
+  redirect("/admin?tab=list&toast=updated");
 }
 
 // ---------- 관리자: 교수님 비밀 열람 링크 (spec.md 4.6, T9) ----------

@@ -1,17 +1,19 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { adminUpdateSpecialTree } from "@/app/actions";
+import { forgetCard } from "@/components/adminReturnCard";
 import { DEPARTMENTS, THEMES, type ThemeId } from "@/lib/constants";
 
 // /admin "교수님 목록"의 "정보 수정" (spec.md 3장, 0007).
 // 주소(slug)는 바꿀 수 없다 — 교수님 열람 링크가 /t/<slug>?key=… 라서 주소가 바뀌면 링크가 깨진다.
-export default function AdminEditForm({ tree, filter }: {
+export default function AdminEditForm({ tree }: {
   tree: { id: string; title: string; owner_name: string; theme: string; department: string | null; description: string | null };
-  filter: string;
 }) {
   const [state, action, pending] = useActionState(adminUpdateSpecialTree, undefined);
   // 저장에 실패하면 보낸 값으로 다시 채운다 (React 19 는 액션 뒤 폼을 defaultValue 로 되돌린다)
   const val = (name: string, saved: string) => state?.values[name] ?? saved;
+  // 저장에 실패하면 이동하지 않으므로, 목록이 기억해 둔 "돌아올 카드"를 지운다 (spec.md 3장)
+  useEffect(() => { if (state?.error) forgetCard(); }, [state]);
   // 만들 때(AdminCreateForm)와 같은 선택지. 예전에 다른 값으로 저장된 트리는 그 값도 남겨 둬 저장 시 바뀌지 않게 한다
   const themeIds: string[] = ["chalkboard", "classic"];
   if (!themeIds.includes(tree.theme)) themeIds.push(tree.theme);
@@ -22,7 +24,6 @@ export default function AdminEditForm({ tree, filter }: {
   return (
     <form action={action} className="flex flex-col gap-2">
       <input type="hidden" name="tree_id" value={tree.id} />
-      <input type="hidden" name="filter" value={filter} />
       {state?.error && (
         <div role="alert" className="rounded-xl border border-red-300 bg-red-50 px-3 py-2.5 text-sm text-red-700">{state.error}</div>
       )}
@@ -39,7 +40,7 @@ export default function AdminEditForm({ tree, filter }: {
           <label htmlFor={uid("theme")} className={label}>테마</label>
           <select id={uid("theme")} name="theme" defaultValue={val("theme", tree.theme)} className={input}>
             {themeIds.map((id) => (
-              <option key={id} value={id}>{THEMES[id as ThemeId]?.name ?? id}</option>
+              <option key={id} value={id}>{id === "classic" ? "기본" : THEMES[id as ThemeId]?.name ?? id}</option>
             ))}
           </select>
         </div>
