@@ -29,10 +29,10 @@ export function preloadLetterArt() {
   for (const href of [ART.closed, ART.open, ART.paper]) preload(href, { as: "image", fetchPriority: "low" });
 }
 
-// 봉투 연출 (C8 후속, spec.md 3장 트리 주인 5번): 닫힌 봉투(0.4초 등장)는 눌러야 열린다.
-// 누른 뒤 열린 봉투 장면 400 + 편지지가 나오는 400. 봉투 안의 움직임은 globals.css "편지 창"
-const OPENING_MS = 400;
-const PAPER_MS = 400;
+// 봉투 연출 (C8 후속, spec.md 3장 트리 주인 5번): 닫힌 봉투(0.4초 등장)는 봉투를 눌러야 열린다(봉투 바깥은 닫기).
+// 누른 뒤 열린 봉투 장면 650 + 편지지가 나오는 600. 봉투 안의 움직임은 globals.css "편지 창"
+const OPENING_MS = 650;
+const PAPER_MS = 600;
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -137,7 +137,7 @@ export default function LetterModal({ letter, onClose, onReport, position, onPre
   const date = new Date(letter.created_at).toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center overflow-hidden bg-black/70 p-2" onClick={opened ? onClose : skip}>
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-hidden bg-black/70 p-2" onClick={onClose}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -146,16 +146,17 @@ export default function LetterModal({ letter, onClose, onReport, position, onPre
         tabIndex={-1}
         onKeyDown={onKeyDown}
         className={`letter-stage outline-none ${letter.is_confession ? "letter-confession" : ""}`}
-        onClick={(e) => { e.stopPropagation(); skip(); }}
+        // 봉투 바깥(창 안의 빈 곳 포함)은 닫힌 봉투 단계에서 닫기, 여는 중에는 편지지로 건너뛰기
+        onClick={(e) => { e.stopPropagation(); if (stage === "closed") onClose(); else skip(); }}
       >
         {/* 스크린 리더용 위치 알림: 항상 붙여 두고 글자만 바꾼다 (spec.md 4.2 접근성) */}
         <p className="sr-only" role="status">{opened && position ? `편지 ${position.total}통 중 ${position.index}번째` : ""}</p>
         {stage !== "paper" && (
           <div className={`letter-envelope ${stage === "closed" ? "" : "letter-envelope-opened"} ${stage === "leaving" ? "letter-envelope-leaving" : ""}`}>
             {stage === "opening" && <span className="sr-only">편지 봉투를 여는 중</span>}
-            {/* 닫힌 봉투: 눌러야 열린다. 누르면 창(dialogRef)의 onClick 이 skip 을 부른다 */}
+            {/* 닫힌 봉투: 이 버튼을 누르거나 Enter·Space 로만 열린다 */}
             {stage === "closed" ? (
-              <button ref={envelopeRef} type="button" className="letter-envelope-closed" aria-label="편지 열기">
+              <button ref={envelopeRef} type="button" className="letter-envelope-closed" aria-label="편지 열기" onClick={(e) => { e.stopPropagation(); skip(); }}>
                 <Art src={ART.closed} width={360} height={260} />
                 <span aria-hidden className="letter-envelope-name font-display">From. {letter.nickname}</span>
               </button>
