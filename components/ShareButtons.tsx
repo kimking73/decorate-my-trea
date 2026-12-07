@@ -22,7 +22,7 @@ function trapTab(e: ReactKeyboardEvent<HTMLDivElement>) {
 }
 
 /**
- * 내 트리 아래: [내 트리 링크 공유하기] 위, [스토리용 이미지 저장] 아래 (D7, F1). 공유하기는 아래에서 올라오는 공유 창
+ * 내 트리 아래: [내 트리 링크 공유하기] 위, [인스타 스토리에 올리기] 아래 (D7, F1). 공유하기는 아래에서 올라오는 공유 창
  * (링크 복사 · 카카오톡 · 인스타그램 DM) — spec.md 3장 "공유 창", F12.
  * 카카오톡은 키가 있으면 카카오 SDK 카드 공유(C11), 없거나 실패하면 인스타 DM처럼 휴대폰 공유 시트로 넘긴다.
  * 공유 시트도 없으면 링크를 복사해 붙여넣기를 안내한다.
@@ -145,7 +145,7 @@ export default function ShareButtons({ url, title, story, paused }: {
 
   return (
     <div className="relative flex w-full flex-col gap-2">
-      {/* D7: 내 트리 링크 공유하기(Red) 위, 스토리용 이미지 저장(크림) 아래 — 둘 다 눈 얹은 버튼 */}
+      {/* D7: 내 트리 링크 공유하기(Red) 위, 인스타 스토리에 올리기(크림) 아래 — 둘 다 눈 얹은 버튼 */}
       <div className="flex flex-col gap-3">
         <button ref={shareBtnRef} type="button" className="btn btn-primary btn-lg btn-snow w-full" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}>
           <LineIcon name="link" />내 트리 링크 공유하기
@@ -153,7 +153,7 @@ export default function ShareButtons({ url, title, story, paused }: {
         {story && (
           // disabled 는 키보드 포커스를 잃게 하므로 aria-disabled 로 두고, 두 번 누르기는 busy 로 막는다
           <button ref={saveBtnRef} type="button" className="btn btn-cream btn-lg btn-snow w-full whitespace-nowrap aria-disabled:opacity-60" onClick={saveImage} aria-disabled={!!shooting}>
-            <LineIcon name="camera" />{shooting ? "만드는 중…" : "스토리용 이미지 저장"}
+            <LineIcon name="story" />{shooting ? "만드는 중…" : "인스타 스토리에 올리기"}
           </button>
         )}
       </div>
