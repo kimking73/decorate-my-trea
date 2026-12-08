@@ -572,7 +572,7 @@
 - [ ] **S22 교수님 열람에 학교 메일 인증 (2026-12-08, 브랜치 `task/S22-professor-email-login`)** — 🛠 서버 (`ReaderEmailLogin`·`TreeView`·`AdminCreateForm`·`AdminProfessorList`는 🖥 프론트엔드 리뷰). 팀 결정: 링크만으로는 편지가 열리지 않고 교수님 학교 메일 인증 필요, 관리자 열람은 유지. 규칙은 `spec.md` 4.6·5.3 `0017`·6장, 운영은 `docs/s7-professor-setup.md` 2-1장
   - [x] `0017`: `trees.reader_email`, `admin_set_reader_email`·`read_link_status`, `get_letters_by_read_key` 메일 확인, `admin_list_special_trees`에 메일 · `test-rls.sql` 케이스 추가
   - [x] 열람 화면 인증 카드(6자리 코드), 관리자 화면 메일 입력·요약 "메일 없음", 데모 확인 (375px)
-  - [ ] 👤 운영 DB에 `0017` 적용 → 앱 배포
+  - [x] 👤 운영 DB에 `0017` 적용 → 앱 배포 (2026-12-08 적용, anon으로 `read_link_status` 동작·`reader_email` 조회 거부 확인)
   - [ ] 👤 Supabase: Email 로그인 켜기, 사용자 지정 SMTP, Magic Link·Confirm signup 템플릿에 `{{ .Token }}`
   - [ ] 👤 8분 트리에 교수님 메일 넣기, 운영진 메일로 인증 흐름 한 번 확인 후 되돌리기
   - [ ] 📱 실기기·인앱 브라우저(카톡·Gmail 앱)에서 코드 받기·입력 확인
@@ -593,7 +593,7 @@
   - [x] DB `0015`: 주소로 트리 열기 `get_tree_by_slug()` · `0016`: 학생 트리 목록 조회 막기 (리뷰 반영: 끊기는 시간이 없게 둘로 나눔) · `scripts/test-rls.sql` 케이스
   - [x] 보안 점검 후속: `get_ornaments` 닉네임 숨김(`0015`) · `/auth/signout` 같은 출처만
   - [ ] 👤 Vercel Firewall: `/api/letters`에 IP당 rate limit 규칙 · 공격 때 Attack Challenge Mode
-  - [ ] 👤 Supabase Auth: 쓰지 않으면 Email provider 가입 끄기 · 카카오 JS 키 도메인이 `postechtree.com`만인지 · Vercel 프로젝트 접근은 팀원만 (로그에 열람 키가 남음)
+  - [ ] 👤 Supabase Auth: Email provider는 켜 둔다 (S22 교수님 메일 인증에 필요 — 끄지 않는다) · 카카오 JS 키 도메인이 `postechtree.com`만인지 · Vercel 프로젝트 접근은 팀원만 (로그에 열람 키가 남음)
   - [x] `/api/letters` 다른 출처·JSON 아닌 요청 `403` · 이름·닉네임 글자 단위 자르기 · 금칙어 `죽어`·`꺼져` 뺌 · 실서버 빌드에 Supabase 변수 없으면 실패 · `X-Frame-Options: DENY`
   - [ ] 👤 배포 순서: 운영 DB에 `0015` 적용 → PR 머지·배포 확인 → `0016` 적용 (`0016`을 앱보다 먼저 적용하면 남의 학생 트리가 404. 앱을 되돌릴 땐 `0016` 머리의 되돌리기 SQL 먼저)
   - [x] 👤 Supabase → Auth → JWT Signing Keys가 비대칭(ECC/RSA)인지 확인 — 2026-12-07 ECC 확인
