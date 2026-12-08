@@ -569,6 +569,9 @@
 
 > 타임라인을 고칠 수 없는 사람·세션이 찾은 작업을 여기에 적고, 타임라인 편집 권한이 있는 사람이 번호를 붙여 옮깁니다. 옮긴 뒤에는 여기서 지웁니다.
 
+- [x] **트리 제목 줄바꿈: 단어 중간에서 끊기지 않게 (2026-12-08, 브랜치 `task/title-keep-all`)** — 🖥 프론트엔드 찾음, `TreeView`·`WriteForm`은 📱 클라이언트 리뷰 필요. 실서버 교수님 트리 제목("OO 교수님께 드리는 트리")이 375·390px 폭에서 "트/리"로 갈림. 규칙은 `spec.md` 5.1 `/t/[slug]`. 번호를 붙여 타임라인으로 옮겨 주세요
+  - [x] 트리 화면 `<h1>`·편지 쓰기 `<h1>`에 `break-keep` + 띄어쓰기 없는 긴 이름은 `overflow-wrap: anywhere`
+
 - [x] **편지 키워드 이스터에그 삭제 (2026-12-07, 브랜치 `task/remove-keyword-eggs`)** — 📱 클라이언트 (`app/t/[slug]/page.tsx` 한 줄은 🖥 프론트엔드 리뷰). 사용자 결정. 규칙은 `spec.md` 4.3. 번호를 붙여 타임라인으로 옮겨 주세요
   - [x] 종강·과제·학점·사랑해 키워드의 문구·폭죽·우는 장식·편지 카드 흔들림·A+ 별·하트를 모두 뺌 (`WriteForm`, `TreeView`·`TreeScene`의 `egg`·`crying`·`starMode`, `?egg=`, `lib/constants.ts` `KEYWORD_EGGS`, `globals.css` `.cry`·`.shake`)
   - [x] 고백 체크의 하트·문구, 기본 폭죽은 유지
