@@ -308,26 +308,34 @@ export async function getLetters(treeId: string): Promise<LetterRow[]> {
 const DEMO_READ_KEY = "demo";
 
 /**
- * 열람 링크(`/t/<slug>?key=…`)로 교수님 트리 편지 읽기.
- * `null` = 키가 틀림(방문자 화면) · 배열 = 키가 맞음. 본문은 DB가 공개 이후(is_revealed())에만 돌려주므로
- * 공개 전이나 편지가 없으면 `[]`. 조회 실패는 throw (오류 계약, spec.md 2.3).
+ * 열람 링크 인증 상태 (S22, spec.md 4.6, DB read_link_status):
+ * `ok` 교수님 메일로 로그인됨 · `login` 로그인 안 함 · `wrong_account` 다른 계정 · `no_email` 관리자가 교수님 메일을 아직 안 넣음
  */
-export async function getLettersByReadKey(slug: string, key: string): Promise<LetterRow[] | null> {
+export type ReaderStatus = "ok" | "login" | "wrong_account" | "no_email";
+const READER_STATUSES: readonly string[] = ["ok", "login", "wrong_account", "no_email"];
+
+/**
+ * 열람 링크(`/t/<slug>?key=…`)로 교수님 트리 편지 읽기.
+ * `null` = 키가 틀림(방문자 화면) · 객체 = 키가 맞음. 본문은 DB가 교수님 메일로 로그인했고 공개 이후(is_revealed())일
+ * 때만 돌려주므로 그 밖에는 `letters: []`. 조회 실패는 throw (오류 계약, spec.md 2.3).
+ */
+export async function getLettersByReadKey(slug: string, key: string): Promise<{ status: ReaderStatus; letters: LetterRow[] } | null> {
   if (!key) return null;
-  // 데모: 가짜 편지를 돌려주고, 공개 전/후 구분은 페이지가 ?dday 로 흉내 낸다 (DB 와 무관)
+  // 데모: 데모 로그인을 "교수님 메일로 인증함"으로 친다. 가짜 편지를 돌려주고, 공개 전/후 구분은 페이지가 ?dday 로 흉내 낸다 (DB 와 무관)
   if (!isConfigured) {
     const tree = DEMO_TREES.find((t) => t.slug === slug && t.kind === "professor");
-    return tree && key === DEMO_READ_KEY ? getLetters(tree.id) : null;
+    if (!tree || key !== DEMO_READ_KEY) return null;
+    return (await readDemoSession()) ? { status: "ok", letters: await getLetters(tree.id) } : { status: "login", letters: [] };
   }
   const supabase = await createClient();
-  const [valid, letters] = await Promise.all([
-    supabase.rpc("check_read_key", { p_slug: slug, p_key: key }),
+  const [status, letters] = await Promise.all([
+    supabase.rpc("read_link_status", { p_slug: slug, p_key: key }),
     supabase.rpc("get_letters_by_read_key", { p_slug: slug, p_key: key }),
   ]);
-  if (valid.error) throw valid.error;
+  if (status.error) throw status.error;
   if (letters.error) throw letters.error;
-  if (valid.data !== true) return null;
-  return (letters.data ?? []) as LetterRow[];
+  if (typeof status.data !== "string" || !READER_STATUSES.includes(status.data)) return null; // invalid
+  return { status: status.data as ReaderStatus, letters: status.data === "ok" ? (letters.data ?? []) as LetterRow[] : [] };
 }
 
 // ---------- 교수님 목록·관리자 (spec.md 2.3, 4.6) ----------
@@ -357,6 +365,8 @@ export type AdminTreeRow = {
   letter_count: number; department: string | null; is_open: boolean;
   /** 교수님 열람 키 (없으면 null). 관리자 화면에서 링크를 만들 때만 쓴다 (spec.md 4.6) */
   read_key: string | null;
+  /** 교수님 열람 인증 메일 (없으면 null, 0017 · S22) */
+  reader_email: string | null;
   /** 정보 수정 폼이 미리 채우는 값 (0007 의 admin_list_special_trees 가 돌려준다) */
   theme: string;
   description: string | null;
@@ -368,13 +378,14 @@ export async function getAdminSpecialTrees(): Promise<AdminTreeRow[]> {
     return DEMO_PROFESSORS.map((p) => ({
       ...p, title: `${p.owner_name}께 드리는 트리`, kind: "professor",
       read_key: p.slug === "prof-demo" ? DEMO_READ_KEY : null,
+      reader_email: p.slug === "prof-demo" ? "prof@postech.ac.kr" : null,
       theme: "chalkboard", description: null,
     }));
   }
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_list_special_trees");
   if (error) throw error;
-  return ((data ?? []) as AdminTreeRow[]).map((t) => ({ ...t, letter_count: Number(t.letter_count), read_key: t.read_key ?? null }));
+  return ((data ?? []) as AdminTreeRow[]).map((t) => ({ ...t, letter_count: Number(t.letter_count), read_key: t.read_key ?? null, reader_email: t.reader_email ?? null }));
 }
 
 export type ReportedLetter = { id: string; content: string; created_at: string; tree_title: string | null };
@@ -393,4 +404,44 @@ export async function getReportedLetters(): Promise<ReportedLetter[]> {
   if (error) throw error;
   return ((data ?? []) as unknown as { id: string; content: string; created_at: string; trees: { title: string } | null }[])
     .map((l) => ({ id: l.id, content: l.content, created_at: l.created_at, tree_title: l.trees?.title ?? null }));
+}
+
+// ---------- 교수님 트리 비공개 요청 (S23, spec.md 3장·4.6, 0018) ----------
+/** 요청을 받는 중인지 (12/16까지). 데모는 늘 true. 조회 실패는 false — 요청 카드만 숨기고 목록은 그대로 보인다 */
+export async function getProfessorRequestsOpen(): Promise<boolean> {
+  if (!isConfigured) return true;
+  const { data, error } = await createPublicClient().rpc("professor_requests_open");
+  if (error) {
+    console.error("[data] professor_requests_open", errorInfo(error));
+    return false;
+  }
+  return data === true;
+}
+
+export type ProfessorRequestStatus = "asked" | "declined" | "created";
+export type ProfessorRequestRow = {
+  name_key: string;
+  name: string;
+  /** 학과 id. 이름 + 학과로 묶는다 (학과가 다르면 다른 교수님) */
+  department: string;
+  request_count: number;
+  status: ProfessorRequestStatus | null;
+  last_requested_at: string;
+};
+
+/** /admin 요청 탭: 이름 + 학과로 묶어 요청 수 많은 순, 표시한(거절·트리 만듦) 이름은 아래로 (관리자만, DB 가 is_admin() 확인) */
+export async function getAdminProfessorRequests(): Promise<ProfessorRequestRow[]> {
+  if (!isConfigured) {
+    if (!(await readDemoSession())) return [];
+    const now = new Date().toISOString();
+    return [
+      { name_key: "김oo", name: "김OO", department: "phys", request_count: 12, status: null, last_requested_at: now },
+      { name_key: "박oo", name: "박OO", department: "cse", request_count: 5, status: "asked", last_requested_at: now },
+      { name_key: "이oo", name: "이OO", department: "life", request_count: 3, status: "declined", last_requested_at: now },
+    ];
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_list_professor_requests");
+  if (error) throw error;
+  return ((data ?? []) as ProfessorRequestRow[]).map((r) => ({ ...r, request_count: Number(r.request_count) }));
 }

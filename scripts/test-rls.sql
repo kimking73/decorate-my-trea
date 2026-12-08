@@ -9,7 +9,7 @@ do $$ begin
   if not exists (select 1 from pg_roles where rolname='service_role') then create role service_role nologin bypassrls; end if;
 end $$;
 create schema auth;
-create table auth.users (id uuid primary key, raw_user_meta_data jsonb default '{}');
+create table auth.users (id uuid primary key, raw_user_meta_data jsonb default '{}', email text, email_confirmed_at timestamptz);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.sub', true), '')::uuid $$;
 grant usage on schema public, auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated;
@@ -1265,3 +1265,290 @@ do $$ begin
 end $$;
 reset role;
 \echo '=== 0015 · 0016 테스트 통과'
+
+-- =========================================================
+-- 0017: 교수님 열람에 학교 메일 인증 (S22, spec.md 4.6)
+--   링크(키)만으로는 본문이 나오지 않고, 트리의 reader_email 과 같은 "확인된" 메일로 로그인해야 한다.
+--   트리 주인(관리자)의 열람은 그대로.
+-- =========================================================
+\echo '--- 0017 적용 (두 번: 재실행 안전)'
+reset role;
+\i supabase/migrations/0017_professor_reader_email.sql
+\i supabase/migrations/0017_professor_reader_email.sql
+insert into auth.users (id, email, email_confirmed_at) values
+ ('00000000-0000-0000-0000-00000000000e', 'Prof.Lee@postech.ac.kr', now()),   -- 교수님 (확인됨, 대문자 섞임)
+ ('00000000-0000-0000-0000-00000000000f', 'prof.lee@postech.ac.kr', null);     -- 같은 주소지만 확인 안 됨
+update auth.users set email = 'b@example.com', email_confirmed_at = now() where id = '00000000-0000-0000-0000-00000000000b';
+update public.app_config set reveal_at = now() - interval '1 minute';
+update public.trees set is_open = true where id = '10000000-0000-0000-0000-000000000003';
+select set_config('test.visible17', (select count(*)::text from public.letters
+  where tree_id = '10000000-0000-0000-0000-000000000003' and not hidden), false) is not null as counted;
+
+set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+select set_config('test.k17', public.admin_issue_read_key('10000000-0000-0000-0000-000000000003'), false) is not null as issued;
+
+\echo '--- 0017: 메일을 넣기 전에는 no_email, 본문 0건'
+reset role; set request.jwt.sub = ''; set role anon;
+do $$ begin
+  if public.read_link_status('prof-lee', current_setting('test.k17')) <> 'no_email' then raise exception 'expected no_email'; end if;
+  if (select count(*) from public.get_letters_by_read_key('prof-lee', current_setting('test.k17'))) <> 0 then
+    raise exception 'LEAK: letters without reader_email';
+  end if;
+  if public.read_link_status('prof-lee', 'wrong-key-wrong-key-wrong-key-00') <> 'invalid' then raise exception 'expected invalid'; end if;
+  if public.read_link_status('prof-lee', '') <> 'invalid' or public.read_link_status('prof-lee', null) <> 'invalid' then raise exception 'empty key should be invalid'; end if;
+  if public.read_link_status('no-such-tree', current_setting('test.k17')) <> 'invalid' then raise exception 'other slug should be invalid'; end if;
+  raise notice 'ok: no_email · invalid';
+end $$;
+
+\echo '--- 0017: anon·일반 사용자는 메일을 넣지 못한다'
+do $$ begin
+  perform public.admin_set_reader_email('10000000-0000-0000-0000-000000000003', 'x@example.com');
+  raise exception 'SHOULD NOT CALL';
+exception when insufficient_privilege then raise notice 'ok: anon cannot set reader email'; end $$;
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ begin
+  perform public.admin_set_reader_email('10000000-0000-0000-0000-000000000003', 'b@example.com');
+  raise exception 'SHOULD NOT SET';
+exception when raise_exception then
+  if sqlerrm <> 'not allowed' then raise; end if;
+  raise notice 'ok: user cannot set reader email';
+end $$;
+
+\echo '--- 0017: 관리자 — 잘못된 주소·일반 트리는 거부, 앞뒤 공백·대문자는 정리해 저장'
+set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  if public.admin_set_reader_email('10000000-0000-0000-0000-000000000003', 'not-an-email') ->> 'error' <> 'invalid_email' then raise exception 'expected invalid_email'; end if;
+  if public.admin_set_reader_email('10000000-0000-0000-0000-000000000003', 'a b@x.com') ->> 'error' <> 'invalid_email' then raise exception 'expected invalid_email (space)'; end if;
+  if public.admin_set_reader_email('10000000-0000-0000-0000-000000000001', 'x@example.com') ->> 'error' <> 'not_found' then raise exception 'user tree should be not_found'; end if;
+  if not (public.admin_set_reader_email('10000000-0000-0000-0000-000000000003', '  Prof.LEE@Postech.ac.kr ') ->> 'ok')::boolean then raise exception 'save failed'; end if;
+  if (select reader_email from public.admin_list_special_trees() where slug = 'prof-lee') <> 'prof.lee@postech.ac.kr' then
+    raise exception 'reader_email not normalized in admin list';
+  end if;
+  raise notice 'ok: admin sets reader email (normalized)';
+end $$;
+
+\echo '--- 0017: reader_email 컬럼은 관리자·사용자·anon 모두 직접 읽거나 바꾸지 못한다'
+do $$ begin perform reader_email from public.trees; raise exception 'LEAK';
+exception when insufficient_privilege then raise notice 'ok: reader_email hidden (admin direct select)'; end $$;
+do $$ begin update public.trees set reader_email = 'x@example.com' where id = '10000000-0000-0000-0000-000000000003'; raise exception 'LEAK';
+exception when insufficient_privilege then raise notice 'ok: reader_email update denied'; end $$;
+do $$ begin perform 1 from public.current_verified_email(); raise exception 'LEAK';
+exception when insufficient_privilege then raise notice 'ok: current_verified_email not callable'; end $$;
+reset role; set request.jwt.sub = ''; set role anon;
+do $$ begin perform reader_email from public.trees; raise exception 'LEAK';
+exception when insufficient_privilege then raise notice 'ok: reader_email hidden (anon)'; end $$;
+do $$ begin perform reader_email from public.get_tree_by_slug('prof-lee'); raise exception 'LEAK: reader_email';
+exception when undefined_column then raise notice 'ok: get_tree_by_slug 에 reader_email 없음'; end $$;
+
+\echo '--- 0017: 제약 — 일반 트리·대문자 주소는 저장할 수 없다'
+reset role;
+do $$ begin update public.trees set reader_email = 'x@example.com' where id = '10000000-0000-0000-0000-000000000001'; raise exception 'SHOULD VIOLATE';
+exception when check_violation then raise notice 'ok: user tree cannot have reader_email'; end $$;
+do $$ begin update public.trees set reader_email = 'X@example.com' where id = '10000000-0000-0000-0000-000000000003'; raise exception 'SHOULD VIOLATE';
+exception when check_violation then raise notice 'ok: reader_email must be lowercase'; end $$;
+
+\echo '--- 0017 공개 후: anon 은 링크가 맞아도 login, 본문 0건'
+set request.jwt.sub = ''; set role anon;
+do $$ begin
+  if public.read_link_status('prof-lee', current_setting('test.k17')) <> 'login' then raise exception 'expected login'; end if;
+  if (select count(*) from public.get_letters_by_read_key('prof-lee', current_setting('test.k17'))) <> 0 then
+    raise exception 'LEAK: anon read letters with key only';
+  end if;
+  raise notice 'ok: anon with key gets login, no letters';
+end $$;
+
+\echo '--- 0017 공개 후: 다른 계정·확인 안 된 같은 주소는 wrong_account, 본문 0건'
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ begin
+  if public.read_link_status('prof-lee', current_setting('test.k17')) <> 'wrong_account' then raise exception 'expected wrong_account (other user)'; end if;
+  if (select count(*) from public.get_letters_by_read_key('prof-lee', current_setting('test.k17'))) <> 0 then
+    raise exception 'LEAK: other user read letters with key';
+  end if;
+  raise notice 'ok: other user with key gets wrong_account';
+end $$;
+set request.jwt.sub = '00000000-0000-0000-0000-00000000000f';
+do $$ begin
+  if public.read_link_status('prof-lee', current_setting('test.k17')) <> 'wrong_account' then raise exception 'expected wrong_account (unconfirmed)'; end if;
+  if (select count(*) from public.get_letters_by_read_key('prof-lee', current_setting('test.k17'))) <> 0 then
+    raise exception 'LEAK: unconfirmed email read letters';
+  end if;
+  raise notice 'ok: unconfirmed email gets wrong_account';
+end $$;
+
+\echo '--- 0017 공개 후: 교수님 메일로 로그인하면 ok, 숨김 제외 본문 · 틀린 키·이전 키는 0건'
+set request.jwt.sub = '00000000-0000-0000-0000-00000000000e';
+do $$
+declare n int;
+begin
+  if public.read_link_status('prof-lee', current_setting('test.k17')) <> 'ok' then raise exception 'expected ok'; end if;
+  select count(*) into n from public.get_letters_by_read_key('prof-lee', current_setting('test.k17'));
+  if n <> current_setting('test.visible17')::int or n = 0 then raise exception 'expected % letters, got %', current_setting('test.visible17'), n; end if;
+  if exists (select 1 from public.get_letters_by_read_key('prof-lee', current_setting('test.k17')) where content = '숨긴 편지') then
+    raise exception 'LEAK: hidden letter';
+  end if;
+  if (select count(*) from public.get_letters_by_read_key('prof-lee', current_setting('test.read_key'))) <> 0 then raise exception 'old key returned letters'; end if;
+  if public.read_link_status('prof-lee', 'wrong-key-wrong-key-wrong-key-00') <> 'invalid' then raise exception 'wrong key should be invalid'; end if;
+  if (select count(*) from public.get_letters_by_read_key('prof-kim', current_setting('test.k17'))) <> 0 then raise exception 'key worked on other tree'; end if;
+  -- 교수님 계정이라도 테이블로는 못 읽는다 (주인이 아님)
+  if exists (select 1 from public.letters where tree_id = '10000000-0000-0000-0000-000000000003') then
+    raise exception 'LEAK: professor account reads letters table directly';
+  end if;
+  raise notice 'ok: professor email login reads letters';
+end $$;
+
+\echo '--- 0017 공개 후: 트리 주인(관리자)은 링크 없이도 그대로 읽는다 (6장 결정 유지)'
+set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  if (select count(*) from public.letters where tree_id = '10000000-0000-0000-0000-000000000003' and not hidden)
+     <> current_setting('test.visible17')::int then
+    raise exception 'owner admin SHOULD read professor letters';
+  end if;
+  raise notice 'ok: owner admin still reads';
+end $$;
+
+\echo '--- 0017: 닫힌 트리는 교수님 계정도 0건'
+reset role; update public.trees set is_open = false where id = '10000000-0000-0000-0000-000000000003';
+set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000e';
+do $$ begin
+  if (select count(*) from public.get_letters_by_read_key('prof-lee', current_setting('test.k17'))) <> 0 then
+    raise exception 'closed tree returned letters';
+  end if;
+  raise notice 'ok: closed tree returns no letters';
+end $$;
+reset role; update public.trees set is_open = true where id = '10000000-0000-0000-0000-000000000003';
+
+\echo '--- 0017 공개 전: 교수님 계정도 ok 이지만 본문 0건'
+update public.app_config set reveal_at = now() + interval '1 day';
+set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000e';
+do $$ begin
+  if public.read_link_status('prof-lee', current_setting('test.k17')) <> 'ok' then raise exception 'expected ok before reveal'; end if;
+  if (select count(*) from public.get_letters_by_read_key('prof-lee', current_setting('test.k17'))) <> 0 then
+    raise exception 'LEAK: letters before reveal';
+  end if;
+  raise notice 'ok: before reveal no letters';
+end $$;
+
+\echo '--- 0017: 메일을 지우면 다시 no_email'
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  if not (public.admin_set_reader_email('10000000-0000-0000-0000-000000000003', '  ') ->> 'ok')::boolean then raise exception 'clear failed'; end if;
+  if public.read_link_status('prof-lee', current_setting('test.k17')) <> 'no_email' then raise exception 'expected no_email after clear'; end if;
+  raise notice 'ok: cleared reader email';
+end $$;
+reset role;
+\echo '=== 0017 테스트 통과'
+
+-- =========================================================
+-- 0018: 교수님 트리 비공개 요청 (S23, spec.md 4.6)
+--   로그인한 학생만 요청, 마감 뒤 거부, 이름·수는 관리자만 본다.
+-- =========================================================
+\echo '--- 0018 적용 (두 번: 재실행 안전)'
+reset role;
+\i supabase/migrations/0018_professor_requests.sql
+\i supabase/migrations/0018_professor_requests.sql
+update public.app_config set request_until = now() + interval '1 day';
+
+\echo '--- 0018: anon 은 요청할 수 없고, 열려 있는지만 안다'
+set request.jwt.sub = ''; set role anon;
+do $$ begin
+  if not public.professor_requests_open() then raise exception 'should be open'; end if;
+  perform public.request_professor_tree('김교수', null);
+  raise exception 'SHOULD NOT CALL';
+exception when insufficient_privilege then raise notice 'ok: anon cannot request'; end $$;
+do $$ begin perform 1 from public.professor_requests; raise exception 'LEAK';
+exception when insufficient_privilege then raise notice 'ok: anon cannot read requests'; end $$;
+
+\echo '--- 0018: 학생 요청 — 이름 정리·같은 이름 한 번·잘못된 입력 거부'
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000b';
+do $$
+declare r jsonb;
+begin
+  if not (public.request_professor_tree('  홍 길동 교수님 ', 'phys') ->> 'ok')::boolean then raise exception 'request failed'; end if;
+  if not (public.request_professor_tree('홍길동', 'phys') ->> 'ok')::boolean then raise exception 'repeat request failed'; end if;
+  if public.request_professor_tree('이몽룡', null) ->> 'error' <> 'invalid_department' then raise exception 'missing dept accepted'; end if;
+  if public.request_professor_tree('이몽룡', '') ->> 'error' <> 'invalid_department' then raise exception 'empty dept accepted'; end if;
+  if public.request_professor_tree('a', 'phys') ->> 'error' <> 'invalid_name' then raise exception 'short name accepted'; end if;
+  if public.request_professor_tree('<script>', 'phys') ->> 'error' <> 'invalid_name' then raise exception 'symbols accepted'; end if;
+  if public.request_professor_tree('교수님', 'phys') ->> 'error' <> 'invalid_name' then raise exception 'title-only accepted'; end if;
+  if public.request_professor_tree('이몽룡', 'grad') ->> 'error' <> 'invalid_department' then raise exception 'retired dept accepted'; end if;
+  if public.request_professor_tree('이몽룡', 'nope') ->> 'error' <> 'invalid_department' then raise exception 'bad dept accepted'; end if;
+  raise notice 'ok: student requests normalized and validated';
+end $$;
+do $$ begin perform 1 from public.professor_requests; raise exception 'LEAK';
+exception when insufficient_privilege then raise notice 'ok: student cannot read requests table'; end $$;
+do $$ begin perform 1 from public.admin_list_professor_requests(); raise exception 'LEAK';
+exception when raise_exception then
+  if sqlerrm <> 'not allowed' then raise; end if;
+  raise notice 'ok: student cannot list requests';
+end $$;
+do $$ begin perform public.admin_set_request_status('홍길동', 'phys', 'asked'); raise exception 'SHOULD NOT SET';
+exception when raise_exception then
+  if sqlerrm <> 'not allowed' then raise; end if;
+  raise notice 'ok: student cannot set status';
+end $$;
+do $$ begin perform public.admin_delete_professor_request('홍길동', 'phys'); raise exception 'SHOULD NOT DELETE';
+exception when raise_exception then
+  if sqlerrm <> 'not allowed' then raise; end if;
+  raise notice 'ok: student cannot delete';
+end $$;
+
+\echo '--- 0018: 한 학생은 10명까지'
+do $$
+declare i int;
+begin
+  for i in 1..9 loop
+    if not (public.request_professor_tree('교수' || chr(44032 + i) || '가', 'math') ->> 'ok')::boolean then raise exception 'request % failed', i; end if;
+  end loop;
+  if public.request_professor_tree('열한번째', 'math') ->> 'error' <> 'too_many' then raise exception 'expected too_many'; end if;
+  if not (public.request_professor_tree('홍길동', 'phys') ->> 'ok')::boolean then raise exception 'existing name should still be ok'; end if;
+  raise notice 'ok: 10 per student';
+end $$;
+
+\echo '--- 0018: 다른 학생도 같은 교수님 요청 → 이름+학과로 묶임 · 학과가 다른 동명이인은 따로'
+set request.jwt.sub = '00000000-0000-0000-0000-00000000000c';
+do $$ begin
+  if not (public.request_professor_tree('홍길동교수', 'phys') ->> 'ok')::boolean then raise exception 'request failed'; end if;
+  if not (public.request_professor_tree('이몽룡', 'cse') ->> 'ok')::boolean then raise exception 'request failed'; end if;
+  -- 학과가 다른 같은 이름(동명이인)은 같은 학생도 따로 요청할 수 있고, 관리자 목록에서도 따로 센다
+  if not (public.request_professor_tree('홍길동', 'life') ->> 'ok')::boolean then raise exception 'other-dept same name failed'; end if;
+end $$;
+set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+select name, department, request_count, status from public.admin_list_professor_requests() limit 4;
+do $$ begin
+  if (select request_count from public.admin_list_professor_requests() where name_key = '홍길동' and department = 'phys') <> 2 then raise exception 'expected 2 requests for 홍길동 phys'; end if;
+  if (select request_count from public.admin_list_professor_requests() where name_key = '홍길동' and department = 'life') <> 1 then raise exception 'expected 1 request for 홍길동 life'; end if;
+  if (select name_key || '/' || department from public.admin_list_professor_requests() limit 1) <> '홍길동/phys' then raise exception 'most requested should be first'; end if;
+  raise notice 'ok: admin sees grouped counts';
+end $$;
+
+\echo '--- 0018: 관리자 표시 — 거절은 목록 아래로, 빈 값은 지움'
+do $$ begin
+  perform public.admin_set_request_status('홍길동', 'phys', 'declined');
+  if (select status from public.admin_list_professor_requests() where name_key = '홍길동' and department = 'phys') <> 'declined' then raise exception 'status not set'; end if;
+  if (select status from public.admin_list_professor_requests() where name_key = '홍길동' and department = 'life') is not null then raise exception 'status leaked to other dept'; end if;
+  if (select name_key || '/' || department from (select name_key, department, row_number() over () rn from public.admin_list_professor_requests()) x order by rn desc limit 1) <> '홍길동/phys' then
+    raise exception 'declined should sort last';
+  end if;
+  perform public.admin_set_request_status('홍길동', 'phys', '');
+  if (select status from public.admin_list_professor_requests() where name_key = '홍길동' and department = 'phys') is not null then raise exception 'status not cleared'; end if;
+  begin
+    perform public.admin_set_request_status('홍길동', 'phys', 'weird');
+    raise exception 'SHOULD REJECT';
+  exception when raise_exception then
+    if sqlerrm <> 'invalid status' then raise; end if;
+  end;
+  perform public.admin_delete_professor_request('이몽룡', 'cse');
+  if exists (select 1 from public.admin_list_professor_requests() where name_key = '이몽룡') then raise exception 'not deleted'; end if;
+  raise notice 'ok: admin marks and deletes';
+end $$;
+
+\echo '--- 0018: 마감 뒤에는 거부'
+reset role; update public.app_config set request_until = now() - interval '1 minute';
+set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000c';
+do $$ begin
+  if public.professor_requests_open() then raise exception 'should be closed'; end if;
+  if public.request_professor_tree('성춘향', 'phys') ->> 'error' <> 'closed' then raise exception 'expected closed'; end if;
+  raise notice 'ok: closed after deadline';
+end $$;
+reset role; update public.app_config set request_until = '2026-12-17 00:00:00+09';
+\echo '=== 0018 테스트 통과'

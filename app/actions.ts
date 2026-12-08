@@ -149,7 +149,7 @@ async function ensureTreeOpen(supabase: Awaited<ReturnType<typeof createClient>>
 export async function adminCreateSpecialTree(_: EditFormState, fd: FormData): Promise<EditFormState> {
   // 실패하면 보낸 값을 돌려줘 폼을 다시 채운다 (adminUpdateSpecialTree 와 같음)
   const values = Object.fromEntries(
-    ["title", "owner_name", "description", "theme", "department"].map((k) => [k, String(fd.get(k) ?? "")]),
+    ["title", "owner_name", "description", "theme", "department", "reader_email"].map((k) => [k, String(fd.get(k) ?? "")]),
   );
   const fail = (error: string) => ({ error, values });
   if (demoMode) return fail("데모라 저장되지 않아요. 실서버에서는 만들자마자 열린 트리가 돼요.");
@@ -159,6 +159,9 @@ export async function adminCreateSpecialTree(_: EditFormState, fd: FormData): Pr
   const v = readSpecialTreeForm(fd);
   const kind = fd.get("kind") === "special" ? "special" : "professor";
   if (!v.title || !v.owner_name) return fail("제목과 이름을 입력해주세요.");
+  // 교수님 열람 인증 메일 (S22, spec.md 4.6). 트리를 만들기 전에 모양부터 본다 — 저장·소문자 정리는 DB가 한다
+  const readerEmail = String(fd.get("reader_email") ?? "").trim();
+  if (readerEmail && !looksLikeEmail(readerEmail)) return fail(EMAIL_INVALID);
   const slugRaw = String(fd.get("slug") ?? "").trim().toLowerCase();
   const fixedSlug = /^[a-z0-9-]{4,40}$/.test(slugRaw) ? slugRaw : null;
 
@@ -178,10 +181,12 @@ export async function adminCreateSpecialTree(_: EditFormState, fd: FormData): Pr
       // 0012 의 RPC 는 열린 트리로 만들지만, 0012 가 빠졌거나 예전 마이그레이션(0006·0009)을 다시 돌린 DB 에서는
       // 닫힌 채 생긴다. 실제 상태를 읽어 닫혀 있으면 한 번 열고, 그래도 닫혀 있을 때만 "열지 못했어요"로 알린다 (spec.md 2.3, 4.6)
       const opened = r.id ? await ensureTreeOpen(supabase, r.id) : false;
+      const emailSaved = !readerEmail || (r.id ? await saveReaderEmail(supabase, r.id, readerEmail) === "ok" : false);
       revalidatePath("/admin");
       revalidatePath("/");
       revalidatePath("/professors");
-      redirect(`/admin?tab=list&toast=${opened ? "created" : "created_closed"}`); // 목록 탭 맨 위에 보인다
+      // 목록 탭 맨 위에 보인다. 메일 저장이 실패하면 목록 카드에서 다시 넣는다
+      redirect(`/admin?tab=list&toast=${!opened ? "created_closed" : emailSaved ? "created" : "created_no_email"}`);
     }
     if (r.error !== "slug_taken" || fixedSlug) return fail(CREATE_ERRORS[r.error ?? ""] ?? CREATE_FAILED);
   }
@@ -264,6 +269,37 @@ export async function adminUpdateSpecialTree(_: EditFormState, fd: FormData): Pr
   redirect("/admin?tab=list&toast=updated");
 }
 
+// ---------- 관리자: 교수님 열람 인증 메일 (spec.md 4.6, S22, 0017) ----------
+const EMAIL_INVALID = "교수님 메일 주소를 다시 확인해 주세요.";
+function looksLikeEmail(v: string) {
+  return v.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
+}
+
+/** admin_set_reader_email(0017) 호출. 빈 값이면 지운다. "ok" · "invalid" · "failed" */
+async function saveReaderEmail(supabase: Awaited<ReturnType<typeof createClient>>, treeId: string, email: string) {
+  const { data, error } = await supabase.rpc("admin_set_reader_email", { p_tree_id: treeId, p_email: email });
+  if (error) {
+    console.error("[actions] admin_set_reader_email", errorInfo(error));
+    return "failed" as const;
+  }
+  const r = (data ?? {}) as { ok?: boolean; error?: string };
+  if (r.ok === true) return "ok" as const;
+  return r.error === "invalid_email" ? "invalid" as const : "failed" as const;
+}
+
+export async function adminSetReaderEmail(fd: FormData) {
+  const back = (toast: string) => `/admin?tab=list&toast=${toast}`;
+  if (demoMode) redirect(back("demo"));
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(loginPath("/admin?tab=list"));
+  const email = String(fd.get("reader_email") ?? "").trim();
+  if (email && !looksLikeEmail(email)) redirect(back("email_invalid"));
+  const r = await saveReaderEmail(supabase, String(fd.get("tree_id")), email);
+  revalidatePath("/admin");
+  redirect(back(r === "ok" ? (email ? "email_saved" : "email_cleared") : r === "invalid" ? "email_invalid" : "failed"));
+}
+
 // ---------- 관리자: 교수님 비밀 열람 링크 (spec.md 4.6, T9) ----------
 // 키는 DB(admin_issue_read_key)가 만들고, 다시 만들면 이전 키는 무효. 관리자 확인도 DB가 한다.
 export async function adminIssueReadLink(fd: FormData) {
@@ -273,4 +309,61 @@ export async function adminIssueReadLink(fd: FormData) {
   if (error) console.error("[actions] admin_issue_read_key", errorInfo(error));
   revalidatePath("/admin");
   redirect(`/admin?tab=list&toast=${error ? "failed" : "link_issued"}`);
+}
+
+// ---------- 교수님 트리 비공개 요청 (S23, spec.md 3장·4.6, 0018) ----------
+export type RequestFormState = { ok: true } | { error: string } | undefined;
+
+// request_professor_tree(0018) 오류 코드 → 사용자 문구 (spec.md 2.3)
+const REQUEST_ERRORS: Record<string, string> = {
+  login_required: "로그인하고 요청해 주세요.",
+  closed: "요청은 12월 16일까지 받았어요.",
+  invalid_name: "교수님 성함을 2~20자로 적어 주세요. 한글·영문만 쓸 수 있어요.",
+  invalid_department: "학과를 다시 골라 주세요.",
+  too_many: "한 사람이 10분까지 요청할 수 있어요.",
+};
+const REQUEST_FAILED = "요청하지 못했어요. 잠시 후 다시 시도해 주세요.";
+
+export async function requestProfessorTree(_: RequestFormState, fd: FormData): Promise<RequestFormState> {
+  const name = String(fd.get("name") ?? "").trim();
+  const department = String(fd.get("department") ?? "").trim();
+  if (!name) return { error: REQUEST_ERRORS.invalid_name };
+  if (!department) return { error: REQUEST_ERRORS.invalid_department };
+  if (demoMode) return { ok: true }; // 데모: 저장하지 않고 성공처럼 (spec.md 2.3)
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("request_professor_tree", { p_name: name, p_department: department });
+  if (error) {
+    console.error("[actions] request_professor_tree", errorInfo(error));
+    return { error: REQUEST_FAILED };
+  }
+  const r = (data ?? {}) as { ok?: boolean; error?: string };
+  return r.ok === true ? { ok: true } : { error: REQUEST_ERRORS[r.error ?? ""] ?? REQUEST_FAILED };
+}
+
+export async function adminSetRequestStatus(fd: FormData) {
+  const back = (toast: string) => `/admin?tab=requests&toast=${toast}`;
+  if (demoMode) redirect(back("demo"));
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(loginPath("/admin?tab=requests"));
+  const { error } = await supabase.rpc("admin_set_request_status", {
+    p_name_key: String(fd.get("name_key") ?? ""), p_department: String(fd.get("department") ?? ""), p_status: String(fd.get("status") ?? ""),
+  });
+  if (error) console.error("[actions] admin_set_request_status", errorInfo(error));
+  revalidatePath("/admin");
+  redirect(back(error ? "failed" : "request_marked"));
+}
+
+export async function adminDeleteProfessorRequest(fd: FormData) {
+  const back = (toast: string) => `/admin?tab=requests&toast=${toast}`;
+  if (demoMode) redirect(back("demo"));
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(loginPath("/admin?tab=requests"));
+  const { error } = await supabase.rpc("admin_delete_professor_request", {
+    p_name_key: String(fd.get("name_key") ?? ""), p_department: String(fd.get("department") ?? ""),
+  });
+  if (error) console.error("[actions] admin_delete_professor_request", errorInfo(error));
+  revalidatePath("/admin");
+  redirect(back(error ? "failed" : "request_deleted"));
 }
