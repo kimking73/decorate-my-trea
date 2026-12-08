@@ -411,22 +411,22 @@ export type ProfessorRequestStatus = "asked" | "declined" | "created";
 export type ProfessorRequestRow = {
   name_key: string;
   name: string;
-  /** 학생들이 고른 학과 id (쉼표로 이은 것). 둘 이상이면 동명이인일 수 있다 */
-  departments: string;
+  /** 학과 id. 이름 + 학과로 묶는다 (학과가 다르면 다른 교수님) */
+  department: string;
   request_count: number;
   status: ProfessorRequestStatus | null;
   last_requested_at: string;
 };
 
-/** /admin 요청 탭: 이름별로 묶어 요청 수 많은 순, 표시한(거절·트리 만듦) 이름은 아래로 (관리자만, DB 가 is_admin() 확인) */
+/** /admin 요청 탭: 이름 + 학과로 묶어 요청 수 많은 순, 표시한(거절·트리 만듦) 이름은 아래로 (관리자만, DB 가 is_admin() 확인) */
 export async function getAdminProfessorRequests(): Promise<ProfessorRequestRow[]> {
   if (!isConfigured) {
     if (!(await readDemoSession())) return [];
     const now = new Date().toISOString();
     return [
-      { name_key: "김oo", name: "김OO", departments: "phys", request_count: 12, status: null, last_requested_at: now },
-      { name_key: "박oo", name: "박OO", departments: "cse,math", request_count: 5, status: "asked", last_requested_at: now },
-      { name_key: "이oo", name: "이OO", departments: "life", request_count: 3, status: "declined", last_requested_at: now },
+      { name_key: "김oo", name: "김OO", department: "phys", request_count: 12, status: null, last_requested_at: now },
+      { name_key: "박oo", name: "박OO", department: "cse", request_count: 5, status: "asked", last_requested_at: now },
+      { name_key: "이oo", name: "이OO", department: "life", request_count: 3, status: "declined", last_requested_at: now },
     ];
   }
   const supabase = await createClient();

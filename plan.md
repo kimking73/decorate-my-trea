@@ -571,7 +571,7 @@
 
 - [ ] **S23 교수님 트리 비공개 요청 (2026-12-08, 브랜치 `task/S23-professor-requests`)** — 🛠 서버 (`ProfessorList`·`ProfessorRequestForm`·`AdminProfessorRequests`·`app/admin/page.tsx`·`app/professors/page.tsx`는 🖥 프론트엔드 리뷰). 팀 결정: 학생이 교수님 이름을 적어 요청(로그인, 12/16까지), 요청 수·이름은 관리자만. 규칙은 `spec.md` 3장 "학생 → 교수님" 5번·4.6·5.3 `0018`·6장
   - [x] `0018`: `app_config.request_until`, `professor_requests`·`professor_request_status`(RLS, RPC로만), `request_professor_tree`·`professor_requests_open`·`admin_list_professor_requests`·`admin_set_request_status`·`admin_delete_professor_request` · `test-rls.sql` 케이스 추가
-  - [x] `/professors` 요청 카드(이름·학과 필수, 검색 결과가 없으면 이름 미리 채움), `/admin` "요청" 탭(이름별 요청 수, 학과가 둘 이상이면 "동명이인 확인", 여쭤봄·거절·트리 만듦, 지우기) · 데모 375px 확인
+  - [x] `/professors` 요청 카드(이름·학과 필수, 검색 결과가 없으면 이름 미리 채움), `/admin` "요청" 탭(이름 + 학과별 요청 수, 여쭤봄·거절·트리 만듦, 지우기) · 데모 375px 확인
   - [ ] 👤 운영 DB에 `0018` 적용 → 앱 배포 (`0017`(S22)과 순서 상관없음)
   - [ ] 👤 인스타·단톡 공지: "찾는 교수님이 없으면 요청해 주세요 (12/16까지)"
   - [ ] 👤 12/17부터 요청 많은 순으로 교수님께 여쭙기 → 허락하시면 트리 만들고 "트리 만듦" 표시

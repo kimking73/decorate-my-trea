@@ -22,10 +22,13 @@ create table if not exists public.professor_requests (
 );
 create index if not exists professor_requests_name_key_idx on public.professor_requests (name_key);
 
+-- 관리자 표시는 이름 + 학과마다 (학과가 다르면 다른 교수님)
 create table if not exists public.professor_request_status (
-  name_key text primary key,
+  name_key text not null,
+  department text not null,
   status text not null check (status in ('asked', 'declined', 'created')),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  primary key (name_key, department)
 );
 
 alter table public.professor_requests enable row level security;
@@ -91,11 +94,11 @@ grant execute on function public.request_professor_tree(text, text) to authentic
 
 comment on function public.request_professor_tree(text, text) is '학생: 교수님 트리 비공개 요청 — spec.md 4.6 (S23)';
 
--- ---------- 관리자: 요청 목록 (이름별로 묶어, 요청 수 많은 순 · 표시한 것은 아래로) ----------
--- 학과는 묶지 않는다 (겸직 교수님을 학생마다 다른 학과로 골라도 숫자가 흩어지지 않게).
--- 학과가 둘 이상 섞이면 화면이 "동명이인 확인"을 띄운다.
+-- ---------- 관리자: 요청 목록 (이름 + 학과로 묶어 요청 수 많은 순 · 표시한 것은 아래로) ----------
+-- 학과가 다르면 다른 교수님으로 따로 센다 (학과가 다른 동명이인이 섞이지 않게).
+drop function if exists public.admin_list_professor_requests();
 create or replace function public.admin_list_professor_requests()
-returns table (name_key text, name text, departments text, request_count bigint, status text, last_requested_at timestamptz)
+returns table (name_key text, name text, department text, request_count bigint, status text, last_requested_at timestamptz)
 language plpgsql stable security definer set search_path = public as $$
 begin
   if not public.is_admin() then
@@ -104,13 +107,13 @@ begin
   return query
     select r.name_key,
            mode() within group (order by r.name),
-           string_agg(distinct r.department, ',' order by r.department),
+           r.department,
            count(*),
            s.status,
            max(r.created_at)
     from public.professor_requests r
-    left join public.professor_request_status s on s.name_key = r.name_key
-    group by r.name_key, s.status
+    left join public.professor_request_status s on s.name_key = r.name_key and s.department = r.department
+    group by r.name_key, r.department, s.status
     order by (s.status in ('declined', 'created')) nulls first, count(*) desc, max(r.created_at) desc;
 end;
 $$;
@@ -119,7 +122,7 @@ revoke all on function public.admin_list_professor_requests() from public, anon,
 grant execute on function public.admin_list_professor_requests() to authenticated, service_role;
 
 -- ---------- 관리자: 표시 (asked · declined · created, 빈 값은 지움) ----------
-create or replace function public.admin_set_request_status(p_name_key text, p_status text)
+create or replace function public.admin_set_request_status(p_name_key text, p_department text, p_status text)
 returns void
 language plpgsql security definer set search_path = public as $$
 declare
@@ -129,31 +132,31 @@ begin
     raise exception 'not allowed';
   end if;
   if v_status is null then
-    delete from public.professor_request_status where name_key = p_name_key;
+    delete from public.professor_request_status where name_key = p_name_key and department = p_department;
   elsif v_status in ('asked', 'declined', 'created') then
-    insert into public.professor_request_status (name_key, status) values (p_name_key, v_status)
-    on conflict (name_key) do update set status = excluded.status, updated_at = now();
+    insert into public.professor_request_status (name_key, department, status) values (p_name_key, p_department, v_status)
+    on conflict (name_key, department) do update set status = excluded.status, updated_at = now();
   else
     raise exception 'invalid status';
   end if;
 end;
 $$;
 
-revoke all on function public.admin_set_request_status(text, text) from public, anon, authenticated, service_role;
-grant execute on function public.admin_set_request_status(text, text) to authenticated, service_role;
+revoke all on function public.admin_set_request_status(text, text, text) from public, anon, authenticated, service_role;
+grant execute on function public.admin_set_request_status(text, text, text) to authenticated, service_role;
 
--- ---------- 관리자: 장난·비속어 요청을 이름째 지움 ----------
-create or replace function public.admin_delete_professor_request(p_name_key text)
+-- ---------- 관리자: 장난·비속어 요청을 이름 + 학과째 지움 ----------
+create or replace function public.admin_delete_professor_request(p_name_key text, p_department text)
 returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_admin() then
     raise exception 'not allowed';
   end if;
-  delete from public.professor_requests where name_key = p_name_key;
-  delete from public.professor_request_status where name_key = p_name_key;
+  delete from public.professor_requests where name_key = p_name_key and department = p_department;
+  delete from public.professor_request_status where name_key = p_name_key and department = p_department;
 end;
 $$;
 
-revoke all on function public.admin_delete_professor_request(text) from public, anon, authenticated, service_role;
-grant execute on function public.admin_delete_professor_request(text) to authenticated, service_role;
+revoke all on function public.admin_delete_professor_request(text, text) from public, anon, authenticated, service_role;
+grant execute on function public.admin_delete_professor_request(text, text) to authenticated, service_role;

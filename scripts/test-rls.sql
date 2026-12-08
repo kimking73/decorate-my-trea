@@ -1309,12 +1309,12 @@ exception when raise_exception then
   if sqlerrm <> 'not allowed' then raise; end if;
   raise notice 'ok: student cannot list requests';
 end $$;
-do $$ begin perform public.admin_set_request_status('홍길동', 'asked'); raise exception 'SHOULD NOT SET';
+do $$ begin perform public.admin_set_request_status('홍길동', 'phys', 'asked'); raise exception 'SHOULD NOT SET';
 exception when raise_exception then
   if sqlerrm <> 'not allowed' then raise; end if;
   raise notice 'ok: student cannot set status';
 end $$;
-do $$ begin perform public.admin_delete_professor_request('홍길동'); raise exception 'SHOULD NOT DELETE';
+do $$ begin perform public.admin_delete_professor_request('홍길동', 'phys'); raise exception 'SHOULD NOT DELETE';
 exception when raise_exception then
   if sqlerrm <> 'not allowed' then raise; end if;
   raise notice 'ok: student cannot delete';
@@ -1332,39 +1332,40 @@ begin
   raise notice 'ok: 10 per student';
 end $$;
 
-\echo '--- 0018: 다른 학생도 같은 교수님 요청 + 학과가 다른 동명이인 → 관리자 목록에서 이름별로 묶이고 학과가 둘'
+\echo '--- 0018: 다른 학생도 같은 교수님 요청 → 이름+학과로 묶임 · 학과가 다른 동명이인은 따로'
 set request.jwt.sub = '00000000-0000-0000-0000-00000000000c';
 do $$ begin
   if not (public.request_professor_tree('홍길동교수', 'phys') ->> 'ok')::boolean then raise exception 'request failed'; end if;
   if not (public.request_professor_tree('이몽룡', 'cse') ->> 'ok')::boolean then raise exception 'request failed'; end if;
-  -- 학과가 다른 같은 이름(동명이인)은 같은 학생도 따로 요청할 수 있고, 관리자 목록에서는 한 줄 + 학과 둘
+  -- 학과가 다른 같은 이름(동명이인)은 같은 학생도 따로 요청할 수 있고, 관리자 목록에서도 따로 센다
   if not (public.request_professor_tree('홍길동', 'life') ->> 'ok')::boolean then raise exception 'other-dept same name failed'; end if;
 end $$;
 set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
-select name, departments, request_count, status from public.admin_list_professor_requests() limit 3;
+select name, department, request_count, status from public.admin_list_professor_requests() limit 4;
 do $$ begin
-  if (select request_count from public.admin_list_professor_requests() where name_key = '홍길동') <> 3 then raise exception 'expected 3 requests for 홍길동'; end if;
-  if (select departments from public.admin_list_professor_requests() where name_key = '홍길동') <> 'life,phys' then raise exception 'expected two departments for 홍길동'; end if;
-  if (select name_key from public.admin_list_professor_requests() limit 1) <> '홍길동' then raise exception 'most requested should be first'; end if;
+  if (select request_count from public.admin_list_professor_requests() where name_key = '홍길동' and department = 'phys') <> 2 then raise exception 'expected 2 requests for 홍길동 phys'; end if;
+  if (select request_count from public.admin_list_professor_requests() where name_key = '홍길동' and department = 'life') <> 1 then raise exception 'expected 1 request for 홍길동 life'; end if;
+  if (select name_key || '/' || department from public.admin_list_professor_requests() limit 1) <> '홍길동/phys' then raise exception 'most requested should be first'; end if;
   raise notice 'ok: admin sees grouped counts';
 end $$;
 
 \echo '--- 0018: 관리자 표시 — 거절은 목록 아래로, 빈 값은 지움'
 do $$ begin
-  perform public.admin_set_request_status('홍길동', 'declined');
-  if (select status from public.admin_list_professor_requests() where name_key = '홍길동') <> 'declined' then raise exception 'status not set'; end if;
-  if (select name_key from (select name_key, row_number() over () rn from public.admin_list_professor_requests()) x order by rn desc limit 1) <> '홍길동' then
+  perform public.admin_set_request_status('홍길동', 'phys', 'declined');
+  if (select status from public.admin_list_professor_requests() where name_key = '홍길동' and department = 'phys') <> 'declined' then raise exception 'status not set'; end if;
+  if (select status from public.admin_list_professor_requests() where name_key = '홍길동' and department = 'life') is not null then raise exception 'status leaked to other dept'; end if;
+  if (select name_key || '/' || department from (select name_key, department, row_number() over () rn from public.admin_list_professor_requests()) x order by rn desc limit 1) <> '홍길동/phys' then
     raise exception 'declined should sort last';
   end if;
-  perform public.admin_set_request_status('홍길동', '');
-  if (select status from public.admin_list_professor_requests() where name_key = '홍길동') is not null then raise exception 'status not cleared'; end if;
+  perform public.admin_set_request_status('홍길동', 'phys', '');
+  if (select status from public.admin_list_professor_requests() where name_key = '홍길동' and department = 'phys') is not null then raise exception 'status not cleared'; end if;
   begin
-    perform public.admin_set_request_status('홍길동', 'weird');
+    perform public.admin_set_request_status('홍길동', 'phys', 'weird');
     raise exception 'SHOULD REJECT';
   exception when raise_exception then
     if sqlerrm <> 'invalid status' then raise; end if;
   end;
-  perform public.admin_delete_professor_request('이몽룡');
+  perform public.admin_delete_professor_request('이몽룡', 'cse');
   if exists (select 1 from public.admin_list_professor_requests() where name_key = '이몽룡') then raise exception 'not deleted'; end if;
   raise notice 'ok: admin marks and deletes';
 end $$;
