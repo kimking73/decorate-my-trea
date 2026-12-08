@@ -12,8 +12,8 @@ const STATUS: Record<ProfessorRequestStatus, { label: string; chip: string }> = 
   created: { label: "트리 만듦", chip: "bg-emerald-100 text-emerald-900" },
 };
 
-const deptNames = (ids: string | null) =>
-  (ids ?? "").split(",").filter(Boolean).map((id) => DEPARTMENTS.find((d) => d.id === id)?.name ?? id).join(", ");
+const deptIds = (ids: string | null) => (ids ?? "").split(",").filter(Boolean);
+const deptName = (id: string) => DEPARTMENTS.find((d) => d.id === id)?.name ?? id;
 
 export default function AdminProfessorRequests({ requests, open }: { requests: ProfessorRequestRow[]; open: boolean }) {
   const total = requests.reduce((n, r) => n + r.request_count, 0);
@@ -34,12 +34,18 @@ export default function AdminProfessorRequests({ requests, open }: { requests: P
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold">{r.name} 교수님</p>
-              <p className="truncate text-xs text-ink-muted">
-                {[deptNames(r.departments) || "학과 모름", `마지막 요청 ${new Date(r.last_requested_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}`].join(" · ")}
+              <p className="text-xs text-ink-muted">
+                {[deptIds(r.departments).map(deptName).join(", "), `마지막 요청 ${new Date(r.last_requested_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}`].join(" · ")}
               </p>
             </div>
             <span className="shrink-0 text-lg font-bold">{r.request_count}<span className="text-xs font-normal">명</span></span>
           </div>
+          {deptIds(r.departments).length > 1 && (
+            // 학생들이 고른 학과가 둘 이상: 학과가 다른 동명이인이거나 겸직 교수님. 여쭙기 전에 어느 분인지 확인한다 (S23)
+            <p role="note" className="rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
+              <b>동명이인 확인</b> · 학생들이 고른 학과가 {deptIds(r.departments).length}곳이에요. 같은 이름의 다른 교수님이거나 겸직이실 수 있어요. 여쭙기 전에 어느 분인지 확인해 주세요.
+            </p>
+          )}
           {r.status && (
             <span className={`w-max rounded-full px-2.5 py-1 text-xs ${STATUS[r.status].chip}`}>{STATUS[r.status].label}</span>
           )}

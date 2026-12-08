@@ -1292,10 +1292,12 @@ do $$
 declare r jsonb;
 begin
   if not (public.request_professor_tree('  홍 길동 교수님 ', 'phys') ->> 'ok')::boolean then raise exception 'request failed'; end if;
-  if not (public.request_professor_tree('홍길동', null) ->> 'ok')::boolean then raise exception 'repeat request failed'; end if;
-  if public.request_professor_tree('a', null) ->> 'error' <> 'invalid_name' then raise exception 'short name accepted'; end if;
-  if public.request_professor_tree('<script>', null) ->> 'error' <> 'invalid_name' then raise exception 'symbols accepted'; end if;
-  if public.request_professor_tree('교수님', null) ->> 'error' <> 'invalid_name' then raise exception 'title-only accepted'; end if;
+  if not (public.request_professor_tree('홍길동', 'phys') ->> 'ok')::boolean then raise exception 'repeat request failed'; end if;
+  if public.request_professor_tree('이몽룡', null) ->> 'error' <> 'invalid_department' then raise exception 'missing dept accepted'; end if;
+  if public.request_professor_tree('이몽룡', '') ->> 'error' <> 'invalid_department' then raise exception 'empty dept accepted'; end if;
+  if public.request_professor_tree('a', 'phys') ->> 'error' <> 'invalid_name' then raise exception 'short name accepted'; end if;
+  if public.request_professor_tree('<script>', 'phys') ->> 'error' <> 'invalid_name' then raise exception 'symbols accepted'; end if;
+  if public.request_professor_tree('교수님', 'phys') ->> 'error' <> 'invalid_name' then raise exception 'title-only accepted'; end if;
   if public.request_professor_tree('이몽룡', 'grad') ->> 'error' <> 'invalid_department' then raise exception 'retired dept accepted'; end if;
   if public.request_professor_tree('이몽룡', 'nope') ->> 'error' <> 'invalid_department' then raise exception 'bad dept accepted'; end if;
   raise notice 'ok: student requests normalized and validated';
@@ -1323,23 +1325,26 @@ do $$
 declare i int;
 begin
   for i in 1..9 loop
-    if not (public.request_professor_tree('교수' || chr(44032 + i) || '가', null) ->> 'ok')::boolean then raise exception 'request % failed', i; end if;
+    if not (public.request_professor_tree('교수' || chr(44032 + i) || '가', 'math') ->> 'ok')::boolean then raise exception 'request % failed', i; end if;
   end loop;
-  if public.request_professor_tree('열한번째', null) ->> 'error' <> 'too_many' then raise exception 'expected too_many'; end if;
+  if public.request_professor_tree('열한번째', 'math') ->> 'error' <> 'too_many' then raise exception 'expected too_many'; end if;
   if not (public.request_professor_tree('홍길동', 'phys') ->> 'ok')::boolean then raise exception 'existing name should still be ok'; end if;
   raise notice 'ok: 10 per student';
 end $$;
 
-\echo '--- 0018: 다른 학생도 같은 교수님 요청 → 관리자 목록에서 묶여 2명'
+\echo '--- 0018: 다른 학생도 같은 교수님 요청 + 학과가 다른 동명이인 → 관리자 목록에서 이름별로 묶이고 학과가 둘'
 set request.jwt.sub = '00000000-0000-0000-0000-00000000000c';
 do $$ begin
   if not (public.request_professor_tree('홍길동교수', 'phys') ->> 'ok')::boolean then raise exception 'request failed'; end if;
-  if not (public.request_professor_tree('이몽룡', null) ->> 'ok')::boolean then raise exception 'request failed'; end if;
+  if not (public.request_professor_tree('이몽룡', 'cse') ->> 'ok')::boolean then raise exception 'request failed'; end if;
+  -- 학과가 다른 같은 이름(동명이인)은 같은 학생도 따로 요청할 수 있고, 관리자 목록에서는 한 줄 + 학과 둘
+  if not (public.request_professor_tree('홍길동', 'life') ->> 'ok')::boolean then raise exception 'other-dept same name failed'; end if;
 end $$;
 set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
 select name, departments, request_count, status from public.admin_list_professor_requests() limit 3;
 do $$ begin
-  if (select request_count from public.admin_list_professor_requests() where name_key = '홍길동') <> 2 then raise exception 'expected 2 requests for 홍길동'; end if;
+  if (select request_count from public.admin_list_professor_requests() where name_key = '홍길동') <> 3 then raise exception 'expected 3 requests for 홍길동'; end if;
+  if (select departments from public.admin_list_professor_requests() where name_key = '홍길동') <> 'life,phys' then raise exception 'expected two departments for 홍길동'; end if;
   if (select name_key from public.admin_list_professor_requests() limit 1) <> '홍길동' then raise exception 'most requested should be first'; end if;
   raise notice 'ok: admin sees grouped counts';
 end $$;
@@ -1369,7 +1374,7 @@ reset role; update public.app_config set request_until = now() - interval '1 min
 set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000c';
 do $$ begin
   if public.professor_requests_open() then raise exception 'should be closed'; end if;
-  if public.request_professor_tree('성춘향', null) ->> 'error' <> 'closed' then raise exception 'expected closed'; end if;
+  if public.request_professor_tree('성춘향', 'phys') ->> 'error' <> 'closed' then raise exception 'expected closed'; end if;
   raise notice 'ok: closed after deadline';
 end $$;
 reset role; update public.app_config set request_until = '2026-12-17 00:00:00+09';

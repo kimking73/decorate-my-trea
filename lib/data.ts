@@ -411,8 +411,8 @@ export type ProfessorRequestStatus = "asked" | "declined" | "created";
 export type ProfessorRequestRow = {
   name_key: string;
   name: string;
-  /** 학생들이 적은 학과 id (쉼표로 이은 것, 없으면 null) */
-  departments: string | null;
+  /** 학생들이 고른 학과 id (쉼표로 이은 것). 둘 이상이면 동명이인일 수 있다 */
+  departments: string;
   request_count: number;
   status: ProfessorRequestStatus | null;
   last_requested_at: string;
@@ -426,7 +426,7 @@ export async function getAdminProfessorRequests(): Promise<ProfessorRequestRow[]
     return [
       { name_key: "김oo", name: "김OO", departments: "phys", request_count: 12, status: null, last_requested_at: now },
       { name_key: "박oo", name: "박OO", departments: "cse,math", request_count: 5, status: "asked", last_requested_at: now },
-      { name_key: "이oo", name: "이OO", departments: null, request_count: 3, status: "declined", last_requested_at: now },
+      { name_key: "이oo", name: "이OO", departments: "life", request_count: 3, status: "declined", last_requested_at: now },
     ];
   }
   const supabase = await createClient();

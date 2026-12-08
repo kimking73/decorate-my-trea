@@ -292,6 +292,7 @@ export async function requestProfessorTree(_: RequestFormState, fd: FormData): P
   const name = String(fd.get("name") ?? "").trim();
   const department = String(fd.get("department") ?? "").trim();
   if (!name) return { error: REQUEST_ERRORS.invalid_name };
+  if (!department) return { error: REQUEST_ERRORS.invalid_department };
   if (demoMode) return { ok: true }; // 데모: 저장하지 않고 성공처럼 (spec.md 2.3)
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("request_professor_tree", { p_name: name, p_department: department });

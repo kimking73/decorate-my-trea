@@ -1,7 +1,7 @@
 -- =========================================================
 -- 0018 — 교수님 트리 비공개 요청 (S23, spec.md 3장 · 4.6 · 5.3 · 6장, 2026-12-08)
 --
--- 학생이 /professors 에서 교수님 이름(·학과)을 적어 트리를 열어 달라고 요청한다.
+-- 학생이 /professors 에서 교수님 이름과 학과(필수)를 적어 트리를 열어 달라고 요청한다.
 -- 로그인한 학생만, app_config.request_until(기본 12/16 23:59 KST) 전까지.
 -- 요청한 이름·요청 수는 관리자만 본다 — 허락 전 교수님 이름을 공개하지 않는다 (12/3 결정 유지).
 -- 테이블은 RLS 를 켜고 정책·권한 없이 두고, 아래 security definer 함수로만 접근한다.
@@ -15,9 +15,10 @@ create table if not exists public.professor_requests (
   user_id uuid not null references auth.users (id) on delete cascade,
   name text not null check (char_length(name) between 2 and 20),
   name_key text not null check (char_length(name_key) between 2 and 20),
-  department text,
+  department text not null,
   created_at timestamptz not null default now(),
-  unique (user_id, name_key)
+  -- 같은 학생이 같은 이름을 학과별로 한 번씩 (학과가 다른 동명이인을 따로 요청할 수 있게)
+  unique (user_id, name_key, department)
 );
 create index if not exists professor_requests_name_key_idx on public.professor_requests (name_key);
 
@@ -68,20 +69,19 @@ begin
     return jsonb_build_object('ok', false, 'error', 'invalid_name');
   end if;
   -- lib/constants.ts DEPARTMENTS 의 고를 수 있는 학과 (retired 제외)
-  if v_dept is not null and v_dept not in (
+  if v_dept is null or v_dept not in (
     'mueunjae', 'math', 'phys', 'chem', 'life', 'mse', 'me', 'ime', 'ee', 'cse',
     'cheme', 'cite', 'semi', 'ai', 'hss', 'gift', 'gsit'
   ) then
     return jsonb_build_object('ok', false, 'error', 'invalid_department');
   end if;
-  if not exists (select 1 from public.professor_requests where user_id = v_uid and name_key = v_key)
+  if not exists (select 1 from public.professor_requests where user_id = v_uid and name_key = v_key and department = v_dept)
      and (select count(*) from public.professor_requests where user_id = v_uid) >= 10 then
     return jsonb_build_object('ok', false, 'error', 'too_many');
   end if;
   insert into public.professor_requests (user_id, name, name_key, department)
   values (v_uid, v_name, v_key, v_dept)
-  on conflict (user_id, name_key) do update
-    set name = excluded.name, department = coalesce(excluded.department, professor_requests.department);
+  on conflict (user_id, name_key, department) do update set name = excluded.name;
   return jsonb_build_object('ok', true);
 end;
 $$;
@@ -92,6 +92,8 @@ grant execute on function public.request_professor_tree(text, text) to authentic
 comment on function public.request_professor_tree(text, text) is '학생: 교수님 트리 비공개 요청 — spec.md 4.6 (S23)';
 
 -- ---------- 관리자: 요청 목록 (이름별로 묶어, 요청 수 많은 순 · 표시한 것은 아래로) ----------
+-- 학과는 묶지 않는다 (겸직 교수님을 학생마다 다른 학과로 골라도 숫자가 흩어지지 않게).
+-- 학과가 둘 이상 섞이면 화면이 "동명이인 확인"을 띄운다.
 create or replace function public.admin_list_professor_requests()
 returns table (name_key text, name text, departments text, request_count bigint, status text, last_requested_at timestamptz)
 language plpgsql stable security definer set search_path = public as $$
