@@ -1265,3 +1265,112 @@ do $$ begin
 end $$;
 reset role;
 \echo '=== 0015 · 0016 테스트 통과'
+
+-- =========================================================
+-- 0018: 교수님 트리 비공개 요청 (S23, spec.md 4.6)
+--   로그인한 학생만 요청, 마감 뒤 거부, 이름·수는 관리자만 본다.
+-- =========================================================
+\echo '--- 0018 적용 (두 번: 재실행 안전)'
+reset role;
+\i supabase/migrations/0018_professor_requests.sql
+\i supabase/migrations/0018_professor_requests.sql
+update public.app_config set request_until = now() + interval '1 day';
+
+\echo '--- 0018: anon 은 요청할 수 없고, 열려 있는지만 안다'
+set request.jwt.sub = ''; set role anon;
+do $$ begin
+  if not public.professor_requests_open() then raise exception 'should be open'; end if;
+  perform public.request_professor_tree('김교수', null);
+  raise exception 'SHOULD NOT CALL';
+exception when insufficient_privilege then raise notice 'ok: anon cannot request'; end $$;
+do $$ begin perform 1 from public.professor_requests; raise exception 'LEAK';
+exception when insufficient_privilege then raise notice 'ok: anon cannot read requests'; end $$;
+
+\echo '--- 0018: 학생 요청 — 이름 정리·같은 이름 한 번·잘못된 입력 거부'
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000b';
+do $$
+declare r jsonb;
+begin
+  if not (public.request_professor_tree('  홍 길동 교수님 ', 'phys') ->> 'ok')::boolean then raise exception 'request failed'; end if;
+  if not (public.request_professor_tree('홍길동', null) ->> 'ok')::boolean then raise exception 'repeat request failed'; end if;
+  if public.request_professor_tree('a', null) ->> 'error' <> 'invalid_name' then raise exception 'short name accepted'; end if;
+  if public.request_professor_tree('<script>', null) ->> 'error' <> 'invalid_name' then raise exception 'symbols accepted'; end if;
+  if public.request_professor_tree('교수님', null) ->> 'error' <> 'invalid_name' then raise exception 'title-only accepted'; end if;
+  if public.request_professor_tree('이몽룡', 'grad') ->> 'error' <> 'invalid_department' then raise exception 'retired dept accepted'; end if;
+  if public.request_professor_tree('이몽룡', 'nope') ->> 'error' <> 'invalid_department' then raise exception 'bad dept accepted'; end if;
+  raise notice 'ok: student requests normalized and validated';
+end $$;
+do $$ begin perform 1 from public.professor_requests; raise exception 'LEAK';
+exception when insufficient_privilege then raise notice 'ok: student cannot read requests table'; end $$;
+do $$ begin perform 1 from public.admin_list_professor_requests(); raise exception 'LEAK';
+exception when raise_exception then
+  if sqlerrm <> 'not allowed' then raise; end if;
+  raise notice 'ok: student cannot list requests';
+end $$;
+do $$ begin perform public.admin_set_request_status('홍길동', 'asked'); raise exception 'SHOULD NOT SET';
+exception when raise_exception then
+  if sqlerrm <> 'not allowed' then raise; end if;
+  raise notice 'ok: student cannot set status';
+end $$;
+do $$ begin perform public.admin_delete_professor_request('홍길동'); raise exception 'SHOULD NOT DELETE';
+exception when raise_exception then
+  if sqlerrm <> 'not allowed' then raise; end if;
+  raise notice 'ok: student cannot delete';
+end $$;
+
+\echo '--- 0018: 한 학생은 10명까지'
+do $$
+declare i int;
+begin
+  for i in 1..9 loop
+    if not (public.request_professor_tree('교수' || chr(44032 + i) || '가', null) ->> 'ok')::boolean then raise exception 'request % failed', i; end if;
+  end loop;
+  if public.request_professor_tree('열한번째', null) ->> 'error' <> 'too_many' then raise exception 'expected too_many'; end if;
+  if not (public.request_professor_tree('홍길동', 'phys') ->> 'ok')::boolean then raise exception 'existing name should still be ok'; end if;
+  raise notice 'ok: 10 per student';
+end $$;
+
+\echo '--- 0018: 다른 학생도 같은 교수님 요청 → 관리자 목록에서 묶여 2명'
+set request.jwt.sub = '00000000-0000-0000-0000-00000000000c';
+do $$ begin
+  if not (public.request_professor_tree('홍길동교수', 'phys') ->> 'ok')::boolean then raise exception 'request failed'; end if;
+  if not (public.request_professor_tree('이몽룡', null) ->> 'ok')::boolean then raise exception 'request failed'; end if;
+end $$;
+set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+select name, departments, request_count, status from public.admin_list_professor_requests() limit 3;
+do $$ begin
+  if (select request_count from public.admin_list_professor_requests() where name_key = '홍길동') <> 2 then raise exception 'expected 2 requests for 홍길동'; end if;
+  if (select name_key from public.admin_list_professor_requests() limit 1) <> '홍길동' then raise exception 'most requested should be first'; end if;
+  raise notice 'ok: admin sees grouped counts';
+end $$;
+
+\echo '--- 0018: 관리자 표시 — 거절은 목록 아래로, 빈 값은 지움'
+do $$ begin
+  perform public.admin_set_request_status('홍길동', 'declined');
+  if (select status from public.admin_list_professor_requests() where name_key = '홍길동') <> 'declined' then raise exception 'status not set'; end if;
+  if (select name_key from (select name_key, row_number() over () rn from public.admin_list_professor_requests()) x order by rn desc limit 1) <> '홍길동' then
+    raise exception 'declined should sort last';
+  end if;
+  perform public.admin_set_request_status('홍길동', '');
+  if (select status from public.admin_list_professor_requests() where name_key = '홍길동') is not null then raise exception 'status not cleared'; end if;
+  begin
+    perform public.admin_set_request_status('홍길동', 'weird');
+    raise exception 'SHOULD REJECT';
+  exception when raise_exception then
+    if sqlerrm <> 'invalid status' then raise; end if;
+  end;
+  perform public.admin_delete_professor_request('이몽룡');
+  if exists (select 1 from public.admin_list_professor_requests() where name_key = '이몽룡') then raise exception 'not deleted'; end if;
+  raise notice 'ok: admin marks and deletes';
+end $$;
+
+\echo '--- 0018: 마감 뒤에는 거부'
+reset role; update public.app_config set request_until = now() - interval '1 minute';
+set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000c';
+do $$ begin
+  if public.professor_requests_open() then raise exception 'should be closed'; end if;
+  if public.request_professor_tree('성춘향', null) ->> 'error' <> 'closed' then raise exception 'expected closed'; end if;
+  raise notice 'ok: closed after deadline';
+end $$;
+reset role; update public.app_config set request_until = '2026-12-17 00:00:00+09';
+\echo '=== 0018 테스트 통과'
