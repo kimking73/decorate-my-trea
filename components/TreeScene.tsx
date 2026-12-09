@@ -57,6 +57,14 @@ const STUDY: { prop: string; line: string }[] = [
 ];
 const STUDY_SECRET = "…교수님, 시험 범위 어디까지예요?";
 
+// 꼭대기 별 연타: 이어서 누른 횟수 → 학점. 2번째부터 F 가 뜨고 점점 올라 7번째에 A+ 로 팡 터진다
+const STAR_GRADES: Record<number, "F" | "C" | "B" | "A+"> = { 2: "F", 3: "F", 4: "C", 5: "C", 6: "B", 7: "A+" };
+const STAR_COMBO_TAPS = 7;
+/** 이 시간 안에 다시 눌러야 연타로 센다 (ms) */
+const STAR_TAP_GAP = 1200;
+/** A+ 를 받으면 별이 커지며 환하게 빛나는 시간 (ms). globals.css 의 star-aplus 와 같게 */
+const STAR_APLUS_MS = 2200;
+
 // 교수님 포닉스 대사 (교수님 트리·홈 칠판 카드에서 누르면 하나씩)
 export const PROF_LINES = [
   "교수님도 수업하기 싫습니다…",
@@ -142,10 +150,19 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
   const [bubble, setBubble] = useState<{ text: string; key: number } | null>(null);
   const [studyTaps, setStudyTaps] = useState(0);
   const bubbleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // 꼭대기 별 연타 (학점 배지 · A+ 폭죽). key 를 바꿔 같은 학점도 다시 튀어나오게 한다
+  const [grade, setGrade] = useState<{ text: string; key: number } | null>(null);
+  const [aplusPop, setAplusPop] = useState(0);
+  const starTaps = useRef(0);
+  const lastStarTap = useRef(0);
+  const gradeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const popTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // 화면을 떠나면 남은 타이머를 정리한다 (언마운트 뒤 setState 방지)
   useEffect(() => () => {
     chaseTimers.current.forEach(clearTimeout);
     clearTimeout(bubbleTimer.current);
+    clearTimeout(gradeTimer.current);
+    clearTimeout(popTimer.current);
   }, []);
 
   const art = treeArt(theme, treeColor);
@@ -163,6 +180,8 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
   // 썰매가 지나가는 동안 다시 누르면 반짝만 한다 (썰매·체이스를 겹치거나 다시 시작하지 않음)
   function onStar() {
     setStarBurst((n) => n + 1);
+    // 불 붙은 트리: 학점 연타만 (썰매·전구 체이스 없음). 일반 트리: 썰매만 (학점 없음)
+    if (fire) return starCombo();
     if (sleigh) return;
     setChase(true);
     setSleigh(true);
@@ -172,6 +191,28 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
       setTimeout(() => setChase(false), 4500),
       setTimeout(() => { setSleigh(false); setAnnounce(""); }, 4600), // 비워 둬야 다음에 같은 문구를 다시 읽는다
     ];
+  }
+
+  // 별 연타 (불 붙은 트리 전용): 이어서 누를수록 학점이 F → C → B 로 오르고, 7번째에 A+ 로 팡
+  function starCombo() {
+    const now = Date.now();
+    const n = now - lastStarTap.current < STAR_TAP_GAP ? starTaps.current + 1 : 1;
+    lastStarTap.current = now;
+    starTaps.current = n >= STAR_COMBO_TAPS ? 0 : n;
+    const g = STAR_GRADES[n];
+    if (!g) return;
+    clearTimeout(gradeTimer.current);
+    setGrade((p) => ({ text: g, key: (p?.key ?? 0) + 1 }));
+    if (n >= STAR_COMBO_TAPS) {
+      setAplusPop((k) => k + 1);
+      setAnnounce("별을 일곱 번 눌러 A+를 받았어요!");
+      clearTimeout(popTimer.current);
+      popTimer.current = setTimeout(() => setAplusPop(0), STAR_APLUS_MS);
+      gradeTimer.current = setTimeout(() => setGrade(null), 1800);
+    } else {
+      // 연타가 끊기면 배지를 치운다
+      gradeTimer.current = setTimeout(() => setGrade(null), STAR_TAP_GAP + 200);
+    }
   }
 
   // 포닉스: 탭하면 트리 화면 배경이 빨간 그라데이션으로 (트리는 그대로, 알림 없음 — 상태는 aria-pressed 로).
@@ -250,9 +291,21 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
       {/* 꼭대기 별 (맨 위 레이어, star.webp). 빛나는 별은 밝은 복사본(star-glow.webp)을 겹쳐 opacity 만 움직인다 (filter 를 애니메이션하면 매 프레임 다시 그린다).
           누르면 반짝이는 기준점은 별 가운데 */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div key={starBurst} className={`absolute inset-0 ${starBurst ? "star-burst" : ""}`} style={{ transformOrigin: `${(STAR_X / 300) * 100}% ${(STAR_Y / 370) * 100}%` }}>
-          <Layer src="star.webp" />
-          {starGlow && <Layer src="star-glow.webp" className="star-glow-layer" />}
+        {/* A+ 를 받으면 별 뒤로 부드러운 빛이 퍼진다 */}
+        {!still && aplusPop > 0 && (
+          <span key={`halo${aplusPop}`} className="star-aplus-halo" style={{ left: `${(STAR_X / 300) * 100}%`, top: `${(STAR_Y / 370) * 100}%` }} />
+        )}
+        {/* A+ 를 받으면 별이 커지며 밝아졌다가 돌아온다 (바깥 층: 크기, 밝은 복사본: opacity) */}
+        <div
+          key={`aplus${aplusPop}`}
+          className={`absolute inset-0 ${!still && aplusPop > 0 ? "star-aplus" : ""}`}
+          style={{ transformOrigin: `${(STAR_X / 300) * 100}% ${(STAR_Y / 370) * 100}%` }}
+        >
+          <div key={starBurst} className={`absolute inset-0 ${starBurst ? "star-burst" : ""}`} style={{ transformOrigin: `${(STAR_X / 300) * 100}% ${(STAR_Y / 370) * 100}%` }}>
+            <Layer src="star.webp" />
+            {starGlow && <Layer src="star-glow.webp" className="star-glow-layer" />}
+            {!still && aplusPop > 0 && <Layer src="star-glow.webp" className="star-aplus-glow" />}
+          </div>
         </div>
       </div>
       {/* 다시 반짝이게 하려고 바꾸는 key 는 버튼 밖(그림 쪽)에 둔다 — 버튼 자체가 다시 만들어지면 키보드 포커스가 사라진다 (C9) */}
@@ -260,10 +313,22 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
         type="button"
         onClick={onStar}
         data-scene-easter=""
-        aria-label="트리 꼭대기 별 (누르면 산타가 와요)"
+        aria-label={fire ? "트리 꼭대기 별 (여러 번 누르면 학점이 올라요)" : "트리 꼭대기 별 (누르면 산타가 와요)"}
         className="absolute min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 rounded-full"
         style={{ left: `${(STAR_X / 300) * 100}%`, top: `${(STAR_Y / 370) * 100}%`, width: "16%", aspectRatio: "1" }}
       />
+
+      {/* 별 연타 학점 글자 (별 오른쪽). 7번째 A+ 에는 별이 커지며 빛난다 (위 별 레이어) */}
+      {!still && grade && (
+        <span
+          aria-hidden
+          key={grade.key}
+          className={`star-grade star-grade-${grade.text === "A+" ? "aplus" : grade.text.toLowerCase()} pointer-events-none absolute z-20`}
+          style={{ left: `${((STAR_X + (grade.text === "A+" ? 40 : 30)) / 300) * 100}%`, top: `${((STAR_Y - 6) / 370) * 100}%` }}
+        >
+          {grade.text}
+        </span>
+      )}
 
       {/* 장식(편지). 페이지가 바뀌면 key가 바뀌어 장식 묶음만 다시 들어온다 (.page-anim 안에서만 애니메이션).
           보이는 장식은 34px(작은 미리보기에서는 트리 폭에 맞춰 줄어듦, .orn-icon), 버튼은 44×44px. 닉네임은 트리 위에 보이지 않고 편지를 열어야 보인다 (D7, spec.md 4.2 접근성). */}

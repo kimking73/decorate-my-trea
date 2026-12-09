@@ -324,3 +324,47 @@ html:has([aria-modal="true"]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .flame-inner, .win-flicker { animation: none; }
 }
+
+/* 꼭대기 별 연타: 학점 글자만 (배경 없음). F 회색 → C 주황 → B 노랑 → A+ 금색으로 빛남 */
+.star-grade {
+  transform: translate(-50%, -50%);
+  font-family: var(--font-display, inherit); font-weight: 800; font-size: clamp(16px, 5vw, 22px); line-height: 1; white-space: nowrap;
+  color: #c9ccd3; text-shadow: 0 1px 3px rgba(0, 0, 0, .45);
+  animation: grade-pop .35s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+.star-grade-c { color: #ffa24a; font-size: clamp(18px, 5.6vw, 25px); }
+.star-grade-b { color: #ffd45a; font-size: clamp(20px, 6.2vw, 28px); }
+.star-grade-aplus {
+  color: #ffe27a; font-size: clamp(24px, 7.5vw, 34px);
+  text-shadow: 0 0 10px rgba(255, 200, 60, .85), 0 1px 3px rgba(0, 0, 0, .45);
+}
+@keyframes grade-pop { from { transform: translate(-50%, -50%) scale(.3); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+
+/* A+ 를 받으면: 별이 커지며 환하게 빛났다가 원래대로 (transform·opacity 만, 2.2s — TreeScene STAR_APLUS_MS) */
+.star-aplus { animation: star-aplus 2.2s cubic-bezier(.34, 1.4, .64, 1) both; }
+@keyframes star-aplus {
+  0% { transform: scale(1); }
+  25% { transform: scale(1.45); }
+  70% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+.star-aplus-glow { animation: star-aplus-glow 2.2s ease-in-out both; }
+@keyframes star-aplus-glow { 0% { opacity: 0; } 20%, 65% { opacity: 1; } 100% { opacity: 0; } }
+/* 별 뒤로 퍼지는 부드러운 금빛 */
+.star-aplus-halo {
+  position: absolute; width: 42%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 248, 200, .9), rgba(255, 214, 90, .45) 38%, rgba(255, 190, 60, 0) 70%);
+  transform: translate(-50%, -50%) scale(.3); opacity: 0;
+  animation: star-aplus-halo 2.2s ease-out both;
+}
+@keyframes star-aplus-halo {
+  0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; }
+  25% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+  70% { transform: translate(-50%, -50%) scale(1.2); opacity: .8; }
+  100% { transform: translate(-50%, -50%) scale(1.3); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .star-grade, .star-aplus { animation: none; }
+  .star-aplus-glow { animation: none; opacity: 1; }
+  .star-aplus-halo { animation: none; opacity: .8; transform: translate(-50%, -50%); }
+}
