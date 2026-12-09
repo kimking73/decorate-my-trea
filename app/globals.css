@@ -181,12 +181,17 @@ a[data-pending] { transform: scale(.97); opacity: .75; animation: nav-pending .8
 /* 포닉스 */
 @keyframes ponix-hop-k { 0%,100% { transform: translateY(0); } 35% { transform: translateY(-18%) rotate(-8deg); } 70% { transform: translateY(0) rotate(4deg); } }
 .ponix-hop { animation: ponix-hop-k .5s ease-out; }
+/* 교수님 포닉스: 뛰는 대신 아래를 축으로 고개를 절레절레 */
+@keyframes prof-shake-k { 0%,100% { transform: rotate(0); } 15% { transform: rotate(-9deg); } 35% { transform: rotate(8deg); } 55% { transform: rotate(-6deg); } 75% { transform: rotate(3deg); } }
+.prof-shake { transform-origin: 50% 95%; animation: prof-shake-k .7s ease-in-out; }
+/* 포닉스 대사: 말풍선 없이 하얀 글자. 어느 배경에서도 읽히게 어두운 그림자 */
+.ponix-line { text-shadow: 0 1px 2px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.6); }
 
 /* 동작 줄이기 (spec.md 4.2): 계속 도는 연출은 멈추고, 크게 움직이는 연출은 숨기고, 탭 반응은 움직임 없이 남긴다.
    눈은 Snow.tsx, 폭죽·하트는 WriteForm.tsx 에서 끈다. */
 @keyframes star-glow-k { 0%,100% { filter: drop-shadow(0 0 6px #ffe680); } 40% { filter: drop-shadow(0 0 22px #fff3a0); } }
 @media (prefers-reduced-motion: reduce) {
-  .ornament-sway, .bulb-on, .bulb-chase, .ponix-hop, .pop-in, .float-heart { animation: none; }
+  .ornament-sway, .bulb-on, .bulb-chase, .ponix-hop, .prof-shake, .pop-in, .float-heart { animation: none; }
   .bulb-chase { opacity: 1; }
   .bulb-chase::after { animation: none; opacity: 0; }
   .star-glow-layer { animation: none; opacity: .5; }

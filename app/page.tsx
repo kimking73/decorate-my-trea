@@ -78,7 +78,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           <Link href="/professors" className="chalk-card relative block overflow-hidden px-5 pb-5 pt-4 text-left">
             <span className="text-xs opacity-80">교수님 트리</span>
             <span className="font-display mt-0.5 block text-[22px] leading-tight">교수님께 마음 전하기</span>
-            <span className="mt-1.5 block max-w-[70%] text-sm leading-6 opacity-90">허락해 주신 교수님 트리에 익명 감사 편지를 남겨요.</span>
+            <span className="mt-1.5 block max-w-[70%] break-keep text-sm leading-6 opacity-90">허락해 주신 교수님 트리에 익명 감사 편지를 남겨요.</span>
             <span className="font-display mt-3 inline-flex min-h-11 items-center rounded-full bg-cream px-4 text-[15px] text-ink shadow-[0_3px_0_#cfc6b8]">
               교수님 찾아보기 <span aria-hidden>&nbsp;→</span>
             </span>

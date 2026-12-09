@@ -65,15 +65,16 @@ const STAR_TAP_GAP = 1200;
 /** A+ 를 받으면 별이 커지며 환하게 빛나는 시간 (ms). globals.css 의 star-aplus 와 같게 */
 const STAR_APLUS_MS = 2200;
 
-// 교수님 포닉스 대사 (교수님 트리·홈 칠판 카드에서 누르면 하나씩)
+// 교수님 포닉스 대사 (교수님 트리·홈 칠판 카드에서 누르면 하나씩).
+// 좁은 칠판 자리에서도 말이 끊기는 곳에서만 줄이 바뀌도록 \n 으로 직접 나눈다 (화면에서는 whitespace-pre-line)
 export const PROF_LINES = [
-  "교수님도 수업하기 싫습니다…",
-  "채점은 교수님도 괴롭습니다",
-  "질문은 메일로… 답장은 종강 후에…",
-  "A+를 뿌려 줄까 말까 고민 중입니다",
-  "출석 부르기 전에 들어오세요",
-  "이번 시험, 쉽게 냈습니다 (진짜로)",
-  "과제 연장은… 생각해 보겠습니다",
+  "교수님도\n수업하기 싫습니다…",
+  "채점은\n교수님도 괴롭습니다",
+  "질문은 메일로…\n답장은 종강 후에…",
+  "A+를 뿌려 줄까\n말까 고민 중입니다",
+  "출석 부르기 전에\n들어오세요",
+  "이번 시험,\n쉽게 냈습니다\n(진짜로)",
+  "과제 연장은…\n생각해 보겠습니다",
 ];
 
 /** 지금 대사와 다른 교수님 대사 하나 */
@@ -369,7 +370,7 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
         aria-pressed={onPonixRed && !fire && !professor ? ponixRed : undefined}
         className="absolute bottom-[1%] left-[2%] min-h-11 w-[16%] min-w-11"
       >
-        <span key={ponixHop} className={`relative block ${ponixHop ? "ponix-hop" : ""}`}>
+        <span key={ponixHop} className={`relative block ${ponixHop ? (professor ? "prof-shake" : "ponix-hop") : ""}`}>
           {professor ? (
             // eslint-disable-next-line @next/next/no-img-element -- 작은 정적 SVG
             <img src="/ponix-prof.svg" alt="" width={512} height={512} draggable={false} className="block h-auto w-full" />
@@ -381,9 +382,9 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
         </span>
       </button>}
 
-      {/* 포닉스 말풍선 (공부하는 포닉스·교수님 대사) */}
+      {/* 포닉스 대사 (공부하는 포닉스·교수님). 말풍선 없이 하얀 글자만 */}
       {!still && bubble && (
-        <div aria-hidden key={bubble.key} className="ponix-bubble pop-in pointer-events-none absolute bottom-[19%] left-[3%] z-20 max-w-[66%] rounded-2xl bg-white px-3 py-2 text-left text-[13px] font-bold leading-snug text-slate-900 shadow-lg">
+        <div aria-hidden key={bubble.key} className="ponix-line pop-in pointer-events-none absolute bottom-[4%] left-[25%] z-20 max-w-[73%] whitespace-pre-line text-left text-[13px] font-bold leading-snug text-white">
           {bubble.text}
         </div>
       )}

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { nextProfLine } from "@/components/TreeScene";
 
-/** 홈 칠판 카드의 교수님 포닉스 (로컬 시안). 누르면 교수님 대사가 말풍선으로 (카드 링크와 따로 눌린다) */
+/** 홈 칠판 카드의 교수님 포닉스 (로컬 시안). 누르면 고개를 절레절레 흔들며 교수님 대사가 하얀 글자로 (카드 링크와 따로 눌린다) */
 export default function ProfPonixButton() {
   const [bubble, setBubble] = useState<{ text: string; key: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -23,12 +23,13 @@ export default function ProfPonixButton() {
         className="absolute -bottom-1 right-2 h-[92px] min-w-11"
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- 작은 장식 SVG */}
-        <img src="/ponix-prof.svg" alt="" className="h-full w-auto" />
+        <img key={bubble?.key ?? 0} src="/ponix-prof.svg" alt="" className={`h-full w-auto ${bubble ? "prof-shake" : ""}`} />
       </button>
+      {/* 대사는 칠판 위, 교수님 포닉스 머리 위에 (대사에 넣은 줄바꿈대로만 나뉘어 오른쪽 좁은 자리에 들어간다) */}
       {bubble && (
-        <div key={bubble.key} className="pop-in pointer-events-none absolute bottom-[86px] right-3 z-20 max-w-[62%] rounded-2xl bg-white px-3 py-2 text-left text-[13px] font-bold leading-snug text-slate-900 shadow-lg">
+        <span key={bubble.key} aria-hidden className="ponix-line pop-in pointer-events-none absolute bottom-[96px] right-3 z-20 whitespace-pre text-right text-[12px] font-bold leading-snug text-white">
           {bubble.text}
-        </div>
+        </span>
       )}
       <p className="sr-only" role="status">{bubble?.text ?? ""}</p>
     </>
