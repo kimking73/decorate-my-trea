@@ -27,7 +27,7 @@ export default function ProfPonixButton() {
       </button>
       {/* 대사는 칠판 위, 교수님 포닉스 머리 위에 (대사에 넣은 줄바꿈대로만 나뉘어 오른쪽 좁은 자리에 들어간다) */}
       {bubble && (
-        <span key={bubble.key} aria-hidden className="ponix-line pop-in pointer-events-none absolute bottom-[96px] right-3 z-20 whitespace-pre text-right text-[12px] font-bold leading-snug text-white">
+        <span key={bubble.key} aria-hidden className="ponix-line pop-in pointer-events-none absolute bottom-[100px] right-3 z-20 whitespace-pre text-right text-[11.5px] font-bold leading-[1.45] text-white">
           {bubble.text}
         </span>
       )}

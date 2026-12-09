@@ -235,7 +235,7 @@ export default function TreeView(p: Props) {
               </p>
             </>
           )}
-          {p.tree.description && <p className="mt-1 text-center text-xs opacity-80">{p.tree.description}</p>}
+          {p.tree.description && <p className="mt-1 break-keep text-balance text-center text-xs opacity-80">{p.tree.description}</p>}
           {fire && <p className="mt-1.5 rounded-full bg-black/30 px-3 py-1 text-center text-xs text-amber-200">🔥 시험기간 열기로 불이 붙었어요! 편지로 식혀 주세요</p>}
           {fire && <CheongamCaption />}
 

@@ -52,7 +52,7 @@ export function CheongamCaption() {
   const ratio = litRatio(hour);
   const lit = WINDOWS.filter((_, i) => rank(i) < ratio).length;
   return (
-    <p className="mt-1 text-center text-[11px] text-amber-200/90">
+    <p className="mb-2 mt-1.5 rounded-full bg-black/30 px-3 py-1 text-center text-xs text-amber-200/90">
       {hour >= 2 && hour < 6 ? "🌙 청암은 오늘도 잠들지 않습니다" : `🏛️ 청암학술정보관 · 불 켜진 창 ${lit}/${WINDOWS.length}`}
     </p>
   );
@@ -64,7 +64,7 @@ export default function Cheongam({ className = "-z-10" }: { className?: string }
 
   return (
     <div aria-hidden className={`pointer-events-none fixed inset-x-0 bottom-0 flex justify-center ${className}`}>
-      <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax meet" className="block h-auto max-h-[24vh] w-full max-w-[560px] opacity-55">
+      <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax meet" className="block h-auto max-h-[24vh] w-full max-w-[560px] opacity-40">
         <defs>
           <linearGradient id="cheongam-wall" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#2a1a22" />

@@ -384,7 +384,7 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
 
       {/* 포닉스 대사 (공부하는 포닉스·교수님). 말풍선 없이 하얀 글자만 */}
       {!still && bubble && (
-        <div aria-hidden key={bubble.key} className="ponix-line pop-in pointer-events-none absolute bottom-[4%] left-[25%] z-20 max-w-[73%] whitespace-pre-line text-left text-[13px] font-bold leading-snug text-white">
+        <div aria-hidden key={bubble.key} className="ponix-line pop-in pointer-events-none absolute bottom-[4%] left-[25%] z-20 max-w-[73%] whitespace-pre-line text-left text-[13px] font-bold leading-[1.45] text-white">
           {bubble.text}
         </div>
       )}

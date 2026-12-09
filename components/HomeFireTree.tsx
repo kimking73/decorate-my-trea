@@ -46,7 +46,7 @@ export default function HomeFireTree({ ornaments, season }: { ornaments: SceneOr
         type="button"
         onClick={() => setFire((f) => !f)}
         aria-pressed={fire}
-        className="mt-1 min-h-11 rounded-full bg-black/25 px-4 text-xs text-amber-200"
+        className="mt-3 min-h-11 rounded-full bg-black/25 px-4 text-xs text-amber-200"
       >
         {fire ? "🔥 불이 붙었어요! 편지로 식혀 주세요 · 끄기" : "🔥 트리를 눌러 보세요 (시험기간 모드)"}
       </button>
