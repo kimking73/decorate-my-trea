@@ -126,15 +126,19 @@ a[data-pending] { transform: scale(.97); opacity: .75; animation: nav-pending .8
 /* 트리 그림의 빛나는 별 (star-glow.webp, 빛은 구워 넣음) — opacity 만 움직인다 */
 .star-glow-layer { animation: twinkle 2s ease-in-out infinite; }
 
-/* 산타 썰매 (spec.md 4.3): 화면 왼쪽 밖(-100% = 그림 폭) → 오른쪽 밖(100vw). 띠(.sleigh-lane)가 overflow hidden 이라
-   가로 스크롤이 생기지 않는다. 띠 높이는 그림 + 위아래로 흔들리는 여유(padding) */
-.sleigh-lane { padding: 28px 0 14px; }
+/* 산타 썰매 (spec.md 4.3): 화면 왼쪽 밖 → 오른쪽 밖. 위치·폭은 별을 누른 순간 TreeScene 이 px 로 넣는다
+   (--sleigh-w 그림 폭, --sleigh-x0 출발 = -그림 폭, --sleigh-xm 가운데, --sleigh-x1 도착 = 화면 폭).
+   띠는 overflow: clip 으로 잘라 가로 스크롤이 생기지 않게 한다. hidden 과 달리 스크롤 상자를 만들지 않아,
+   fixed + overflow hidden 안의 합성 레이어가 그려지지 않는 WebKit 문제를 피한다 (clip 을 모르면 hidden).
+   will-change 는 두지 않는다: 화면 밖에서 미리 레이어를 만들지 않고, 애니메이션이 도는 동안만 합성된다.
+   띠 높이는 그림 + 위아래로 흔들리는 여유(padding) */
+.sleigh-lane { padding: 28px 0 14px; overflow: hidden; overflow: clip; }
 @keyframes sleigh {
-  from { transform: translate(-100%, 0) rotate(-6deg); }
-  50% { transform: translate(calc(50vw - 50%), -24px) rotate(0deg); }
-  to { transform: translate(100vw, 8px) rotate(5deg); }
+  from { transform: translate3d(var(--sleigh-x0, -100%), 0, 0) rotate(-6deg); }
+  50% { transform: translate3d(var(--sleigh-xm, 0px), -24px, 0) rotate(0deg); }
+  to { transform: translate3d(var(--sleigh-x1, 100vw), 8px, 0) rotate(5deg); }
 }
-.sleigh { animation: sleigh 4.5s linear forwards; will-change: transform; }
+.sleigh { width: var(--sleigh-w, min(72vw, 320px)); animation: sleigh 4.5s linear both; }
 
 /* 포닉스 빨간 배경 (spec.md 4.3): 사용자가 준 스토리 포스터에서 뽑은 색 + StoryCard 와 같은 눈 점.
    POSTECH Red 토큰(#AC145A)과 다른 빨강이라 토큰으로 두지 않는다. 켜고 끌 때는 opacity 만 바뀐다.

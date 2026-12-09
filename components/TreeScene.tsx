@@ -36,6 +36,21 @@ const BAND_H = 205;
 const STAR_X = 153;
 const STAR_Y = 42;
 
+// 산타 썰매 그림. 별을 누르는(손가락이 닿는) 순간부터 받아 디코드까지 끝내 두고, 그 뒤에 띠를 만든다 (spec.md 4.3).
+// 아이패드 사파리에서 썰매가 안 보이던 문제(2026-12-09) 대응: 디코드 전에 4.5초 애니메이션이 시작·끝나지 않게
+const SLEIGH_SRC = "/tree/sleigh.webp";
+const SLEIGH_WAIT_MS = 600; // 그림이 늦으면 이만큼만 기다리고 출발한다 (체이스는 바로 시작)
+let sleighReady: Promise<void> | null = null;
+function preloadSleigh(): Promise<void> {
+  if (!sleighReady) {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = SLEIGH_SRC;
+    sleighReady = img.decode().catch(() => { sleighReady = null; }); // 실패하면 다음 탭에 다시 받는다
+  }
+  return sleighReady;
+}
+
 /** 날짜 → 그림 단계 lv1~4 (spec.md 4.2 시점 표). 12/7 배포에 맞춰 첫 화면이 lv1이고 12/25에 lv4가 된다 */
 function stageOf(season: SceneSeason): 1 | 2 | 3 | 4 {
   if (season.revealed) return 4;
@@ -91,13 +106,20 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
   const [ponixHop, setPonixHop] = useState(0);
   const [starBurst, setStarBurst] = useState(0);
   const [chase, setChase] = useState(false);
-  const [sleigh, setSleigh] = useState(false);
+  // 썰매가 지나가는 동안의 띠 크기(px). 그림 폭·출발·도착 위치를 누르는 순간의 화면 폭으로 계산해 단위를 섞지 않는다
+  const [sleigh, setSleigh] = useState<CSSProperties | null>(null);
+  const sleighBusy = useRef(false);
   // 화면에는 띄우지 않고 스크린 리더(role="status")에만 읽히는 안내 (spec.md 4.2 접근성 "알림")
   const [announce, setAnnounce] = useState("");
   const chaseTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   // 화면을 떠나면 남은 타이머를 정리한다 (언마운트 뒤 setState 방지)
-  useEffect(() => () => {
-    chaseTimers.current.forEach(clearTimeout);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      chaseTimers.current.forEach(clearTimeout);
+    };
   }, []);
 
   const art = treeArt(theme, treeColor);
@@ -111,15 +133,31 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
   // 썰매가 지나가는 동안 다시 누르면 반짝만 한다 (썰매·체이스를 겹치거나 다시 시작하지 않음)
   function onStar() {
     setStarBurst((n) => n + 1);
-    if (sleigh) return;
+    if (sleighBusy.current) return; // 그림을 기다리는 동안도 "지나가는 중"으로 친다
+    sleighBusy.current = true;
     setChase(true);
-    setSleigh(true);
     setAnnounce("산타 썰매가 지나가며 전구를 모두 켰어요");
     chaseTimers.current.forEach(clearTimeout);
-    chaseTimers.current = [
-      setTimeout(() => setChase(false), 4500),
-      setTimeout(() => { setSleigh(false); setAnnounce(""); }, 4600), // 비워 둬야 다음에 같은 문구를 다시 읽는다
-    ];
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ready = reduced
+      ? Promise.resolve() // 동작 줄이기면 썰매를 그리지 않으니 그림도 받지 않는다
+      : Promise.race([preloadSleigh(), new Promise<void>((r) => setTimeout(r, SLEIGH_WAIT_MS))]);
+    ready.then(() => {
+      if (!alive.current) return;
+      const vw = document.documentElement.clientWidth;
+      const w = Math.round(Math.min(vw * 0.72, 320));
+      // 동작 줄이기면 띠를 만들지 않는다 (CSS 에서도 숨김, spec.md 4.2). 전구는 같은 시간 동안 켜져 있다
+      if (!reduced) setSleigh({
+        "--sleigh-w": `${w}px`,
+        "--sleigh-x0": `${-w}px`,
+        "--sleigh-xm": `${Math.round((vw - w) / 2)}px`,
+        "--sleigh-x1": `${vw}px`,
+      } as CSSProperties);
+      chaseTimers.current = [
+        setTimeout(() => setChase(false), 4500),
+        setTimeout(() => { setSleigh(null); setAnnounce(""); sleighBusy.current = false; }, 4600), // 비워 둬야 다음에 같은 문구를 다시 읽는다
+      ];
+    });
   }
 
   // 포닉스: 탭하면 트리 화면 배경이 빨간 그라데이션으로 (트리는 그대로, 알림 없음 — 상태는 aria-pressed 로).
@@ -180,6 +218,7 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
       <button
         type="button"
         onClick={onStar}
+        onPointerDown={() => { if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) preloadSleigh(); }}
         aria-label="트리 꼭대기 별 (누르면 산타가 와요)"
         className="absolute min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 rounded-full"
         style={{ left: `${(STAR_X / 300) * 100}%`, top: `${(STAR_Y / 370) * 100}%`, width: "16%", aspectRatio: "1" }}
@@ -225,11 +264,12 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
         <span key={ponixHop} className={`block ${ponixHop ? "ponix-hop" : ""}`}><Ponix tap={ponixRed} hopped={ponixHop > 0} /></span>
       </button>}
 
-      {/* 산타 썰매 (sleigh.webp, 960×320 투명). 화면 폭 띠(overflow hidden) 안에서만 움직여 가로 스크롤이 생기지 않는다. 동작 줄이기면 띠째 숨김 */}
+      {/* 산타 썰매 (sleigh.webp, 960×320 투명). 화면 폭 띠(overflow: clip) 안에서만 움직여 가로 스크롤이 생기지 않는다. 동작 줄이기면 띠째 숨김.
+          그림은 디코드가 끝난 뒤에 띠를 만든다(preloadSleigh). 위치는 px 변수로만 (globals.css .sleigh) */}
       {sleigh && (
-        <div aria-hidden className="sleigh-lane pointer-events-none fixed inset-x-0 top-[18%] z-50 overflow-hidden">
+        <div aria-hidden className="sleigh-lane pointer-events-none fixed inset-x-0 top-[18%] z-50" style={sleigh}>
           {/* eslint-disable-next-line @next/next/no-img-element -- 별을 눌렀을 때만 받는 정적 그림 */}
-          <img src="/tree/sleigh.webp" alt="" width={960} height={320} draggable={false} className="sleigh block h-auto w-[min(72vw,320px)]" />
+          <img src={SLEIGH_SRC} alt="" width={960} height={320} draggable={false} className="sleigh block h-auto" />
         </div>
       )}
       {/* 스크린 리더용: 항상 붙어 있는 알림 영역이어야 새 문구를 읽는다 */}
