@@ -319,6 +319,8 @@ html:has([aria-modal="true"]) { overflow: hidden; }
 .win-flicker { animation: win-flicker 5s ease-in-out infinite; }
 @keyframes win-flicker { 0%, 100% { opacity: 1; } 45% { opacity: 1; } 50% { opacity: .25; } 55% { opacity: 1; } }
 .tree-still .flame-inner { animation: none; }
+/* 불 붙은 트리의 장식: 밝기·채도를 낮춰 불꽃과 겹쳐도 번잡하지 않게 (움직이지 않는 필터) */
+.orn-dim .orn-icon { filter: brightness(.6) saturate(.75); }
 @media (prefers-reduced-motion: reduce) {
   .flame-inner, .win-flicker { animation: none; }
 }

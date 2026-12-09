@@ -267,7 +267,8 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
 
       {/* 장식(편지). 페이지가 바뀌면 key가 바뀌어 장식 묶음만 다시 들어온다 (.page-anim 안에서만 애니메이션).
           보이는 장식은 34px(작은 미리보기에서는 트리 폭에 맞춰 줄어듦, .orn-icon), 버튼은 44×44px. 닉네임은 트리 위에 보이지 않고 편지를 열어야 보인다 (D7, spec.md 4.2 접근성). */}
-      <div key={ornaments[0]?.id ?? "empty"} className="orn-page pointer-events-none absolute inset-0">
+      {/* 불 붙은 트리에서는 장식을 어둡게 해 불꽃이 먼저 보이게 한다 (.orn-dim, 버튼·누르기는 그대로) */}
+      <div key={ornaments[0]?.id ?? "empty"} className={`orn-page pointer-events-none absolute inset-0 ${fire ? "orn-dim" : ""}`}>
       {ornaments.slice(0, SLOTS_PER_PAGE).map((o, i) => {
         const [x, y] = SLOTS[i];
         const orn = findOrnament(o.ornament_type);
