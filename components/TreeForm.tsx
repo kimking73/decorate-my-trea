@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveMyTree } from "@/app/actions";
 import TreeScene, { themeBackground, type SceneOrnament, type SceneSeason } from "@/components/TreeScene";
-import { pairedTreeColor, THEMES, TREE_COLORS, USER_THEME_IDS, type ThemeId } from "@/lib/constants";
+import { isFireTheme, pairedTreeColor, THEMES, TREE_COLORS, USER_THEME_IDS, type ThemeId } from "@/lib/constants";
 
 const MAX_NAME = 20; // saveMyTree·DB check와 같은 길이
 
@@ -86,17 +86,24 @@ export default function TreeForm({ mode, initialName, initialColor, initialTheme
       <fieldset className="flex flex-col gap-2.5">
         <legend className="mb-2.5 text-base font-bold">배경과 트리 색</legend>
         <div className="grid grid-cols-2 gap-2">
-          {USER_THEME_IDS.map((id) => (
-            <button
-              key={id} type="button" onClick={() => setPicked(id)} aria-pressed={picked === id}
-              className={`flex min-h-24 flex-col gap-1.5 rounded-xl bg-white p-2 text-left ${picked === id ? "outline-3 outline-[#c8102e]" : ""}`}
-            >
-              <span className="flex h-13 items-center justify-center rounded-lg" style={{ background: THEMES[id].bg }}>
-                <span className="size-8 rounded-full border border-white/40" style={{ background: TREE_COLORS[pairedTreeColor(id)].tree[1] }} />
-              </span>
-              <span className="text-[14px] font-bold text-slate-900">{THEMES[id].name} 배경 · {TREE_COLORS[pairedTreeColor(id)].name} 트리</span>
-            </button>
-          ))}
+          {USER_THEME_IDS.map((id) => {
+            const fire = isFireTheme(id);
+            return (
+              <button
+                key={id} type="button" onClick={() => setPicked(id)} aria-pressed={picked === id}
+                className={`flex min-h-24 flex-col gap-1.5 rounded-xl bg-white p-2 text-left ${fire ? "col-span-2" : ""} ${picked === id ? "outline-3 outline-[#c8102e]" : ""}`}
+              >
+                <span className="flex h-13 items-center justify-center rounded-lg" style={{ background: THEMES[id].bg }}>
+                  {fire
+                    ? <span aria-hidden className="text-2xl">🔥🎄🔥</span>
+                    : <span className="size-8 rounded-full border border-white/40" style={{ background: TREE_COLORS[pairedTreeColor(id)].tree[1] }} />}
+                </span>
+                <span className="text-[14px] font-bold text-slate-900">
+                  {fire ? <>시험기간의 불 붙은 트리 <span className="font-normal text-slate-600">· 눈 대신 불씨, 꺼지지 않는 청암</span></> : <>{THEMES[id].name} 배경 · {TREE_COLORS[pairedTreeColor(id)].name} 트리</>}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </fieldset>
 

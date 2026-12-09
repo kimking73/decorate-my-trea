@@ -122,7 +122,7 @@ export function isValidOrnament(id: string): boolean {
 // artAs 가 C5 에서 그릴 그림(고를 수 있는 id)을 가리킨다.
 export type ThemeId =
   | "classic" | "forest" | "magenta" | "charcoal" | "chalkboard"
-  | "snow" | "pink" | "night" | "postech";
+  | "snow" | "pink" | "night" | "postech" | "exam";
 
 type Theme = { name: string; bg: string; text: string; retired?: true; artAs?: ThemeId };
 
@@ -141,6 +141,8 @@ export const THEMES: Record<ThemeId, Theme> = {
   pink: { name: "핑크", bg: "linear-gradient(#ffb7c9, #ffe3ea)", text: "#5b1d2c", retired: true, artAs: "magenta" },
   night: { name: "오로라", bg: "linear-gradient(#0a0f2c, #253a6b 60%, #3d7a7a)", text: "#fff", retired: true, artAs: "classic" },
   postech: { name: "포스텍 레드", bg: "linear-gradient(#5a0f1f, #a01d32)", text: "#fff", retired: true, artAs: "magenta" },
+  // 시험기간의 불 붙은 트리 (로컬 시안): 눈 대신 불씨, 꺼지지 않는 청암 배경. DB check(0011)에는 아직 없어 실서버 저장은 마이그레이션 뒤
+  exam: { name: "시험기간 불꽃", bg: "linear-gradient(#120a10, #3a1110 55%, #6e260c)", text: "#fff" },
 };
 
 /** 아는 테마 id 인지. 모르는 id(prototype 키 "constructor" 포함)는 false (isTreeColor 와 같은 이유로 hasOwnProperty) */
@@ -149,7 +151,12 @@ export function isThemeId(id: string | null | undefined): id is ThemeId {
 }
 
 // 일반 트리가 고를 수 있는 배경 테마 (칠판은 교수님 전용, retired 는 선택지에서 뺌 — spec.md 4.7)
-export const USER_THEME_IDS: ThemeId[] = ["classic", "forest", "magenta", "charcoal"];
+export const USER_THEME_IDS: ThemeId[] = ["classic", "forest", "magenta", "charcoal", "exam"];
+
+/** 불 붙은 트리 테마인지 (눈 대신 불씨·청암 배경·공부하는 포닉스) */
+export function isFireTheme(theme: string | null | undefined): boolean {
+  return theme === "exam";
+}
 
 // 트리 색 (trees.tree_color, spec.md 4.7). 고를 수 있는 것은 D3 다시 그린 그림의 트리 4색(docs/d3/re/tree-*.svg).
 // 색 3단(어두운 → 밝은)은 그림 층 픽셀의 밝기 20%·50%·80% 지점. id 는 추가만 한다 (DB 에 저장됨).
@@ -183,7 +190,7 @@ function selectableTheme(id: string | null | undefined): ThemeId {
 
 /** 디자인에서 확정한 배경 + 트리 색 4가지 짝 (spec.md 4.7). /me/style 은 이 짝만 고르고 저장한다 */
 const THEME_TREE_COLOR: Partial<Record<ThemeId, TreeColorId>> = {
-  classic: "green", forest: "beige", magenta: "cream", charcoal: "gray",
+  classic: "green", forest: "beige", magenta: "cream", charcoal: "gray", exam: "gray",
 };
 
 /** 테마의 짝 트리 색 (고를 수 없는 테마면 artAs 의 짝) */

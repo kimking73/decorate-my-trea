@@ -1,7 +1,8 @@
 import Link from "next/link";
 import Snow from "@/components/Snow";
 import SiteLogo from "@/components/SiteLogo";
-import TreeScene from "@/components/TreeScene";
+import HomeFireTree from "@/components/HomeFireTree";
+import ProfPonixButton from "@/components/ProfPonixButton";
 import { demoMode, getMyTree, errorInfo, getRevealAt, getStats, getUser } from "@/lib/data";
 import { getSeason, parseForcedDday } from "@/lib/season";
 
@@ -42,6 +43,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   return (
     <main className="relative min-h-dvh overflow-x-hidden" style={{ background: "linear-gradient(#0d1831, #18294a)" }}>
       <Snow density={Math.round(30 + 70 * season.progress)} />
+      {/* 시험기간 불 배경 층 (HomeFireTree 가 채운다): 눈 위, 헤더·본문(z-10) 아래 */}
+      <div id="home-fire-layer" className="relative z-[5]" />
       <header className="relative z-10 mx-auto flex h-14 max-w-md items-center justify-between px-4">
         <SiteLogo />
         <Link href={myTree ? `/t/${myTree.slug}` : user ? "/me" : "/login"} className="flex min-h-11 items-center px-2 text-sm">{user ? "내 트리" : "로그인"}</Link>
@@ -57,9 +60,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           {season.revealed ? "메리 크리스마스!" : `D-${season.daysLeft}`}
         </p>
 
-        <div className="mt-3 w-full max-w-[300px]">
-          <TreeScene theme="classic" ornaments={PREVIEW} season={season} lockedIcons={!season.revealed} />
-        </div>
+        <HomeFireTree ornaments={PREVIEW} season={season} />
 
         <section className="mt-4 flex w-full flex-col gap-3">
           {treeLoadFailed ? (
@@ -73,16 +74,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           )}
 
           {/* 교수님께 마음 전하기 칠판 카드 (D7, spec.md 3장): 카드 전체가 /professors 링크 */}
-          <Link href="/professors" className="chalk-card relative mt-1 block overflow-hidden px-5 pb-5 pt-4 text-left">
+          <div className="relative mt-1">
+          <Link href="/professors" className="chalk-card relative block overflow-hidden px-5 pb-5 pt-4 text-left">
             <span className="text-xs opacity-80">교수님 트리</span>
             <span className="font-display mt-0.5 block text-[22px] leading-tight">교수님께 마음 전하기</span>
             <span className="mt-1.5 block max-w-[70%] text-sm leading-6 opacity-90">허락해 주신 교수님 트리에 익명 감사 편지를 남겨요.</span>
             <span className="font-display mt-3 inline-flex min-h-11 items-center rounded-full bg-cream px-4 text-[15px] text-ink shadow-[0_3px_0_#cfc6b8]">
               교수님 찾아보기 <span aria-hidden>&nbsp;→</span>
             </span>
-            {/* eslint-disable-next-line @next/next/no-img-element -- 작은 장식 SVG */}
-            <img src="/ponix-prof.svg" alt="" aria-hidden className="pointer-events-none absolute -bottom-1 right-2 h-[92px] w-auto" />
           </Link>
+          {/* 교수님 포닉스: 누르면 대사 (카드 링크 밖에 둬서 링크 안에 버튼이 들어가지 않게) */}
+          <ProfPonixButton />
+          </div>
         </section>
 
         <section aria-label="지금까지" className="mt-6 grid w-full grid-cols-3 gap-2">

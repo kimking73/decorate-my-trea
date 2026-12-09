@@ -10,6 +10,8 @@ import StoryCard from "@/components/StoryCard";
 import LineIcon from "@/components/LineIcon";
 import Countdown from "@/components/Countdown";
 import Snow from "@/components/Snow";
+import Cheongam, { CheongamCaption } from "@/components/Cheongam";
+import { isFireTheme } from "@/lib/constants";
 import { TOTAL_BULBS } from "@/lib/season";
 import { useRevealRefresh } from "@/components/useRevealRefresh";
 import { withNim } from "@/lib/names";
@@ -90,6 +92,8 @@ export default function TreeView(p: Props) {
   const openIdRef = useRef<string | null>(null);
   useEffect(() => { openIdRef.current = openId; }, [openId]);
   const isSpecial = p.tree.kind !== "user";
+  // 시험기간 불 붙은 트리 (exam 테마): 눈 대신 불씨, 꺼지지 않는 청암 배경
+  const fire = isFireTheme(p.tree.theme);
   // 닫힌 트리(is_open = false — 철회, 또는 결정 전 허락 대기)에는 편지를 쓸 수 없다 (spec.md 4.6). 주인·관리자가 미리 보는 화면에서도
   // "편지 쓰기" 버튼을 숨긴다 — 버튼이 보여 쓴 편지는 submit_letter 가 거부해 사라진다.
   const canWrite = p.tree.is_open !== false;
@@ -189,8 +193,9 @@ export default function TreeView(p: Props) {
     <main className="relative min-h-dvh overflow-x-hidden" style={themeBackground(p.tree.theme)}>
       {/* 포닉스 빨간 배경: 테마 배경 위·눈 아래에 겹쳐 opacity 만 바꾼다 (배경색 애니메이션 금지, spec.md 4.2) */}
       {ponixRed !== null && <div aria-hidden className="ponix-red-bg pointer-events-none fixed inset-0" style={{ opacity: ponixRed ? 1 : 0 }} />}
-      <Snow density={Math.round(30 + 70 * p.season.progress)} />
+      <Snow density={Math.round(30 + 70 * p.season.progress)} mode={fire ? "ember" : "snow"} />
       <div className="relative z-10 mx-auto flex max-w-md flex-col items-center px-4 pb-10 pt-5">
+        {fire && <Cheongam />}
         <nav className="mb-2 flex w-full items-center justify-between text-sm">
           <SiteLogo className="text-base" />
           {/* D-day 배지 (D7): POSTECH Red */}
@@ -231,6 +236,8 @@ export default function TreeView(p: Props) {
             </>
           )}
           {p.tree.description && <p className="mt-1 text-center text-xs opacity-80">{p.tree.description}</p>}
+          {fire && <p className="mt-1.5 rounded-full bg-black/30 px-3 py-1 text-center text-xs text-amber-200">🔥 시험기간 열기로 불이 붙었어요! 편지로 식혀 주세요</p>}
+          {fire && <CheongamCaption />}
 
           <div
             ref={sceneRef}
@@ -249,6 +256,7 @@ export default function TreeView(p: Props) {
               season={p.season}
               lockedIcons={!revealed}
               onPonixRed={setPonixRed}
+              professor={p.tree.kind === "professor"}
             />
           </div>
         </div>

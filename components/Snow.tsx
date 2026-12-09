@@ -8,21 +8,25 @@ const FPS = 30;
 const BASE_MS = 1000 / 60;
 const MAX_STEP = 4;
 
-/** 눈 내리는 배경. density 는 D-day 가 가까울수록 커진다. */
-export default function Snow({ density = 60 }: { density?: number }) {
+/**
+ * 눈 내리는 배경. density 는 D-day 가 가까울수록 커진다.
+ * mode="ember" 면 눈 대신 불씨가 아래에서 위로 올라간다 (시험기간 불 붙은 트리).
+ */
+export default function Snow({ density = 60, mode = "snow" }: { density?: number; mode?: "snow" | "ember" }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current!;
     const ctx = canvas.getContext("2d")!;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const ember = mode === "ember";
     let w = 0, h = 0, raf = 0, last = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const flakes: { x: number; y: number; r: number; s: number; d: number }[] = [];
 
     const draw = () => {
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "rgba(255,255,255,.85)";
+      ctx.fillStyle = ember ? "rgba(255,150,60,.9)" : "rgba(255,255,255,.85)";
       // 눈송이를 한 경로에 모아 한 번만 칠한다.
       ctx.beginPath();
       for (const f of flakes) {
@@ -45,9 +49,16 @@ export default function Snow({ density = 60 }: { density?: number }) {
       last = now;
       for (const f of flakes) {
         f.d += 0.01 * k;
-        f.y += f.s * k;
         f.x += Math.sin(f.d) * 0.5 * k;
-        if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+        if (ember) {
+          // 불씨는 위로 올라가며 작아진다. 다 타면 바닥에서 다시
+          f.y -= f.s * 1.3 * k;
+          f.r -= 0.004 * k;
+          if (f.y < -5 || f.r < 0.4) { f.y = h + 5; f.x = Math.random() * w; f.r = 1 + Math.random() * 2.5; }
+        } else {
+          f.y += f.s * k;
+          if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+        }
       }
       draw();
       schedule();
@@ -78,7 +89,7 @@ export default function Snow({ density = 60 }: { density?: number }) {
       document.removeEventListener("visibilitychange", sync);
       reduce.removeEventListener?.("change", sync);
     };
-  }, [density]);
+  }, [density, mode]);
 
   return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-0" />;
 }

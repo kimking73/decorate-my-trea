@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { findOrnament, isThemeId, isTreeColor, pairedTreeColor, THEMES, TREE_COLORS, type ThemeId, type TreeColorId } from "@/lib/constants";
+import { findOrnament, isFireTheme, isThemeId, isTreeColor, pairedTreeColor, THEMES, TREE_COLORS, type ThemeId, type TreeColorId } from "@/lib/constants";
 import { TOTAL_BULBS } from "@/lib/season";
 import BULB_POS from "@/public/tree/bulbs.json";
 import OrnamentIcon from "./OrnamentIcon";
@@ -35,6 +35,41 @@ const BAND_H = 205;
 // 맨 위 별의 가운데 (star.webp, viewBox 단위). 별 버튼과 반짝임의 기준점
 const STAR_X = 153;
 const STAR_Y = 42;
+
+// 불 붙은 트리의 불꽃 자리 (viewBox 300×370, 크기 배율). 가지 끝을 따라 위에서 아래로
+const FLAMES: [number, number, number][] = [
+  [150, 74, 1.1], [124, 118, .9], [180, 116, 1], [104, 160, 1], [198, 158, .95],
+  [86, 204, 1.05], [216, 202, 1], [68, 250, 1.1], [234, 248, 1.05], [52, 294, 1.2], [250, 292, 1.15],
+  [118, 300, .85], [184, 302, .9], [150, 200, .8],
+];
+
+// 공부하는 포닉스 (시험기간 불 붙은 트리): 누를 때마다 다음 상태. 10번째에는 숨은 대사
+const STUDY: { prop: string; line: string }[] = [
+  { prop: "✏️", line: "필기 중이에요… 말 걸지 마세요" },
+  { prop: "💤", line: "5분만… 진짜 5분만 잘게요…" },
+  { prop: "☕", line: "오늘 세 번째 커피예요" },
+  { prop: "📖", line: "이거 시험 범위 맞죠…?" },
+  { prop: "🔥", line: "트리가 타는 건지 제 머리가 타는 건지" },
+];
+const STUDY_SECRET = "…교수님, 시험 범위 어디까지예요?";
+
+// 교수님 포닉스 대사 (교수님 트리·홈 칠판 카드에서 누르면 하나씩)
+export const PROF_LINES = [
+  "교수님도 수업하기 싫습니다…",
+  "채점은 교수님도 괴롭습니다",
+  "질문은 메일로… 답장은 종강 후에…",
+  "A+를 뿌려 줄까 말까 고민 중입니다",
+  "출석 부르기 전에 들어오세요",
+  "이번 시험, 쉽게 냈습니다 (진짜로)",
+  "과제 연장은… 생각해 보겠습니다",
+];
+
+/** 지금 대사와 다른 교수님 대사 하나 */
+export function nextProfLine(current: string | null | undefined): string {
+  const cur = current ? PROF_LINES.indexOf(current) : -1;
+  if (cur < 0) return PROF_LINES[Math.floor(Math.random() * PROF_LINES.length)];
+  return PROF_LINES[(cur + 1 + Math.floor(Math.random() * (PROF_LINES.length - 1))) % PROF_LINES.length];
+}
 
 /** 날짜 → 그림 단계 lv1~4 (spec.md 4.2 시점 표). 12/7 배포에 맞춰 첫 화면이 lv1이고 12/25에 lv4가 된다 */
 function stageOf(season: SceneSeason): 1 | 2 | 3 | 4 {
@@ -84,9 +119,13 @@ type Props = {
   still?: boolean;
   /** 포닉스 이스터에그: 빨간 배경을 켤지·끌지 (spec.md 4.3). 넘긴 화면(트리 화면)만 배경을 바꾸고, 없으면 포닉스는 뛰기만 한다 */
   onPonixRed?: (on: boolean) => void;
+  /** 불 붙은 트리로 그릴지. 없으면 테마로 정한다 (exam 테마면 불) */
+  fire?: boolean;
+  /** 교수님 트리: 포닉스가 교수님 포닉스가 되고 누르면 대사를 한다 */
+  professor?: boolean;
 };
 
-export default function TreeScene({ theme, ornaments, season, onOrnamentClick, lockedIcons, treeColor, still, onPonixRed }: Props) {
+export default function TreeScene({ theme, ornaments, season, onOrnamentClick, lockedIcons, treeColor, still, onPonixRed, fire: fireProp, professor }: Props) {
   const [ponixRed, setPonixRed] = useState(false);
   const [ponixHop, setPonixHop] = useState(0);
   const [starBurst, setStarBurst] = useState(0);
@@ -95,13 +134,22 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
   // 화면에는 띄우지 않고 스크린 리더(role="status")에만 읽히는 안내 (spec.md 4.2 접근성 "알림")
   const [announce, setAnnounce] = useState("");
   const chaseTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // 포닉스 말풍선 (공부하는 포닉스·교수님 대사). key 를 바꿔 같은 문구도 다시 튀어나오게 한다
+  const [bubble, setBubble] = useState<{ text: string; key: number } | null>(null);
+  const [studyTaps, setStudyTaps] = useState(0);
+  const bubbleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // 화면을 떠나면 남은 타이머를 정리한다 (언마운트 뒤 setState 방지)
   useEffect(() => () => {
     chaseTimers.current.forEach(clearTimeout);
+    clearTimeout(bubbleTimer.current);
   }, []);
 
   const art = treeArt(theme, treeColor);
+  const fire = fireProp ?? isFireTheme(art.theme);
   const stage = stageOf(season);
+  // 불 붙은 트리에는 눈이 쌓이지 않는다
+  const snowy = stage >= 2 && !fire;
+  const studyProp = studyTaps === 0 ? "📖" : STUDY[(studyTaps - 1) % STUDY.length].prop;
   const lit = new Set(LIGHT_ORDER.slice(0, season.bulbsOn));
   const allOn = chase || season.revealed;
   const starGlow = season.revealed || season.daysLeft <= 7 || chase;
@@ -124,8 +172,21 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
 
   // 포닉스: 탭하면 트리 화면 배경이 빨간 그라데이션으로 (트리는 그대로, 알림 없음 — 상태는 aria-pressed 로).
   // 배경은 onPonixRed 를 넘긴 화면이 칠한다
+  function say(text: string) {
+    clearTimeout(bubbleTimer.current);
+    setBubble((b) => ({ text, key: (b?.key ?? 0) + 1 }));
+    setAnnounce(text);
+    bubbleTimer.current = setTimeout(() => { setBubble(null); setAnnounce(""); }, 2600);
+  }
+
   function onPonix() {
     setPonixHop((n) => n + 1);
+    if (professor) return say(nextProfLine(bubble?.text));
+    if (fire) {
+      const n = studyTaps + 1;
+      setStudyTaps(n);
+      return say(n % 10 === 0 ? STUDY_SECRET : STUDY[(n - 1) % STUDY.length].line);
+    }
     if (!onPonixRed) return;
     const next = !ponixRed;
     setPonixRed(next);
@@ -135,11 +196,25 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
   return (
     <div inert={still} className={`relative mx-auto aspect-[300/370] w-full max-w-[380px] select-none ${still ? "tree-still" : ""}`}>
       {/* 트리 그림 레이어 (spec.md 4.2 "트리 그림 파일"의 겹치는 순서). 필터는 모두 구워 넣은 WebP 라 화면에서 그리지 않는다 (C2) */}
-      {stage >= 2 && <Layer src="snow-ground-back.webp" />}
-      <Layer src={`tree-${art.tree}.webp`} />
-      {stage >= 2 && <Layer src="snow-ground.webp" />}
-      {stage >= 2 && <Layer src={`snow-${stage - 1}.webp`} />}
+      {snowy && <Layer src="snow-ground-back.webp" />}
+      {/* 불 붙은 트리: 트리 뒤 붉은 빛 (움직이지 않는 그라데이션) */}
+      {fire && <div aria-hidden className="fire-glow pointer-events-none absolute inset-0" />}
+      {/* 불 붙은 트리는 그을린 색. 정지 그림에 한 번 거는 필터라 매 프레임 다시 그리지 않는다 */}
+      <Layer src={`tree-${art.tree}.webp`} style={fire ? { filter: "sepia(.55) saturate(1.7) hue-rotate(-18deg) brightness(.78)" } : undefined} />
+      {snowy && <Layer src="snow-ground.webp" />}
+      {snowy && <Layer src={`snow-${stage - 1}.webp`} />}
       <Layer src="garland.svg" />
+
+      {/* 불꽃: 가지 끝마다 흔들리는 불 (transform 만 움직인다, 동작 줄이기면 멈춤) */}
+      {fire && (
+        <div aria-hidden className="pointer-events-none absolute inset-0">
+          {FLAMES.map(([x, y, k], i) => (
+            <span key={i} className="flame" style={{ left: `${(x / 300) * 100}%`, top: `${(y / 370) * 100}%`, width: `${9 * k}%` }}>
+              <span className="flame-inner" style={{ animationDelay: `${(i % 5) * 0.17}s`, animationDuration: `${0.7 + (i % 3) * 0.15}s` }} />
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* 전구. SVG 필터(feGaussianBlur) 대신 HTML + box-shadow 라서 깜빡임(opacity)은 합성 단계에서만 처리된다 (C2 측정).
           12/24에 24개가 다 켜지고, 12/25 이후에도 같은 노란 전구 그대로 둔다 */}
@@ -180,6 +255,7 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
       <button
         type="button"
         onClick={onStar}
+        data-scene-easter=""
         aria-label="트리 꼭대기 별 (누르면 산타가 와요)"
         className="absolute min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 rounded-full"
         style={{ left: `${(STAR_X / 300) * 100}%`, top: `${(STAR_Y / 370) * 100}%`, width: "16%", aspectRatio: "1" }}
@@ -218,12 +294,29 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
       {!still && <button
         type="button"
         onClick={onPonix}
-        aria-label={!onPonixRed ? "포닉스" : ponixRed ? "포닉스 (누르면 원래 배경으로)" : "포닉스 (누르면 배경이 빨간색으로)"}
-        aria-pressed={onPonixRed ? ponixRed : undefined}
+        data-scene-easter=""
+        aria-label={professor ? "교수님 포닉스 (누르면 한마디)" : fire ? "공부하는 포닉스 (누르면 한마디)" : !onPonixRed ? "포닉스" : ponixRed ? "포닉스 (누르면 원래 배경으로)" : "포닉스 (누르면 배경이 빨간색으로)"}
+        aria-pressed={onPonixRed && !fire && !professor ? ponixRed : undefined}
         className="absolute bottom-[1%] left-[2%] min-h-11 w-[16%] min-w-11"
       >
-        <span key={ponixHop} className={`block ${ponixHop ? "ponix-hop" : ""}`}><Ponix tap={ponixRed} hopped={ponixHop > 0} /></span>
+        <span key={ponixHop} className={`relative block ${ponixHop ? "ponix-hop" : ""}`}>
+          {professor ? (
+            // eslint-disable-next-line @next/next/no-img-element -- 작은 정적 SVG
+            <img src="/ponix-prof.svg" alt="" width={512} height={512} draggable={false} className="block h-auto w-full" />
+          ) : (
+            <Ponix tap={ponixRed && !fire} hopped={ponixHop > 0 && !fire} />
+          )}
+          {/* 공부하는 포닉스: 손에 든 소품 (누를 때마다 바뀐다) */}
+          {fire && !professor && <span aria-hidden className="absolute -right-[14%] bottom-[16%] text-[clamp(14px,5vw,22px)] leading-none">{studyProp}</span>}
+        </span>
       </button>}
+
+      {/* 포닉스 말풍선 (공부하는 포닉스·교수님 대사) */}
+      {!still && bubble && (
+        <div aria-hidden key={bubble.key} className="ponix-bubble pop-in pointer-events-none absolute bottom-[19%] left-[3%] z-20 max-w-[66%] rounded-2xl bg-white px-3 py-2 text-left text-[13px] font-bold leading-snug text-slate-900 shadow-lg">
+          {bubble.text}
+        </div>
+      )}
 
       {/* 산타 썰매 (sleigh.webp, 960×320 투명). 화면 폭 띠(overflow hidden) 안에서만 움직여 가로 스크롤이 생기지 않는다. 동작 줄이기면 띠째 숨김 */}
       {sleigh && (
