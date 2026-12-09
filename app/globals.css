@@ -301,16 +301,19 @@ html:has([aria-modal="true"]) { overflow: hidden; }
   position: absolute; inset: 0; transform-origin: 50% 100%;
   animation: flame-flicker .8s ease-in-out infinite alternate;
 }
+/* 물방울 모양: 정사각형의 한 모서리만 뾰족하게 두고 45° 돌려 꼭지를 정확히 위로 (정사각형이어야 좌우 대칭).
+   돌린 뒤 세로로만 늘려 불꽃처럼 길쭉하게. 그라데이션 중심도 대각선 위(x + y = 100%)에 둔다 */
 .flame-inner::before {
-  content: ""; position: absolute; left: 14%; right: 14%; top: 22%; bottom: 0;
-  border-radius: 50% 0 50% 50%; transform: rotate(-45deg);
-  background: radial-gradient(circle at 42% 58%, #fff6c4 0 14%, #ffd04a 32%, #ff8a1e 58%, #e8380f 100%);
+  content: ""; position: absolute; left: 14%; width: 72%; aspect-ratio: 1; bottom: 10%;
+  border-radius: 50% 0 50% 50%; transform: scaleY(1.15) rotate(-45deg);
+  background: radial-gradient(circle at 40% 60%, #fff6c4 0 14%, #ffd04a 32%, #ff8a1e 58%, #e8380f 100%);
   box-shadow: 0 0 10px 2px rgba(255, 110, 20, .7);
 }
+/* 흔들림은 좌우 대칭인 크기 변화만 (기울이는 skew 없음) */
 @keyframes flame-flicker {
-  0% { transform: scale(1, 1) skewX(0); opacity: .95; }
-  50% { transform: scale(.88, 1.18) skewX(4deg); opacity: 1; }
-  100% { transform: scale(1.06, .9) skewX(-4deg); opacity: .85; }
+  0% { transform: scale(1, 1); opacity: .95; }
+  50% { transform: scale(.9, 1.14); opacity: 1; }
+  100% { transform: scale(1.05, .92); opacity: .85; }
 }
 /* 꺼지지 않는 청암: 몇몇 창문만 천천히 깜빡 (opacity) */
 .win-flicker { animation: win-flicker 5s ease-in-out infinite; }

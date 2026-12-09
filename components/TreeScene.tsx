@@ -36,12 +36,16 @@ const BAND_H = 205;
 const STAR_X = 153;
 const STAR_Y = 42;
 
-// 불 붙은 트리의 불꽃 자리 (viewBox 300×370, 크기 배율). 가지 끝을 따라 위에서 아래로
-const FLAMES: [number, number, number][] = [
-  [150, 74, 1.1], [124, 118, .9], [180, 116, 1], [104, 160, 1], [198, 158, .95],
-  [86, 204, 1.05], [216, 202, 1], [68, 250, 1.1], [234, 248, 1.05], [52, 294, 1.2], [250, 292, 1.15],
-  [118, 300, .85], [184, 302, .9], [150, 200, .8],
+// 불 붙은 트리의 불꽃 자리 (viewBox 300×370). 좌우 대칭·줄 맞춤이 보이지 않게 가지 끝·안쪽에 흩어 둔다.
+// 불꽃은 모두 똑바로 서 있고 크기는 FLAME_W 하나
+const FLAMES: [number, number][] = [
+  [141, 84], [171, 106], [116, 142], [207, 148],
+  [155, 134], [94, 181], [176, 192], [229, 211],
+  [126, 219], [69, 238], [199, 252], [108, 271],
+  [247, 283], [161, 287], [57, 301], [214, 309],
 ];
+/** 불꽃 하나의 폭 (트리 폭 대비 %) */
+const FLAME_W = 9.5;
 
 // 공부하는 포닉스 (시험기간 불 붙은 트리): 누를 때마다 다음 상태. 10번째에는 숨은 대사
 const STUDY: { prop: string; line: string }[] = [
@@ -208,9 +212,9 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, l
       {/* 불꽃: 가지 끝마다 흔들리는 불 (transform 만 움직인다, 동작 줄이기면 멈춤) */}
       {fire && (
         <div aria-hidden className="pointer-events-none absolute inset-0">
-          {FLAMES.map(([x, y, k], i) => (
-            <span key={i} className="flame" style={{ left: `${(x / 300) * 100}%`, top: `${(y / 370) * 100}%`, width: `${9 * k}%` }}>
-              <span className="flame-inner" style={{ animationDelay: `${(i % 5) * 0.17}s`, animationDuration: `${0.7 + (i % 3) * 0.15}s` }} />
+          {FLAMES.map(([x, y], i) => (
+            <span key={i} className="flame" style={{ left: `${(x / 300) * 100}%`, top: `${(y / 370) * 100}%`, width: `${FLAME_W}%` }}>
+              <span className="flame-inner" style={{ animationDelay: `${((i * 7) % 11) * 0.09}s`, animationDuration: `${0.62 + ((i * 5) % 7) * 0.07}s` }} />
             </span>
           ))}
         </div>
