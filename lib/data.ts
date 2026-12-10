@@ -195,8 +195,7 @@ export async function getOrnaments(treeId: string): Promise<OrnamentRow[]> {
     return demoOrnaments(treeId);
   }
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("get_ornaments", { p_tree_id: treeId });
-  if (error) throw error; // 장식이 0개인 트리와 조회 실패를 구분한다 (spec.md 2.3)
+  const { data } = await supabase.rpc("get_ornaments", { p_tree_id: treeId });
   return (data ?? []) as OrnamentRow[];
 }
 

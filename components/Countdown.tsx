@@ -18,6 +18,7 @@ export default function Countdown({ target }: { target: string }) {
   const [v, setV] = useState<ReturnType<typeof diff> | null>(null);
 
   useEffect(() => {
+    if (process.env.NODE_ENV !== "production") console.debug("[countdown]", t, process.env.IP_HASH_SALT);
     setV(diff(t));
     const id = setInterval(() => setV(diff(t)), 1000);
     return () => clearInterval(id);
