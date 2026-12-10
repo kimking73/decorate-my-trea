@@ -574,8 +574,8 @@
   - [x] 👤 Claude GitHub App 설치 (`https://github.com/apps/claude` → 이 저장소)
   - [x] 👤 저장소 Secrets에 `CLAUDE_CODE_OAUTH_TOKEN`(로컬 `claude setup-token`) 또는 `ANTHROPIC_API_KEY` 등록
   - [x] 시험용 PR(#79)에서 리뷰 코멘트 확인 — 🔴 규칙 위반을 인라인으로 지적
-  - [ ] 리뷰 지침을 코드 리뷰어 역할로 (문제·왜·제안 형식, 좋은 점·다음 단계 요약, 💭 사소함)
-  - [ ] 리뷰가 모든 PR에서 `spec.md`·`plan.md` 반영을 확인 (요약에 "문서 확인" 칸)
+  - [x] 리뷰 지침을 코드 리뷰어 역할로 (문제·왜·제안 형식, 좋은 점·다음 단계 요약, 💭 사소함)
+  - [x] 리뷰가 모든 PR에서 `spec.md`·`plan.md` 반영을 확인 (요약에 "문서 확인" 칸)
 
 - [x] **트리 제목 줄바꿈: 단어 중간에서 끊기지 않게 (2026-12-08, 브랜치 `task/title-keep-all`)** — 🖥 프론트엔드 찾음, `TreeView`·`WriteForm`은 📱 클라이언트 리뷰 필요. 실서버 교수님 트리 제목("OO 교수님께 드리는 트리")이 375·390px 폭에서 "트/리"로 갈림. 규칙은 `spec.md` 5.1 `/t/[slug]`. 번호를 붙여 타임라인으로 옮겨 주세요
   - [x] 트리 화면 `<h1>`·편지 쓰기 `<h1>`에 `break-keep` + 띄어쓰기 없는 긴 이름은 `overflow-wrap: anywhere`
