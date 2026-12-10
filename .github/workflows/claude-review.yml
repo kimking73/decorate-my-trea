@@ -1,0 +1,47 @@
+name: Claude PR Review
+
+# 자동 PR 리뷰 — 지침은 .github/claude-review.md, 규칙은 spec.md 1.1 "자동 PR 리뷰" 행
+# 필요한 Secrets: CLAUDE_CODE_OAUTH_TOKEN(구독) 또는 ANTHROPIC_API_KEY(API) 중 하나
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Claude 리뷰
+    # 초안 PR과 다른 저장소(fork)에서 온 PR은 건너뜀
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            이 PR의 변경을 리뷰한다.
+            1. `.github/claude-review.md`를 먼저 읽고 그 지침과 코멘트 형식을 그대로 따른다.
+            2. `gh pr view`로 PR 설명과 기존 코멘트를, `gh pr diff`로 변경을 본다.
+            3. 판단에 필요하면 `CLAUDE.md`, `spec.md`의 관련 절, 바뀐 파일 주변 코드를 읽는다.
+            4. 줄 단위 지적은 인라인 코멘트로, 요약은 `gh pr comment`로 하나만 남긴다.
+            코드를 고치거나 커밋하지 않는다.
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Read,Grep,Glob"
