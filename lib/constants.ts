@@ -41,7 +41,7 @@ export const ORNAMENTS: Ornament[] = [
   { id: "ball-red", emoji: "🔴", label: "빨간 방울", bg: "#ffd9d9", group: "basic" },
   { id: "ball-gold", emoji: "🟡", label: "금색 방울", bg: "#fff2c2", group: "basic" },
   { id: "star", emoji: "⭐", label: "별", bg: "#fff6cc", group: "basic", retired: true },
-  { id: "gift", emoji: "🎁", label: "선물", bg: "#e8f1ff", group: "basic" },
+  { id: "present", emoji: "🎁", label: "선물", bg: "#e8f1ff", group: "basic" },
   { id: "snowman", emoji: "⛄", label: "눈사람", bg: "#eef6ff", group: "basic" },
   { id: "bell", emoji: "🔔", label: "종", bg: "#fff1d6", group: "basic" },
   { id: "candy", emoji: "🍬", label: "사탕", bg: "#ffe3f1", group: "basic" },
