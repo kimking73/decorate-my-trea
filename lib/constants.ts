@@ -151,7 +151,8 @@ export function isThemeId(id: string | null | undefined): id is ThemeId {
 }
 
 // 일반 트리가 고를 수 있는 배경 테마 (칠판은 교수님 전용, retired 는 선택지에서 뺌 — spec.md 4.7)
-export const USER_THEME_IDS: ThemeId[] = ["classic", "forest", "magenta", "charcoal", "exam"];
+// exam(시험기간 불꽃)은 DB 제약 trees_theme_known(0011)에 없어 저장이 실패하므로, 서버가 마이그레이션을 운영 DB에 적용한 뒤 넣는다 (spec.md 4.7)
+export const USER_THEME_IDS: ThemeId[] = ["classic", "forest", "magenta", "charcoal"];
 
 /** 불 붙은 트리 테마인지 (눈 대신 불씨·청암 배경·공부하는 포닉스) */
 export function isFireTheme(theme: string | null | undefined): boolean {
