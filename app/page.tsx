@@ -43,8 +43,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   return (
     <main className="relative min-h-dvh overflow-x-hidden" style={{ background: "linear-gradient(#0d1831, #18294a)" }}>
       <Snow density={Math.round(30 + 70 * season.progress)} />
-      {/* 시험기간 불 배경 층 (HomeFireTree 가 채운다): 눈 위, 헤더·본문(z-10) 아래 */}
-      <div id="home-fire-layer" className="relative z-[5]" />
       <header className="relative z-10 mx-auto flex h-14 max-w-md items-center justify-between px-4">
         <SiteLogo />
         <Link href={myTree ? `/t/${myTree.slug}` : user ? "/me" : "/login"} className="flex min-h-11 items-center px-2 text-sm">{user ? "내 트리" : "로그인"}</Link>

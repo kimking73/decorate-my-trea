@@ -5,13 +5,25 @@ import { useSyncExternalStore } from "react";
  * 꺼지지 않는 청암 (시험기간 불 붙은 트리 배경, 로컬 시안).
  * 화면 아래에 도서관 실루엣을 깔고, 접속한 시각에 따라 켜진 창문 수가 달라진다.
  * 새벽 2~6시에는 창문이 전부 켜진다. 시각은 장식에만 쓴다 (편지 공개 판단과 무관).
- * 데모·로컬 확인용으로 `?hour=3`처럼 시각을 바꿔 볼 수 있다.
+ * 데모·로컬 확인용으로 `?hour=3`처럼 시각을 바꿔 볼 수 있다 (`?dday=`와 같이 실서버에서는 무시).
  */
 
-const noSubscribe = () => () => {};
+// `?hour=` 미리보기는 데모 모드(Supabase 공개 변수 없음)나 개발 서버에서만 (페이지의 parseForcedDday 와 같은 기준)
+const ALLOW_FORCED_HOUR =
+  !(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) || process.env.NODE_ENV !== "production";
+
+// 페이지를 오래 열어 둬도 시각이 바뀌면 창문이 따라 바뀌게 1분마다 다시 읽는다 (같은 시(時)면 다시 그리지 않음)
+function subscribeMinute(onChange: () => void) {
+  const id = setInterval(onChange, 60_000);
+  return () => clearInterval(id);
+}
+
 function readHour() {
-  const forced = Number(new URLSearchParams(window.location.search).get("hour"));
-  if (Number.isInteger(forced) && forced >= 0 && forced < 24 && window.location.search.includes("hour=")) return forced;
+  if (ALLOW_FORCED_HOUR) {
+    const raw = new URLSearchParams(window.location.search).get("hour");
+    const forced = raw == null || raw === "" ? NaN : Number(raw);
+    if (Number.isInteger(forced) && forced >= 0 && forced < 24) return forced;
+  }
   return new Date().getHours();
 }
 
@@ -43,7 +55,7 @@ function rank(i: number) {
 
 /** 서버 그림은 밤 10시 기준, 브라우저에서 실제 시각으로 다시 그린다 */
 function useHour() {
-  return useSyncExternalStore(noSubscribe, readHour, () => 22);
+  return useSyncExternalStore(subscribeMinute, readHour, () => 22);
 }
 
 /** 청암 한 줄 안내 (본문 흐름에 두는 글자. 배경 그림과 겹치지 않게 따로) */
@@ -58,8 +70,8 @@ export function CheongamCaption() {
   );
 }
 
-/** 화면 아래에 깔리는 청암 실루엣. 쌓임 순서는 놓는 곳에서 className 으로 정한다 (기본 -z-10) */
-export default function Cheongam({ className = "-z-10" }: { className?: string }) {
+/** 화면 아래에 깔리는 청암 실루엣 (fixed). 쌓임 순서는 놓는 곳의 DOM 순서로 정한다 — 불씨(Snow)보다 앞에 둔다 */
+export default function Cheongam({ className = "" }: { className?: string }) {
   const ratio = litRatio(useHour());
 
   return (

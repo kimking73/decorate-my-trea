@@ -193,9 +193,10 @@ export default function TreeView(p: Props) {
     <main className="relative min-h-dvh overflow-x-hidden" style={themeBackground(p.tree.theme)}>
       {/* 포닉스 빨간 배경: 테마 배경 위·눈 아래에 겹쳐 opacity 만 바꾼다 (배경색 애니메이션 금지, spec.md 4.2) */}
       {ponixRed !== null && <div aria-hidden className="ponix-red-bg pointer-events-none fixed inset-0" style={{ opacity: ponixRed ? 1 : 0 }} />}
+      {/* 꺼지지 않는 청암: 배경 위·불씨 아래. 본문(z-10) 안에 두면 음수 z 를 줘도 불씨보다 위에 그려져서 본문 밖, 불씨 앞에 둔다 */}
+      {fire && <Cheongam />}
       <Snow density={Math.round(30 + 70 * p.season.progress)} mode={fire ? "ember" : "snow"} />
       <div className="relative z-10 mx-auto flex max-w-md flex-col items-center px-4 pb-10 pt-5">
-        {fire && <Cheongam />}
         <nav className="mb-2 flex w-full items-center justify-between text-sm">
           <SiteLogo className="text-base" />
           {/* D-day 배지 (D7): POSTECH Red */}

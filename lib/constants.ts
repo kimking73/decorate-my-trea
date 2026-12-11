@@ -191,6 +191,7 @@ function selectableTheme(id: string | null | undefined): ThemeId {
 
 /** 디자인에서 확정한 배경 + 트리 색 4가지 짝 (spec.md 4.7). /me/style 은 이 짝만 고르고 저장한다 */
 const THEME_TREE_COLOR: Partial<Record<ThemeId, TreeColorId>> = {
+  // exam 은 charcoal 과 같은 gray 라 짝이 1:1 이 아니다 — 색만 보고 테마를 거꾸로 찾지 말고 늘 (테마, 색)을 함께 비교한다 (spec.md 4.7)
   classic: "green", forest: "beige", magenta: "cream", charcoal: "gray", exam: "gray",
 };
 
