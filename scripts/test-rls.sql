@@ -1553,6 +1553,7 @@ end $$;
 reset role; update public.app_config set request_until = '2026-12-17 00:00:00+09';
 \echo '=== 0018 테스트 통과'
 
+-- 재실행 안전 확인: 일부러 두 번 적용한다
 \i supabase/migrations/0019_exam_theme.sql
 \i supabase/migrations/0019_exam_theme.sql
 
