@@ -1552,3 +1552,25 @@ do $$ begin
 end $$;
 reset role; update public.app_config set request_until = '2026-12-17 00:00:00+09';
 \echo '=== 0018 테스트 통과'
+
+-- 재실행 안전 확인: 일부러 두 번 적용한다
+\i supabase/migrations/0019_exam_theme.sql
+\i supabase/migrations/0019_exam_theme.sql
+
+\echo '--- 0019: 일반 트리 주인이 theme=exam 으로 바꾸기 (성공해야 함)'
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ begin
+  update public.trees set theme = 'exam', tree_color = 'gray' where id = '10000000-0000-0000-0000-000000000004';
+  if (select theme from public.trees where id = '10000000-0000-0000-0000-000000000004') <> 'exam' then
+    raise exception 'SHOULD SAVE exam on user tree';
+  end if;
+  raise notice 'ok: exam saved on user tree';
+end $$;
+
+\echo '--- 0019: 모르는 테마는 여전히 거절 (check 제약)'
+do $$ begin
+  update public.trees set theme = 'exam2' where id = '10000000-0000-0000-0000-000000000004';
+  raise exception 'SHOULD NOT SAVE unknown theme';
+exception when check_violation then raise notice 'ok: unknown theme denied'; end $$;
+reset role;
+\echo '=== 0019 테스트 통과'
